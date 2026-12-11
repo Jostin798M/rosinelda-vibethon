@@ -44,7 +44,7 @@ export default async function PaginaMesas() {
               href={`/panel/caja/mesas/${m.id}`}
               transitionTypes={AVANZAR}
               aria-label={`${m.nombre}: ${m.cuenta ? `ocupada, ${formatearDolares(m.cuenta.totalCentavos)}` : "libre"}`}
-              className={`flex h-full min-h-32 flex-col justify-between rounded-3xl border p-4 transition-[transform,border-color] active:scale-[0.97] ${
+              className={`tarjeta-viva flex h-full min-h-32 flex-col justify-between rounded-3xl border p-4 transition-[transform,border-color] active:scale-[0.97] ${
                 m.cuenta
                   ? "border-fucsia-700/30 bg-fucsia-50 hover:border-fucsia-700"
                   : "border-chocolate/10 bg-white hover:border-chocolate/40"

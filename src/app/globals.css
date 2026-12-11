@@ -238,3 +238,32 @@ html[data-historial="avanzar"] {
     scale: 0 1;
   }
 }
+
+/*
+ * Tarjetas que se pueden tocar (productos, insumos, mesas). Con mouse,
+ * al pasar encima se levantan un poco, ganan sombra y la foto se acerca.
+ * Solo en equipos con mouse: en el celular no hay «encima» y así no se
+ * hace trabajo de más; tampoco si la persona pidió menos movimiento. Se anima translate, scale y sombra (no el tamaño),
+ * que el navegador mueve sin volver a acomodar la página.
+ */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tarjeta-viva {
+    transition:
+      translate 320ms var(--ease-suave),
+      scale 160ms var(--ease-suave),
+      box-shadow 320ms var(--ease-suave),
+      border-color 200ms;
+  }
+  .tarjeta-viva:hover:not(:disabled) {
+    translate: 0 -4px;
+    box-shadow:
+      0 16px 30px -16px rgb(59 31 18 / 0.38),
+      0 4px 10px -6px rgb(59 31 18 / 0.18);
+  }
+  .tarjeta-viva img {
+    transition: scale 650ms var(--ease-suave);
+  }
+  .tarjeta-viva:hover:not(:disabled) img {
+    scale: 1.06;
+  }
+}

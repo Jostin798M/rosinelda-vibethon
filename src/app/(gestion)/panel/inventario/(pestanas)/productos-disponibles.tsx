@@ -154,7 +154,7 @@ export function ProductosDisponibles({
               <Link
                 href={`/panel/inventario/producto/${p.id}`}
                 transitionTypes={AVANZAR}
-                className="group block h-full overflow-hidden rounded-2xl border border-chocolate/10 bg-white transition-colors hover:border-chocolate/30"
+                className="tarjeta-viva group block h-full overflow-hidden rounded-2xl border border-chocolate/10 bg-white transition-colors hover:border-chocolate/30"
               >
                 <div className="relative">
                   <Retrato

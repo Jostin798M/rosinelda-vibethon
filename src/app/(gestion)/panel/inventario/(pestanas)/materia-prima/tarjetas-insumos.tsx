@@ -50,7 +50,7 @@ function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
       <Link
         href={`/panel/inventario/${i.id}`}
         transitionTypes={AVANZAR}
-        className={`group block h-full overflow-hidden rounded-2xl border bg-white transition-colors hover:border-chocolate/30 ${
+        className={`tarjeta-viva group block h-full overflow-hidden rounded-2xl border bg-white transition-colors hover:border-chocolate/30 ${
           i.bajoMinimo ? "border-fucsia-700/40" : "border-chocolate/10"
         }`}
       >
