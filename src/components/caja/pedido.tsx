@@ -104,6 +104,8 @@ export function usePedido() {
   };
 }
 
+const PARTES_DE_HELADO = ["conos", "sabores", "toppings"];
+
 const chip =
   "h-10 shrink-0 rounded-full border border-chocolate/15 px-4 text-sm font-semibold transition-colors hover:border-chocolate/40 aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema";
 
@@ -129,11 +131,17 @@ export function CatalogoCaja({
   const [categoria, setCategoria] = useState<number | null>(null);
   const completo = useListaCompleta();
   const texto = useDeferredValue(busqueda);
+  // Con «Armar helado», los conos, sabores y toppings sueltos sobran en el
+  // catálogo: se eligen dentro del armador. Siguen saliendo al buscarlos
+  // (por ejemplo, una porción extra de grageas para una copa).
+  const catalogo = sePuedeArmar
+    ? productos.filter((p) => !PARTES_DE_HELADO.includes(p.categoriaSlug))
+    : productos;
   const categorias = [
-    ...new Map(productos.map((p) => [p.categoriaId, p.categoria])),
+    ...new Map(catalogo.map((p) => [p.categoriaId, p.categoria])),
   ];
   const enPedido = unidadesPorProducto(lineas);
-  const visibles = productos.filter(
+  const visibles = (texto ? productos : catalogo).filter(
     (p) =>
       (categoria === null || p.categoriaId === categoria) &&
       coincideBusqueda(`${p.nombre} ${p.categoria}`, texto),
@@ -173,16 +181,14 @@ export function CatalogoCaja({
       {sePuedeArmar &&
         !texto &&
         (categoria === null ||
-          ["conos", "sabores", "toppings"].includes(
-            productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ??
-              "",
-          )) && (
+          productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ===
+            "copas") && (
           <button
             type="button"
             onClick={() => setArmando(true)}
-            className="group flex w-full items-center gap-4 rounded-2xl border border-fucsia-700/25 bg-fucsia-50 p-3 text-left transition-[transform,border-color] hover:border-fucsia-700 active:scale-[0.99]"
+            className="tarjeta-viva group flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-fucsia-700/25 bg-fucsia-50 py-2 pr-4 pl-3 text-left hover:border-fucsia-700 active:scale-[0.99]"
           >
-            <span className="h-24 w-20 shrink-0 transition-transform duration-300 group-hover:-translate-y-1">
+            <span className="h-32 w-24 shrink-0 origin-bottom transition-transform duration-500 ease-[var(--ease-suave)] group-hover:-rotate-6 group-hover:scale-110">
               <DibujoHelado
                 base="Cono"
                 bolas={["Bola de fresa", "Bola de chocolate"]}
@@ -191,7 +197,7 @@ export function CatalogoCaja({
               />
             </span>
             <span>
-              <span className="block font-titulo text-xl">Armar helado</span>
+              <span className="block font-titulo text-2xl">Armar helado</span>
               <span className="block text-sm text-chocolate-600">
                 Cono, canasta o vasito con las bolas y salsas que pidan.
               </span>
@@ -248,7 +254,7 @@ function TarjetaCaja({
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
         aria-label={`Agregar ${p.nombre}`}
-        className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-chocolate/10 bg-white text-left transition-[transform,border-color] active:scale-[0.97] enabled:hover:border-chocolate/30 disabled:cursor-not-allowed disabled:opacity-55"
+        className="tarjeta-viva group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-chocolate/10 bg-white text-left transition-[transform,border-color] active:scale-[0.97] enabled:hover:border-chocolate/30 disabled:cursor-not-allowed disabled:opacity-55"
       >
         <span className="relative block aspect-[3/2] bg-fucsia-50">
           {p.imagenUrl && (

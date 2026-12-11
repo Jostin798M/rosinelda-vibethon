@@ -163,11 +163,11 @@ export function DibujoHelado({
   const arriba = bolas.length > 0 ? tope.y - R + 4 : tope.y - 6;
   // El dibujo grande deja lugar fijo para 4 bolas y lo de encima (no salta
   // mientras se arma). El pequeño se encuadra a lo que realmente hay.
-  const cima =
-    arriba - (encima.includes("Barquillos") ? 70 : encima.length ? 38 : 8);
+  const barquillos = encima.includes("Barquillos") && bolas.length > 0;
+  const cima = arriba - (barquillos ? 70 : encima.length ? 38 : 8);
   const encuadre = animar
     ? "0 -60 200 320"
-    : `10 ${Math.min(cima, 120)} 180 ${262 - Math.min(cima, 120)}`;
+    : `${barquillos ? 28 : 42} ${Math.min(cima, 120)} ${barquillos ? 144 : 116} ${262 - Math.min(cima, 120)}`;
   const galleta = `url(#galleta-${id})`;
   const brillo = `url(#brillo-${id})`;
   const costado = `url(#costado-${id})`;
