@@ -4,6 +4,11 @@ import type { Permiso } from "@/lib/permisos";
 export const SECCIONES: { href: string; titulo: string; permiso: Permiso }[] = [
   { href: "/panel", titulo: "Inicio", permiso: "panel:ver" },
   {
+    href: "/panel/inventario",
+    titulo: "Inventario",
+    permiso: "inventario:consultar",
+  },
+  {
     href: "/panel/usuarios",
     titulo: "Usuarios",
     permiso: "usuarios:gestionar",

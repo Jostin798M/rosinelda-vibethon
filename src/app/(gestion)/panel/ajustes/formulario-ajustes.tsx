@@ -21,7 +21,7 @@ export function FormularioAjustes({ valores }: { valores: ValoresAjustes }) {
   });
 
   return (
-    <form action={accion} className="space-y-8">
+    <form action={accion} noValidate className="space-y-8">
       <Seccion
         titulo="Impuestos"
         descripcion="Se aplica a cada venta nueva. Las ventas pasadas conservan el IVA con el que se hicieron."

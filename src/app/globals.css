@@ -194,3 +194,9 @@ html[data-historial="avanzar"] {
     transform: translateX(4px);
   }
 }
+
+@keyframes crecer {
+  from {
+    scale: 0 1;
+  }
+}

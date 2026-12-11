@@ -1,0 +1,192 @@
+"use client";
+
+import { useActionState } from "react";
+import {
+  Aviso,
+  BotonGuardar,
+  Campo,
+  claseCampo,
+  Interruptor,
+} from "@/components/ui/formulario";
+import type { Unidad } from "@/db/esquema";
+import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
+import { NOMBRE_UNIDAD, sufijoUnidad } from "@/lib/cantidades";
+
+type Accion = (
+  previo: EstadoAccion,
+  formData: FormData,
+) => Promise<EstadoAccion>;
+
+const tarjeta = "space-y-4 rounded-2xl border border-chocolate/10 bg-white p-5";
+
+export function FormularioIngreso({
+  accion,
+  unidad,
+}: {
+  accion: Accion;
+  unidad: Unidad;
+}) {
+  const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  return (
+    <form action={enviar} noValidate className={tarjeta}>
+      <h2 className="text-xl">Registrar ingreso</h2>
+      <p className="text-sm text-chocolate-600">
+        Cuando llega mercadería. Se suma al stock.
+      </p>
+      <Campo
+        etiqueta="Cantidad que llegó"
+        nombre="cantidad"
+        estado={estado}
+        inputMode="numeric"
+        sufijo={sufijoUnidad(unidad)}
+        required
+      />
+      <Campo
+        etiqueta="Nota"
+        nombre="nota"
+        estado={estado}
+        placeholder="Proveedor, factura…"
+      />
+      <Aviso estado={estado} />
+      <BotonGuardar enviando="Registrando…">Registrar ingreso</BotonGuardar>
+    </form>
+  );
+}
+
+export function FormularioAjuste({
+  accion,
+  unidad,
+  actual,
+}: {
+  accion: Accion;
+  unidad: Unidad;
+  actual: number;
+}) {
+  const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  return (
+    <form action={enviar} noValidate className={tarjeta}>
+      <h2 className="text-xl">Conteo físico</h2>
+      <p className="text-sm text-chocolate-600">
+        Escribe lo que hay de verdad. Se registra la diferencia con lo que dice
+        el sistema.
+      </p>
+      <Campo
+        etiqueta="Stock contado"
+        nombre="stockContado"
+        estado={estado}
+        inputMode="numeric"
+        sufijo={sufijoUnidad(unidad)}
+        defaultValue={String(actual)}
+        required
+      />
+      <Campo
+        etiqueta="Motivo"
+        nombre="nota"
+        estado={estado}
+        placeholder="Merma, producto dañado, conteo…"
+        required
+      />
+      <Aviso estado={estado} />
+      <BotonGuardar enviando="Registrando…">Registrar ajuste</BotonGuardar>
+    </form>
+  );
+}
+
+export function FormularioEdicion({
+  accion,
+  valores,
+  unidad,
+}: {
+  accion: Accion;
+  valores: { nombre: string; stockMinimo: number; activo: boolean };
+  unidad: Unidad;
+}) {
+  const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  return (
+    <form action={enviar} noValidate className={tarjeta}>
+      <h2 className="text-xl">Datos del insumo</h2>
+      <Campo
+        etiqueta="Nombre"
+        nombre="nombre"
+        estado={estado}
+        defaultValue={valores.nombre}
+        required
+      />
+      <Campo
+        etiqueta="Stock mínimo"
+        nombre="stockMinimo"
+        estado={estado}
+        inputMode="numeric"
+        sufijo={sufijoUnidad(unidad)}
+        defaultValue={String(valores.stockMinimo)}
+        ayuda="Por debajo de esto aparece la alerta."
+        required
+      />
+      <p className="text-sm text-chocolate-600">
+        Unidad: {NOMBRE_UNIDAD[unidad]}. No se cambia porque las recetas y el
+        historial están en esa unidad.
+      </p>
+      <Interruptor
+        etiqueta="Activo"
+        nombre="activo"
+        defaultChecked={valores.activo}
+        ayuda="Un insumo inactivo no muestra alertas."
+      />
+      <Aviso estado={estado} />
+      <BotonGuardar />
+    </form>
+  );
+}
+
+export function FormularioNuevo({ accion }: { accion: Accion }) {
+  const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  return (
+    <form action={enviar} noValidate className={`${tarjeta} max-w-xl`}>
+      <Campo
+        etiqueta="Nombre"
+        nombre="nombre"
+        estado={estado}
+        placeholder="Ej.: Helado de mora"
+        required
+      />
+      <div className="space-y-1.5">
+        <label htmlFor="unidad" className="block text-sm font-semibold">
+          Unidad
+        </label>
+        <select
+          id="unidad"
+          name="unidad"
+          defaultValue={estado.valores?.unidad ?? "g"}
+          className={claseCampo}
+        >
+          <option value="g">Gramos (g)</option>
+          <option value="ml">Mililitros (ml)</option>
+          <option value="unidad">Unidades</option>
+        </select>
+        <p className="text-sm text-chocolate-600">
+          Las recetas usarán esta unidad. Después no se puede cambiar.
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo
+          etiqueta="Stock inicial"
+          nombre="stockInicial"
+          estado={estado}
+          inputMode="numeric"
+          defaultValue="0"
+          required
+        />
+        <Campo
+          etiqueta="Stock mínimo"
+          nombre="stockMinimo"
+          estado={estado}
+          inputMode="numeric"
+          defaultValue="0"
+          required
+        />
+      </div>
+      <Aviso estado={estado} />
+      <BotonGuardar>Crear insumo</BotonGuardar>
+    </form>
+  );
+}
