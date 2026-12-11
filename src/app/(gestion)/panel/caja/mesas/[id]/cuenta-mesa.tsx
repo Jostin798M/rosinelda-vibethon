@@ -37,6 +37,8 @@ type Cuenta = {
       nota: string | null;
       grupo: string | null;
       precioUnitarioCentavos: number;
+      /** Etiqueta de la promoción que se aplica hoy, si hay. */
+      promocion?: string | null;
     }[];
   }[];
 };
@@ -221,7 +223,14 @@ export function CuentaMesa({
                             {it.cantidad}×
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block">{it.nombre}</span>
+                            <span className="block">
+                              {it.nombre}
+                              {it.promocion && (
+                                <span className="ml-1.5 text-xs font-semibold text-fucsia-700">
+                                  {it.promocion}
+                                </span>
+                              )}
+                            </span>
                             {it.nota && (
                               <span className="block text-chocolate-600 italic">
                                 {it.nota}

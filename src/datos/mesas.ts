@@ -13,12 +13,14 @@ import {
   usuario,
 } from "@/db/esquema";
 import { calcularTotales } from "@/lib/dinero";
+import { aplicarPromociones } from "@/lib/promociones";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
+import { reglasActivas } from "./promociones";
 import { agruparLineas, cobrarPedido, type PedidoACobrar } from "./ventas";
 
 /** Mesas activas con su cuenta abierta (si hay): lo que ve caja de un vistazo. */
 export async function listarMesas(db: DbOTx) {
-  const [mesas, abiertas, ajustes] = await Promise.all([
+  const [mesas, abiertas, ajustes, lineas, reglas] = await Promise.all([
     db
       .select()
       .from(mesa)
@@ -31,19 +33,40 @@ export async function listarMesas(db: DbOTx) {
         abiertoEn: pedidoMesa.abiertoEn,
         mesero: usuario.name,
         productos: sql<number>`coalesce(sum(${pedidoMesaItem.cantidad}), 0)`,
-        subtotal: sql<number>`coalesce(sum(${pedidoMesaItem.cantidad} * ${producto.precioCentavos}), 0)`,
       })
       .from(pedidoMesa)
       .innerJoin(usuario, eq(usuario.id, pedidoMesa.abiertoPor))
       .leftJoin(pedidoMesaItem, eq(pedidoMesaItem.pedidoId, pedidoMesa.id))
-      .leftJoin(producto, eq(producto.id, pedidoMesaItem.productoId))
       .where(eq(pedidoMesa.estado, "abierto"))
       .groupBy(pedidoMesa.id),
     db
       .select({ ivaBp: ajusteLocal.ivaBp })
       .from(ajusteLocal)
       .where(eq(ajusteLocal.id, 1)),
+    // Lo de cada cuenta abierta, para sumar con el precio de hoy (con promoción).
+    db
+      .select({
+        pedidoId: pedidoMesaItem.pedidoId,
+        id: producto.id,
+        categoriaId: producto.categoriaId,
+        precioCentavos: producto.precioCentavos,
+        cantidad: pedidoMesaItem.cantidad,
+      })
+      .from(pedidoMesaItem)
+      .innerJoin(pedidoMesa, eq(pedidoMesa.id, pedidoMesaItem.pedidoId))
+      .innerJoin(producto, eq(producto.id, pedidoMesaItem.productoId))
+      .where(eq(pedidoMesa.estado, "abierto")),
+    reglasActivas(db),
   ]);
+  const ahora = new Date();
+  const subtotales = new Map<number, number>();
+  for (const l of lineas) {
+    const precio = aplicarPromociones(l, reglas, ahora).precioCentavos;
+    subtotales.set(
+      l.pedidoId,
+      (subtotales.get(l.pedidoId) ?? 0) + precio * l.cantidad,
+    );
+  }
   const iva = ajustes[0]?.ivaBp ?? 0;
   const porMesa = new Map(abiertas.map((a) => [a.mesaId, a]));
   return mesas.map((m) => {
@@ -61,8 +84,13 @@ export async function listarMesas(db: DbOTx) {
             mesero: a.mesero,
             productos: Number(a.productos),
             totalCentavos: calcularTotales(
-              a.subtotal > 0
-                ? [{ precioUnitarioCentavos: Number(a.subtotal), cantidad: 1 }]
+              (subtotales.get(a.pedidoId) ?? 0) > 0
+                ? [
+                    {
+                      precioUnitarioCentavos: subtotales.get(a.pedidoId) ?? 0,
+                      cantidad: 1,
+                    },
+                  ]
                 : [],
               iva,
             ).totalCentavos,
@@ -205,11 +233,12 @@ export async function cuentaDeMesa(db: DbOTx, mesaId: number) {
   if (!m) return null;
   const abierta = await cuentaAbierta(db, mesaId);
   if (!abierta) return { mesa: m, cuenta: null };
-  const [items, ajustes] = await Promise.all([
+  const [filas, ajustes, reglas] = await Promise.all([
     db
       .select({
         id: pedidoMesaItem.id,
         productoId: pedidoMesaItem.productoId,
+        categoriaId: producto.categoriaId,
         nombre: producto.nombre,
         imagenUrl: producto.imagenUrl,
         precioUnitarioCentavos: producto.precioCentavos,
@@ -228,7 +257,26 @@ export async function cuentaDeMesa(db: DbOTx, mesaId: number) {
       .select({ ivaBp: ajusteLocal.ivaBp })
       .from(ajusteLocal)
       .where(eq(ajusteLocal.id, 1)),
+    reglasActivas(db),
   ]);
+  // El precio de hoy, con promoción si toca (el mismo que se cobrará).
+  const ahora = new Date();
+  const items = filas.map(({ categoriaId, ...i }) => {
+    const r = aplicarPromociones(
+      {
+        id: i.productoId,
+        categoriaId,
+        precioCentavos: i.precioUnitarioCentavos,
+      },
+      reglas,
+      ahora,
+    );
+    return {
+      ...i,
+      precioUnitarioCentavos: r.precioCentavos,
+      promocion: r.promocion?.etiqueta ?? r.promocion?.titulo ?? null,
+    };
+  });
   // Una ronda = lo que se agregó en el mismo momento.
   const rondas: { hora: Date; mesero: string; items: typeof items }[] = [];
   for (const i of items) {

@@ -2,6 +2,7 @@ import { Escena } from "@/components/movimiento/escena";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
+import { conPromociones } from "@/datos/promociones";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
 import { VentaRapida } from "./venta-rapida";
@@ -9,7 +10,7 @@ import { VentaRapida } from "./venta-rapida";
 export default async function PaginaVentaRapida() {
   await exigirPermiso("venta:crear");
   const [productos, ajustes, cuentas] = await Promise.all([
-    disponibilidadDeProductos(db),
+    disponibilidadDeProductos(db).then((ps) => conPromociones(db, ps)),
     obtenerAjustes(db),
     listarCuentas(db, { soloActivas: true }),
   ]);

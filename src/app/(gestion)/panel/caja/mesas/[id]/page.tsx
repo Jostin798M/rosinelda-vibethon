@@ -6,6 +6,7 @@ import { obtenerAjustes } from "@/datos/ajustes";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
 import { cuentaDeMesa, listarMesas } from "@/datos/mesas";
+import { conPromociones } from "@/datos/promociones";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
 import { CuentaMesa } from "./cuenta-mesa";
@@ -23,7 +24,7 @@ export default async function PaginaMesa({
   const [datos, productos, ajustes, mesas, cuentasBancarias] =
     await Promise.all([
       cuentaDeMesa(db, id),
-      disponibilidadDeProductos(db),
+      disponibilidadDeProductos(db).then((ps) => conPromociones(db, ps)),
       obtenerAjustes(db),
       listarMesas(db),
       listarCuentas(db, { soloActivas: true }),

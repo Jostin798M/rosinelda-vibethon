@@ -22,6 +22,9 @@ export type ProductoCaja = {
   estado: EstadoDisponibilidad;
   /** El insumo que se acaba primero (por qué está agotado o quedan pocas). */
   limitante?: string | null;
+  /** Si hoy tiene promoción: precioCentavos ya es el de promoción. */
+  precioNormalCentavos?: number;
+  promocion?: { id: number; titulo: string; etiqueta: string | null } | null;
 };
 
 export type Linea = {
@@ -303,7 +306,7 @@ function TarjetaCaja({
         type="button"
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
-        aria-label={`Agregar ${p.nombre}${motivo ? ` (${motivo})` : ""}`}
+        aria-label={`Agregar ${p.nombre}${p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}${motivo ? ` (${motivo})` : ""}`}
         className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
@@ -324,6 +327,14 @@ function TarjetaCaja({
               {n}
             </span>
           )}
+          {p.promocion && (
+            <span
+              title={p.promocion.titulo}
+              className="absolute top-2 left-2 rounded-full bg-fucsia-700 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm"
+            >
+              {p.promocion.etiqueta ?? "Promo"}
+            </span>
+          )}
           {p.estado !== "disponible" && (
             <span className="absolute bottom-2 left-2 rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
               {p.estado === "agotado" ? "Agotado" : `Quedan ${p.porciones}`}
@@ -333,9 +344,20 @@ function TarjetaCaja({
         <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
           <span className="min-w-0">
             <span className="block leading-snug font-semibold">{p.nombre}</span>
-            <span className="text-sm text-chocolate-600 tabular-nums">
-              {formatearDolares(p.precioCentavos)}
-            </span>
+            {p.promocion ? (
+              <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm tabular-nums">
+                <span className="font-semibold text-fucsia-700">
+                  {formatearDolares(p.precioCentavos)}
+                </span>
+                <s className="text-xs text-chocolate-600">
+                  {formatearDolares(p.precioNormalCentavos ?? p.precioCentavos)}
+                </s>
+              </span>
+            ) : (
+              <span className="text-sm text-chocolate-600 tabular-nums">
+                {formatearDolares(p.precioCentavos)}
+              </span>
+            )}
             {motivo && (
               <span className="mt-1 block text-xs leading-snug font-semibold text-fucsia-700">
                 {motivo}
@@ -439,6 +461,11 @@ export function ListaPedido({
                   </span>
                   <span className="text-sm text-chocolate-600 tabular-nums">
                     {formatearDolares(p.precioCentavos * l.cantidad)}
+                    {p.promocion && (
+                      <span className="ml-1.5 font-semibold text-fucsia-700">
+                        · {p.promocion.etiqueta ?? p.promocion.titulo}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span className="flex items-center gap-1">

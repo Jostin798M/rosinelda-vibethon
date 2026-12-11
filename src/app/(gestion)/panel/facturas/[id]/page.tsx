@@ -137,7 +137,16 @@ export default async function PaginaFactura({
               {f.venta.detalle.map((d) => (
                 <tr key={d.id}>
                   <td className="py-2">{d.cantidad}</td>
-                  <td className="py-2">{d.nombreProducto}</td>
+                  <td className="py-2">
+                    {d.nombreProducto}
+                    {d.promocionTitulo && (
+                      <span className="block text-xs text-fucsia-700">
+                        Promoción «{d.promocionTitulo}»
+                        {d.precioNormalCentavos != null &&
+                          ` · antes ${formatearDolares(d.precioNormalCentavos)}`}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2 text-right">
                     {formatearDolares(d.precioUnitarioCentavos)}
                   </td>
