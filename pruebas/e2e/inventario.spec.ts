@@ -124,4 +124,57 @@ test.describe("inventario: productos (todos los roles)", () => {
     for (const t of await tarjetas.all())
       await expect(t).toContainText(/Queda/);
   });
+
+  test("busca sin tildes ni mayúsculas", async ({ page }) => {
+    await ingresar(page, "cajero");
+    await page.goto("/panel/inventario");
+    await page.getByLabel("Buscar producto").fill("TROPICAL copa");
+    const tarjetas = page.getByRole("main").getByRole("listitem");
+    await expect(tarjetas).toHaveCount(1);
+    await expect(tarjetas.first()).toContainText("Copa Tropical");
+  });
+
+  test("el cajero ve la ficha del producto sin cantidades de bodega ni edición", async ({
+    page,
+  }) => {
+    await ingresar(page, "cajero");
+    await page.goto("/panel/inventario");
+    await page.getByRole("link", { name: /Copa Tropical/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Copa Tropical" }),
+    ).toBeVisible();
+    await expect(page.getByText(/porciones? disponibles?/)).toBeVisible();
+    await expect(page.getByText(/alcanza para \d+/).first()).toBeVisible();
+    await expect(page.getByText(/por porción/)).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Editar producto" }),
+    ).toHaveCount(0);
+  });
+});
+
+test.describe("inventario: editar producto (administración)", () => {
+  test("valida la receta y guarda el precio", async ({ page }, info) => {
+    // Cambia datos compartidos: solo en un proyecto para no pisarse.
+    test.skip(info.project.name !== "computador", "datos compartidos");
+    await ingresar(page, "admin");
+    await page.goto("/panel/inventario");
+    await page.getByRole("link", { name: /Copa Mix/ }).click();
+    await expect(page.getByText(/por porción/).first()).toBeVisible();
+
+    const original = await page.getByLabel("Precio").inputValue();
+    await page.getByLabel("Precio").fill("abc");
+    await page.getByRole("button", { name: "Guardar producto" }).click();
+    await expect(
+      page.getByText("Escribe el precio en dólares, por ejemplo 3,50."),
+    ).toBeVisible();
+
+    await page.getByLabel("Precio").fill("9,99");
+    await page.getByRole("button", { name: "Guardar producto" }).click();
+    await expect(page.getByText("Producto guardado.")).toBeVisible();
+    await expect(page.getByText(/· \$9,99/)).toBeVisible();
+
+    await page.getByLabel("Precio").fill(original);
+    await page.getByRole("button", { name: "Guardar producto" }).click();
+    await expect(page.getByText("Producto guardado.")).toBeVisible();
+  });
 });
