@@ -72,6 +72,98 @@
     scroll-behavior: auto !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
   }
+
+  /* Sin movimiento de páginas: el cambio es inmediato. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore-start lint/complexity/noImportantStyles: debe ganarle a toda animación */
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
+  }
+}
+
+/*
+ * Transiciones entre páginas (ver src/components/movimiento).
+ *
+ * La página anterior sale rápido (180 ms) y la nueva entra con calma. Se
+ * mueve poco (40 px): basta para notar la dirección sin marear.
+ */
+::view-transition {
+  /* Los clics durante la animación llegan a la página. */
+  pointer-events: none;
+}
+
+::view-transition-old(.sale-avanzar) {
+  animation: 180ms ease-in both salir-izquierda;
+}
+::view-transition-old(.sale-volver) {
+  animation: 180ms ease-in both salir-derecha;
+}
+::view-transition-new(.escena-avanzar) {
+  animation: 480ms var(--ease-suave) 100ms both entrar-desde-derecha;
+}
+::view-transition-new(.escena-volver) {
+  animation: 480ms var(--ease-suave) 100ms both entrar-desde-izquierda;
+}
+
+/*
+ * Dentro de la página, cada bloque con `entrada` llega uno tras otro:
+ * `[--paso:1]`, `[--paso:2]`… lo retrasan 80 ms por paso. También se ve al
+ * abrir la página directamente y al volver a una pantalla guardada.
+ */
+.entrada {
+  animation: subir 560ms var(--ease-suave) both;
+  animation-delay: calc(var(--paso, 0) * 80ms + 120ms);
+}
+
+/* Elementos compartidos: viajan de un lugar a otro. */
+::view-transition-group(.transformar) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-suave);
+}
+::view-transition-image-pair(.transformar) {
+  animation-name: transformar-suave;
+}
+
+@keyframes salir-izquierda {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes salir-derecha {
+  to {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes entrar-desde-derecha {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+    filter: blur(2px);
+  }
+}
+@keyframes entrar-desde-izquierda {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+    filter: blur(2px);
+  }
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    filter: blur(2px);
+  }
+}
+@keyframes transformar-suave {
+  40% {
+    filter: blur(1.5px);
+  }
 }
 
 /* Microanimaciones reutilizables */
