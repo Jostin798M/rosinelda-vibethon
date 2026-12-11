@@ -190,4 +190,59 @@ test.describe("caja", () => {
       page.getByRole("link", { name: "Mesa 6: libre" }),
     ).toBeVisible();
   });
+
+  test("armar helado: cono con dos bolas y salsa, se cobra desglosado", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "computador",
+      "Crea ventas: se prueba una vez.",
+    );
+    test.slow();
+    await ingresar(page, "cajero");
+    await page.goto("/panel/caja");
+
+    await page.getByRole("button", { name: /Armar helado/ }).click();
+    const armador = page.getByRole("dialog", { name: "Armar helado" });
+    await expect(
+      armador.getByRole("button", { name: "Elige la base" }),
+    ).toBeDisabled();
+    await armador.getByRole("button", { name: /^Cono/ }).click();
+    await armador.getByRole("button", { name: "Bola de fresa" }).click();
+    await armador.getByRole("button", { name: /^Bola de chocolate/ }).click();
+    await armador.getByRole("button", { name: /^Salsa de mora/ }).click();
+    await expect(
+      armador.getByRole("img", {
+        name: /Helado: Cono, bola de fresa, bola de chocolate, Salsa de mora/,
+      }),
+    ).toBeVisible();
+    // 0,25 + 2 × 1,00 + 0,30 = 2,55 antes de IVA
+    await armador.getByRole("button", { name: "Agregar · $2,55" }).click();
+
+    const pedido = page.getByRole("complementary", { name: "Pedido" });
+    await expect(pedido.getByText("Helado armado")).toBeVisible();
+    await expect(
+      pedido.getByText(
+        "Cono · Bola de fresa · Bola de chocolate · Salsa de mora",
+      ),
+    ).toBeVisible();
+    await pedido.getByRole("button", { name: "Cobrar" }).click();
+    const cobro = page.getByRole("dialog", { name: "Cobrar" });
+    await cobro.getByRole("button", { name: "Efectivo" }).click();
+    await cobro.getByLabel("Recibido").fill("5");
+    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+
+    await page.waitForURL(/\/panel\/facturas\/\d+/);
+    const factura = page.getByRole("article");
+    for (const nombre of [
+      "Cono",
+      "Bola de fresa",
+      "Bola de chocolate",
+      "Salsa de mora",
+    ]) {
+      await expect(
+        factura.getByRole("cell", { name: nombre, exact: true }),
+      ).toBeVisible();
+    }
+  });
 });

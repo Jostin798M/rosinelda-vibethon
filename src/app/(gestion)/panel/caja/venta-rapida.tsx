@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Cobro } from "@/components/caja/cobro";
 import {
   CatalogoCaja,
+  contarUnidades,
   ListaPedido,
   type ProductoCaja,
   usePedido,
@@ -34,7 +35,7 @@ export function VentaRapida({
   });
   // Vista previa: al cobrar, el servidor recalcula con los precios y el IVA vigentes.
   const totales = calcularTotales(lineas, ivaBp);
-  const unidades = pedido.lineas.reduce((s, l) => s + l.cantidad, 0);
+  const unidades = contarUnidades(pedido.lineas);
 
   const resumen = (
     <section aria-labelledby="titulo-pedido" className="flex h-full flex-col">
@@ -60,6 +61,7 @@ export function VentaRapida({
           productos={productos}
           lineas={pedido.lineas}
           alCambiar={pedido.cambiar}
+          alQuitarGrupo={pedido.quitarGrupo}
         />
       </div>
       <dl className="space-y-1 border-t border-chocolate/10 pt-3 text-sm tabular-nums">
@@ -93,6 +95,7 @@ export function VentaRapida({
         productos={productos}
         lineas={pedido.lineas}
         alAgregar={pedido.agregar}
+        alArmar={pedido.agregarHelado}
       />
       {/*
         Un solo panel: en computador queda fijo a la derecha; en celular

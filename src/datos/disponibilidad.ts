@@ -56,6 +56,7 @@ export async function disponibilidadDeProductos(
         imagenUrl: producto.imagenUrl,
         categoriaId: categoria.id,
         categoria: categoria.nombre,
+        categoriaSlug: categoria.slug,
         activo: producto.activo,
       })
       .from(producto)

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Cobro } from "@/components/caja/cobro";
 import {
   CatalogoCaja,
+  contarUnidades,
   ListaPedido,
   type ProductoCaja,
   usePedido,
@@ -17,6 +18,7 @@ import {
   cobrarMesaAccion,
   enviarRondaAccion,
   quitarDeCuentaAccion,
+  quitarGrupoAccion,
 } from "../../acciones";
 import { CambiarMesa, type MesaDestino } from "./cambiar-mesa";
 
@@ -32,6 +34,7 @@ type Cuenta = {
       nombre: string;
       cantidad: number;
       nota: string | null;
+      grupo: string | null;
       precioUnitarioCentavos: number;
     }[];
   }[];
@@ -83,7 +86,7 @@ export function CuentaMesa({
     }),
     ivaBp,
   ).totalCentavos;
-  const unidadesRonda = ronda.lineas.reduce((s, l) => s + l.cantidad, 0);
+  const unidadesRonda = contarUnidades(ronda.lineas);
   const totalCuenta = cuenta?.totales.totalCentavos ?? 0;
   const productosCuenta =
     cuenta?.rondas.reduce((s, r) => s + r.items.length, 0) ?? 0;
@@ -108,6 +111,7 @@ export function CuentaMesa({
             productos={productos}
             lineas={ronda.lineas}
             alCambiar={ronda.cambiar}
+            alQuitarGrupo={ronda.quitarGrupo}
             conNotas
           />
           <form action={enviar} className="space-y-3">
@@ -150,38 +154,88 @@ export function CuentaMesa({
                     Ronda {i + 1} · {hora.format(r.hora)} · {r.mesero}
                   </p>
                   <ul className="mt-1 divide-y divide-chocolate/5">
-                    {r.items.map((it) => (
-                      <li
-                        key={it.id}
-                        className="flex items-center gap-3 py-2 text-sm"
-                      >
-                        <span className="w-6 font-semibold tabular-nums">
-                          {it.cantidad}×
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block">{it.nombre}</span>
-                          {it.nota && (
-                            <span className="block text-chocolate-600 italic">
-                              {it.nota}
+                    {/* Un helado armado se muestra como una sola fila. */}
+                    {[
+                      ...new Set(
+                        r.items.flatMap((it) => (it.grupo ? [it.grupo] : [])),
+                      ),
+                    ].map((g) => {
+                      const partes = r.items.filter((it) => it.grupo === g);
+                      const precio = partes.reduce(
+                        (s, it) => s + it.precioUnitarioCentavos * it.cantidad,
+                        0,
+                      );
+                      return (
+                        <li
+                          key={g}
+                          className="flex items-center gap-3 py-2 text-sm"
+                        >
+                          <span className="w-6 font-semibold tabular-nums">
+                            1×
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block">Helado armado</span>
+                            <span className="block text-chocolate-600">
+                              {partes
+                                .map((it) =>
+                                  it.cantidad > 1
+                                    ? `${it.nombre} ×${it.cantidad}`
+                                    : it.nombre,
+                                )
+                                .join(" · ")}
                             </span>
-                          )}
-                        </span>
-                        <span className="tabular-nums">
-                          {formatearDolares(
-                            it.precioUnitarioCentavos * it.cantidad,
-                          )}
-                        </span>
-                        <form action={quitarDeCuentaAccion.bind(null, it.id)}>
-                          <button
-                            type="submit"
-                            aria-label={`Quitar ${it.nombre} de la cuenta`}
-                            className="grid size-8 place-items-center rounded-full text-chocolate-600 hover:bg-fucsia-50 hover:text-fucsia-700"
+                          </span>
+                          <span className="tabular-nums">
+                            {formatearDolares(precio)}
+                          </span>
+                          <form
+                            action={quitarGrupoAccion.bind(null, cuenta.id, g)}
                           >
-                            ×
-                          </button>
-                        </form>
-                      </li>
-                    ))}
+                            <button
+                              type="submit"
+                              aria-label="Quitar helado armado de la cuenta"
+                              className="grid size-8 place-items-center rounded-full text-chocolate-600 hover:bg-fucsia-50 hover:text-fucsia-700"
+                            >
+                              ×
+                            </button>
+                          </form>
+                        </li>
+                      );
+                    })}
+                    {r.items
+                      .filter((it) => !it.grupo)
+                      .map((it) => (
+                        <li
+                          key={it.id}
+                          className="flex items-center gap-3 py-2 text-sm"
+                        >
+                          <span className="w-6 font-semibold tabular-nums">
+                            {it.cantidad}×
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block">{it.nombre}</span>
+                            {it.nota && (
+                              <span className="block text-chocolate-600 italic">
+                                {it.nota}
+                              </span>
+                            )}
+                          </span>
+                          <span className="tabular-nums">
+                            {formatearDolares(
+                              it.precioUnitarioCentavos * it.cantidad,
+                            )}
+                          </span>
+                          <form action={quitarDeCuentaAccion.bind(null, it.id)}>
+                            <button
+                              type="submit"
+                              aria-label={`Quitar ${it.nombre} de la cuenta`}
+                              className="grid size-8 place-items-center rounded-full text-chocolate-600 hover:bg-fucsia-50 hover:text-fucsia-700"
+                            >
+                              ×
+                            </button>
+                          </form>
+                        </li>
+                      ))}
                   </ul>
                 </li>
               ))}
@@ -230,6 +284,7 @@ export function CuentaMesa({
         productos={productos}
         lineas={ronda.lineas}
         alAgregar={ronda.agregar}
+        alArmar={ronda.agregarHelado}
       />
 
       {/*

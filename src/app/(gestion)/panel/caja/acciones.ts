@@ -11,6 +11,7 @@ import {
   cerrarCuentaVacia,
   cobrarMesa,
   quitarDeCuenta,
+  quitarGrupoDeCuenta,
 } from "@/datos/mesas";
 import {
   type ClienteFactura,
@@ -28,6 +29,7 @@ const lineas = z.array(
     productoId: z.number().int().positive(),
     cantidad: z.number().int().positive().max(999),
     nota: z.string().max(120).nullish(),
+    grupo: z.string().max(40).nullish(),
   }),
 );
 
@@ -228,4 +230,11 @@ export async function cambiarMesaAccion(
   }
   revalidatePath("/panel/caja", "layout");
   redirect(`/panel/caja/mesas/${mesaId}`);
+}
+
+/** Quita de la cuenta un helado armado completo (todas sus partes). */
+export async function quitarGrupoAccion(pedidoId: number, grupo: string) {
+  await exigirPermiso("venta:crear");
+  await quitarGrupoDeCuenta(db, pedidoId, grupo);
+  revalidatePath("/panel/caja", "layout");
 }

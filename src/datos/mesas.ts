@@ -165,6 +165,23 @@ export async function quitarDeCuenta(db: DbOTx, itemId: number) {
   await db.delete(pedidoMesaItem).where(eq(pedidoMesaItem.id, itemId));
 }
 
+/** Quita de la cuenta un helado armado: todas las partes del grupo. */
+export async function quitarGrupoDeCuenta(
+  db: DbOTx,
+  pedidoId: number,
+  grupo: string,
+) {
+  await exigirAbierta(db, pedidoId);
+  await db
+    .delete(pedidoMesaItem)
+    .where(
+      and(
+        eq(pedidoMesaItem.pedidoId, pedidoId),
+        eq(pedidoMesaItem.grupo, grupo),
+      ),
+    );
+}
+
 /** Cierra una cuenta sin cobrar. Solo si está vacía: lo pedido se cobra o se quita antes. */
 export async function cerrarCuentaVacia(db: DbOTx, pedidoId: number) {
   await exigirAbierta(db, pedidoId);

@@ -7,6 +7,8 @@ import { claseCampo } from "@/components/ui/formulario";
 import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
 import { coincideBusqueda } from "@/lib/texto";
+import { ArmadorHelado } from "./armador";
+import { DibujoHelado } from "./dibujo-helado";
 
 export type ProductoCaja = {
   id: number;
@@ -15,11 +17,34 @@ export type ProductoCaja = {
   imagenUrl: string | null;
   categoriaId: number;
   categoria: string;
+  categoriaSlug: string;
   porciones: number;
   estado: EstadoDisponibilidad;
 };
 
-export type Linea = { productoId: number; cantidad: number; nota: string };
+export type Linea = {
+  productoId: number;
+  cantidad: number;
+  nota: string;
+  /** Las partes de un helado armado comparten grupo. */
+  grupo?: string;
+};
+
+/** Cuántas unidades de cada producto lleva el pedido, sumando los helados armados. */
+export function unidadesPorProducto(lineas: readonly Linea[]) {
+  const n = new Map<number, number>();
+  for (const l of lineas)
+    n.set(l.productoId, (n.get(l.productoId) ?? 0) + l.cantidad);
+  return n;
+}
+
+/** Cuántas cosas lleva el pedido: un helado armado cuenta como una. */
+export function contarUnidades(lineas: readonly Linea[]) {
+  const grupos = new Set(lineas.flatMap((l) => (l.grupo ? [l.grupo] : [])));
+  return (
+    grupos.size + lineas.reduce((s, l) => s + (l.grupo ? 0 : l.cantidad), 0)
+  );
+}
 
 /** Estado del pedido que se arma en pantalla (venta rápida o ronda de mesa). */
 export function usePedido() {
@@ -28,22 +53,41 @@ export function usePedido() {
   // estables y las tarjetas del catálogo no se vuelven a dibujar todas.
   const agregar = (productoId: number) =>
     setLineas((ls) =>
-      ls.some((l) => l.productoId === productoId)
+      ls.some((l) => l.productoId === productoId && !l.grupo)
         ? ls.map((l) =>
-            l.productoId === productoId
+            l.productoId === productoId && !l.grupo
               ? { ...l, cantidad: l.cantidad + 1 }
               : l,
           )
         : [...ls, { productoId, cantidad: 1, nota: "" }],
     );
+  /** Un helado armado: base, bolas y lo de encima, como un solo pedido. */
+  const agregarHelado = (partes: readonly number[]) => {
+    const grupo = crypto.randomUUID().slice(0, 8);
+    const cuenta = new Map<number, number>();
+    for (const id of partes) cuenta.set(id, (cuenta.get(id) ?? 0) + 1);
+    setLineas((ls) => [
+      ...ls,
+      ...[...cuenta].map(([productoId, cantidad]) => ({
+        productoId,
+        cantidad,
+        nota: "",
+        grupo,
+      })),
+    ]);
+  };
   const cambiar = (productoId: number, cambio: Partial<Linea>) =>
     setLineas((ls) =>
       ls
-        .map((l) => (l.productoId === productoId ? { ...l, ...cambio } : l))
+        .map((l) =>
+          l.productoId === productoId && !l.grupo ? { ...l, ...cambio } : l,
+        )
         .filter((l) => l.cantidad > 0),
     );
+  const quitarGrupo = (grupo: string) =>
+    setLineas((ls) => ls.filter((l) => l.grupo !== grupo));
   const vaciar = () => setLineas([]);
-  return { lineas, agregar, cambiar, vaciar };
+  return { lineas, agregar, agregarHelado, cambiar, quitarGrupo, vaciar };
 }
 
 const chip =
@@ -54,19 +98,27 @@ export function CatalogoCaja({
   productos,
   lineas,
   alAgregar,
+  alArmar,
 }: {
   productos: ProductoCaja[];
   lineas: Linea[];
   alAgregar: (id: number) => void;
+  /** Si se pasa, aparece «Armar helado» (cono + bolas + encima). */
+  alArmar?: (partes: number[]) => void;
 }) {
   const [busqueda, setBusqueda] = useState("");
+  const [armando, setArmando] = useState(false);
+  const sePuedeArmar =
+    alArmar !== undefined &&
+    productos.some((p) => p.categoriaSlug === "conos") &&
+    productos.some((p) => p.categoriaSlug === "sabores");
   const [categoria, setCategoria] = useState<number | null>(null);
   const completo = useListaCompleta();
   const texto = useDeferredValue(busqueda);
   const categorias = [
     ...new Map(productos.map((p) => [p.categoriaId, p.categoria])),
   ];
-  const enPedido = new Map(lineas.map((l) => [l.productoId, l.cantidad]));
+  const enPedido = unidadesPorProducto(lineas);
   const visibles = productos.filter(
     (p) =>
       (categoria === null || p.categoriaId === categoria) &&
@@ -104,6 +156,43 @@ export function CatalogoCaja({
           </button>
         ))}
       </div>
+      {sePuedeArmar &&
+        !texto &&
+        (categoria === null ||
+          ["conos", "sabores", "toppings"].includes(
+            productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ??
+              "",
+          )) && (
+          <button
+            type="button"
+            onClick={() => setArmando(true)}
+            className="group flex w-full items-center gap-4 rounded-2xl border border-fucsia-700/25 bg-fucsia-50 p-3 text-left transition-[transform,border-color] hover:border-fucsia-700 active:scale-[0.99]"
+          >
+            <span className="h-24 w-20 shrink-0 transition-transform duration-300 group-hover:-translate-y-1">
+              <DibujoHelado
+                base="Cono"
+                bolas={["Bola de fresa", "Bola de chocolate"]}
+                encima={["Salsa de mora"]}
+                animar={false}
+              />
+            </span>
+            <span>
+              <span className="block font-titulo text-xl">Armar helado</span>
+              <span className="block text-sm text-chocolate-600">
+                Cono, canasta o vasito con las bolas y salsas que pidan.
+              </span>
+            </span>
+          </button>
+        )}
+      {sePuedeArmar && alArmar && (
+        <ArmadorHelado
+          productos={productos}
+          usados={enPedido}
+          abierto={armando}
+          alCerrar={() => setArmando(false)}
+          alAgregar={alArmar}
+        />
+      )}
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
         {(completo ? visibles : visibles.slice(0, PRIMERAS)).map((p) => (
           <TarjetaCaja
@@ -187,11 +276,13 @@ export function ListaPedido({
   productos,
   lineas,
   alCambiar,
+  alQuitarGrupo,
   conNotas = false,
 }: {
   productos: ProductoCaja[];
   lineas: Linea[];
   alCambiar: (id: number, cambio: Partial<Linea>) => void;
+  alQuitarGrupo: (grupo: string) => void;
   conNotas?: boolean;
 }) {
   const porId = new Map(productos.map((p) => [p.id, p]));
@@ -202,62 +293,134 @@ export function ListaPedido({
       </p>
     );
   }
+  const helados = [
+    ...new Set(lineas.flatMap((l) => (l.grupo ? [l.grupo] : []))),
+  ];
+  const usados = unidadesPorProducto(lineas);
   return (
     <ul className="divide-y divide-chocolate/10">
-      {lineas.map((l) => {
-        const p = porId.get(l.productoId);
-        if (!p) return null;
+      {helados.map((g, i) => {
+        const partes = lineas.filter((l) => l.grupo === g);
+        const precio = partes.reduce(
+          (s, l) =>
+            s + (porId.get(l.productoId)?.precioCentavos ?? 0) * l.cantidad,
+          0,
+        );
+        const nombres = partes.map((l) => {
+          const n = porId.get(l.productoId)?.nombre ?? "";
+          return l.cantidad > 1 ? `${n} ×${l.cantidad}` : n;
+        });
         return (
-          <li key={l.productoId} className="space-y-2 py-3">
-            <div className="flex items-center gap-3">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{p.nombre}</span>
-                <span className="text-sm text-chocolate-600 tabular-nums">
-                  {formatearDolares(p.precioCentavos * l.cantidad)}
-                </span>
+          <li key={g} className="flex items-center gap-3 py-3">
+            <HeladoMini partes={partes} productos={porId} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">
+                Helado armado{helados.length > 1 ? ` ${i + 1}` : ""}
               </span>
-              <span className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    alCambiar(l.productoId, { cantidad: l.cantidad - 1 })
-                  }
-                  aria-label={`Uno menos de ${p.nombre}`}
-                  className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate"
-                >
-                  −
-                </button>
-                <span className="w-7 text-center font-semibold tabular-nums">
-                  {l.cantidad}
-                </span>
-                <button
-                  type="button"
-                  disabled={l.cantidad >= p.porciones}
-                  onClick={() =>
-                    alCambiar(l.productoId, { cantidad: l.cantidad + 1 })
-                  }
-                  aria-label={`Uno más de ${p.nombre}`}
-                  className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate disabled:opacity-40"
-                >
-                  +
-                </button>
+              <span className="block text-sm text-chocolate-600">
+                {nombres.join(" · ")}
               </span>
-            </div>
-            {conNotas && (
-              <input
-                value={l.nota}
-                onChange={(e) =>
-                  alCambiar(l.productoId, { nota: e.target.value })
-                }
-                placeholder="Nota: sin crema, para llevar…"
-                aria-label={`Nota para ${p.nombre}`}
-                maxLength={120}
-                className="h-9 w-full rounded-lg border border-chocolate/10 bg-crema-200/50 px-3 text-sm outline-none focus:border-fucsia-700"
-              />
-            )}
+              <span className="text-sm text-chocolate-600 tabular-nums">
+                {formatearDolares(precio)}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => alQuitarGrupo(g)}
+              aria-label={`Quitar helado armado ${i + 1}`}
+              className="grid size-9 place-items-center rounded-full border border-chocolate/15 hover:border-chocolate"
+            >
+              ×
+            </button>
           </li>
         );
       })}
+      {lineas
+        .filter((l) => !l.grupo)
+        .map((l) => {
+          const p = porId.get(l.productoId);
+          if (!p) return null;
+          return (
+            <li key={l.productoId} className="space-y-2 py-3">
+              <div className="flex items-center gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">
+                    {p.nombre}
+                  </span>
+                  <span className="text-sm text-chocolate-600 tabular-nums">
+                    {formatearDolares(p.precioCentavos * l.cantidad)}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      alCambiar(l.productoId, { cantidad: l.cantidad - 1 })
+                    }
+                    aria-label={`Uno menos de ${p.nombre}`}
+                    className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate"
+                  >
+                    −
+                  </button>
+                  <span className="w-7 text-center font-semibold tabular-nums">
+                    {l.cantidad}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={(usados.get(p.id) ?? 0) >= p.porciones}
+                    onClick={() =>
+                      alCambiar(l.productoId, { cantidad: l.cantidad + 1 })
+                    }
+                    aria-label={`Uno más de ${p.nombre}`}
+                    className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </span>
+              </div>
+              {conNotas && (
+                <input
+                  value={l.nota}
+                  onChange={(e) =>
+                    alCambiar(l.productoId, { nota: e.target.value })
+                  }
+                  placeholder="Nota: sin crema, para llevar…"
+                  aria-label={`Nota para ${p.nombre}`}
+                  maxLength={120}
+                  className="h-9 w-full rounded-lg border border-chocolate/10 bg-crema-200/50 px-3 text-sm outline-none focus:border-fucsia-700"
+                />
+              )}
+            </li>
+          );
+        })}
     </ul>
+  );
+}
+
+/** El dibujo del helado, pequeño, para la lista del pedido. */
+function HeladoMini({
+  partes,
+  productos,
+}: {
+  partes: Linea[];
+  productos: Map<number, ProductoCaja>;
+}) {
+  const lista = partes.flatMap((l) => {
+    const p = productos.get(l.productoId);
+    return p ? Array.from({ length: l.cantidad }, () => p) : [];
+  });
+  return (
+    <span className="block size-14 shrink-0 rounded-xl bg-fucsia-50">
+      <DibujoHelado
+        base={lista.find((p) => p.categoriaSlug === "conos")?.nombre ?? null}
+        bolas={lista
+          .filter((p) => p.categoriaSlug === "sabores")
+          .map((p) => p.nombre)}
+        encima={lista
+          .filter((p) => p.categoriaSlug === "toppings")
+          .map((p) => p.nombre)}
+        animar={false}
+      />
+    </span>
   );
 }
