@@ -42,9 +42,16 @@ export function VentaRapida({
   const resumen = (
     <section aria-labelledby="titulo-pedido" className="flex h-full flex-col">
       <div className="flex items-center justify-between">
-        <h2 id="titulo-pedido" className="text-xl">
-          Pedido
-        </h2>
+        <div>
+          <h2 id="titulo-pedido" className="text-2xl">
+            Pedido
+          </h2>
+          <p className="text-sm text-chocolate-600">
+            {unidades === 0
+              ? "Vacío"
+              : `${unidades} ${unidades === 1 ? "producto" : "productos"}`}
+          </p>
+        </div>
         {unidades > 0 && (
           <button
             type="button"
@@ -79,7 +86,7 @@ export function VentaRapida({
           </div>
         )}
       </div>
-      <dl className="space-y-1 border-t border-chocolate/10 pt-3 text-sm tabular-nums">
+      <dl className="space-y-1 border-t-2 border-dashed border-chocolate/15 pt-4 text-sm tabular-nums">
         <div className="flex justify-between">
           <dt>Subtotal</dt>
           <dd>{formatearDolares(totales.subtotalCentavos)}</dd>
@@ -88,18 +95,22 @@ export function VentaRapida({
           <dt>IVA {ivaBp / 100} %</dt>
           <dd>{formatearDolares(totales.ivaCentavos)}</dd>
         </div>
-        <div className="flex justify-between pt-1 text-lg font-semibold">
-          <dt>Total</dt>
-          <dd>{formatearDolares(totales.totalCentavos)}</dd>
+        <div className="flex items-baseline justify-between pt-2">
+          <dt className="font-semibold">Total</dt>
+          <dd className="font-titulo text-4xl">
+            {formatearDolares(totales.totalCentavos)}
+          </dd>
         </div>
       </dl>
       <button
         type="button"
         disabled={unidades === 0}
         onClick={() => setCobrando(true)}
-        className="mt-4 h-13 rounded-full bg-fucsia-700 px-8 text-lg font-semibold text-white transition-[transform,background-color] hover:bg-fucsia active:scale-[0.98] disabled:opacity-40"
+        className="boton-principal mt-5 h-14 w-full text-lg"
       >
-        Cobrar
+        {unidades === 0
+          ? "Cobrar"
+          : `Cobrar ${formatearDolares(totales.totalCentavos)}`}
       </button>
     </section>
   );
@@ -116,12 +127,14 @@ export function VentaRapida({
         Un solo panel: en computador queda fijo a la derecha; en celular
         sube desde la barra de abajo cuando se toca.
       */}
-      <aside
-        aria-label="Pedido"
-        className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:rounded-3xl lg:border lg:border-chocolate/10 lg:bg-white lg:p-5 lg:shadow-none lg:flex lg:flex-col`}
-      >
-        {resumen}
-      </aside>
+      <div className="ticket-sombra max-lg:contents lg:sticky lg:top-6 lg:self-start">
+        <aside
+          aria-label="Pedido"
+          className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:static lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:bg-white lg:p-6 lg:shadow-none lg:flex lg:flex-col ticket`}
+        >
+          {resumen}
+        </aside>
+      </div>
 
       {/* Celular: barra abajo que abre el pedido. */}
       <Flotante>

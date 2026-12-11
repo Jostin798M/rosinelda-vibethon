@@ -107,7 +107,15 @@ export function usePedido() {
 const PARTES_DE_HELADO = ["conos", "sabores", "toppings"];
 
 const chip =
-  "h-10 shrink-0 rounded-full border border-chocolate/15 px-4 text-sm font-semibold transition-colors hover:border-chocolate/40 aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema";
+  "h-10 shrink-0 rounded-full bg-white px-4 text-sm font-semibold shadow-[0_0_0_1px_rgb(61_28_12/0.12)] transition-[background-color,box-shadow] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.4)] aria-pressed:bg-chocolate aria-pressed:text-crema aria-pressed:shadow-[inset_0_-2px_0_rgb(0_0_0/0.3)]";
+
+/** Tarjeta del catálogo: la foto va adentro, con su propio borde redondeado. */
+const claseTarjeta =
+  "tarjeta-viva group relative flex h-full w-full flex-col rounded-[1.25rem] p-1.5 text-left shadow-[0_0_0_1px_rgb(61_28_12/0.08)] active:scale-[0.97]";
+
+/** El «+» de cada tarjeta: una tecla redonda con relieve. */
+const claseMas =
+  "grid size-9 shrink-0 place-items-center rounded-full text-xl leading-none shadow-[inset_0_-2px_0_rgb(0_0_0/0.22)] transition-transform group-active:scale-90";
 
 /** Productos para tocar y agregar. Lo agotado se ve pero no se puede agregar. */
 export function CatalogoCaja({
@@ -207,15 +215,15 @@ export function CatalogoCaja({
               type="button"
               onClick={() => setArmando(true)}
               aria-label={`Armar helado, desde ${formatearDolares(desde)}`}
-              className="tarjeta-viva group relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-fucsia-700 text-left text-white active:scale-[0.97]"
+              className={`${claseTarjeta} bg-fucsia-700 text-white`}
             >
-              <span className="relative block aspect-[3/2] overflow-hidden">
+              <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia">
                 {/* mostrador */}
                 <span
                   aria-hidden
-                  className="absolute inset-x-0 bottom-0 h-1/4 bg-black/10"
+                  className="absolute inset-x-0 bottom-0 h-1/5 bg-black/10"
                 />
-                <span className="absolute inset-x-0 top-1 bottom-0 mx-auto w-1/2 origin-bottom transition-transform duration-500 ease-[var(--ease-suave)] group-hover:-rotate-6 group-hover:scale-105">
+                <span className="absolute inset-x-0 top-1.5 bottom-0 mx-auto w-1/2 origin-bottom transition-transform duration-500 ease-[var(--ease-suave)] group-hover:-rotate-6 group-hover:scale-105">
                   <DibujoHelado
                     base="Cono"
                     bolas={["Bola de mora", "Bola de vainilla"]}
@@ -225,12 +233,20 @@ export function CatalogoCaja({
                   />
                 </span>
               </span>
-              <span className="flex flex-1 flex-col justify-between gap-1 p-3">
-                <span className="font-titulo text-lg leading-tight">
-                  Armar helado
+              <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
+                <span className="min-w-0">
+                  <span className="block leading-snug font-semibold">
+                    Armar helado
+                  </span>
+                  <span className="text-sm text-white/80 tabular-nums">
+                    desde {formatearDolares(desde)}
+                  </span>
                 </span>
-                <span className="text-sm text-white/85 tabular-nums">
-                  desde {formatearDolares(desde)}
+                <span
+                  aria-hidden
+                  className={`${claseMas} bg-white text-fucsia-700`}
+                >
+                  +
                 </span>
               </span>
             </button>
@@ -276,9 +292,9 @@ function TarjetaCaja({
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
         aria-label={`Agregar ${p.nombre}`}
-        className="tarjeta-viva group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-chocolate/10 bg-white text-left transition-[transform,border-color] active:scale-[0.97] enabled:hover:border-chocolate/30 disabled:cursor-not-allowed disabled:opacity-55"
+        className={`${claseTarjeta} bg-white disabled:cursor-not-allowed disabled:opacity-55`}
       >
-        <span className="relative block aspect-[3/2] bg-fucsia-50">
+        <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
           {p.imagenUrl && (
             <Image
               src={p.imagenUrl}
@@ -291,7 +307,7 @@ function TarjetaCaja({
           {n > 0 && (
             <span
               key={n}
-              className="absolute top-2 right-2 grid size-8 animate-[aparecer_0.2s_var(--ease-suave)] place-items-center rounded-full bg-fucsia-700 text-sm font-bold text-white tabular-nums"
+              className="absolute top-2 right-2 grid size-8 animate-[aparecer_0.2s_var(--ease-rebote)] place-items-center rounded-full bg-chocolate text-sm font-bold text-crema tabular-nums ring-2 ring-white"
             >
               {n}
             </span>
@@ -302,10 +318,18 @@ function TarjetaCaja({
             </span>
           )}
         </span>
-        <span className="flex flex-1 flex-col justify-between gap-1 p-3">
-          <span className="text-sm font-semibold leading-snug">{p.nombre}</span>
-          <span className="text-sm text-chocolate-600 tabular-nums">
-            {formatearDolares(p.precioCentavos)}
+        <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
+          <span className="min-w-0">
+            <span className="block leading-snug font-semibold">{p.nombre}</span>
+            <span className="text-sm text-chocolate-600 tabular-nums">
+              {formatearDolares(p.precioCentavos)}
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={`${claseMas} bg-fucsia-700 text-white group-disabled:bg-chocolate/20`}
+          >
+            +
           </span>
         </span>
       </button>

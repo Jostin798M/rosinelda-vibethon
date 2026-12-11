@@ -23,7 +23,7 @@ test.describe("caja", () => {
     const pedido = page.getByRole("complementary", { name: "Pedido" });
     await expect(pedido.getByText("Copa Tropical")).toBeVisible();
     // 2 × 4,75 = 9,50 + IVA 15 % = 10,93
-    await expect(pedido.getByText("$10,93")).toBeVisible();
+    await expect(pedido.getByRole("button", { name: "Cobrar $10,93" })).toBeVisible();
     await pedido.getByRole("button", { name: "Cobrar" }).click();
 
     const cobro = page.getByRole("dialog", { name: "Cobrar" });
