@@ -12,6 +12,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
+import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { db } from "@/db";
 import {
   cuenta,
@@ -55,9 +56,10 @@ export const auth = betterAuth({
     // Un turno largo de caja sin que se cierre la sesión.
     expiresIn: 60 * 60 * 12,
     updateAge: 60 * 60,
-    // Guarda la sesión firmada en una cookie 5 minutos para no consultar
-    // la base en cada página.
-    cookieCache: { enabled: true, maxAge: 5 * 60 },
+    // Sin caché de sesión en la cookie: si administración desactiva a
+    // alguien o le cambia el rol, aplica en la siguiente página y no
+    // hasta 5 minutos después. Cuesta una consulta corta por petición.
+    cookieCache: { enabled: false },
   },
   rateLimit: {
     // Solo en producción: en desarrollo las pruebas inician sesión muchas
@@ -70,7 +72,12 @@ export const auth = betterAuth({
   },
   advanced: { trustedProxyHeaders: enVercel },
   plugins: [
-    admin({ defaultRole: "cajero", adminRoles: ["admin"] }),
+    admin({
+      defaultRole: "cajero",
+      adminRoles: ["admin"],
+      // Los roles de la app: el admin gestiona usuarios; el cajero no.
+      roles: { admin: adminAc, cajero: userAc },
+    }),
     // Debe ir al final: permite fijar cookies desde Server Actions.
     nextCookies(),
   ],
