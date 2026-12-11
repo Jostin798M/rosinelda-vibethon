@@ -1,9 +1,11 @@
 import { Escena } from "@/components/movimiento/escena";
 import { obtenerAjustes } from "@/datos/ajustes";
+import { listarCajas } from "@/datos/cajas";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { db } from "@/db";
 import { formatearPorcentaje } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
+import { Cajas } from "./cajas";
 import { CuentasBancarias } from "./cuentas-bancarias";
 import { FormularioAjustes } from "./formulario-ajustes";
 
@@ -11,9 +13,10 @@ export const metadata = { title: "Ajustes" };
 
 async function Contenido() {
   await exigirPermiso("ajustes:editar");
-  const [a, cuentas] = await Promise.all([
+  const [a, cuentas, cajas] = await Promise.all([
     obtenerAjustes(db),
     listarCuentas(db),
+    listarCajas(db),
   ]);
   // El formulario trabaja con texto; el IVA se muestra como porcentaje.
   const valores: Record<string, string> = {
@@ -40,6 +43,21 @@ async function Contenido() {
   };
   return (
     <div className="space-y-10">
+      <section
+        aria-labelledby="titulo-cajas"
+        className="grid gap-5 md:grid-cols-[14rem_1fr] md:gap-8"
+      >
+        <div>
+          <h2 id="titulo-cajas" className="font-titulo text-xl">
+            Cajas
+          </h2>
+          <p className="mt-1 text-sm text-chocolate-600">
+            Los puntos de cobro del local. Cada cajero elige en cuál está y cada
+            una se cuadra por separado.
+          </p>
+        </div>
+        <Cajas cajas={cajas} />
+      </section>
       <section
         aria-labelledby="titulo-cuentas"
         className="grid gap-5 md:grid-cols-[14rem_1fr] md:gap-8"
@@ -69,7 +87,7 @@ export default function Ajustes() {
         <div className="entrada">
           <h1 className="text-4xl">Ajustes</h1>
           <p className="mt-2 mb-8 text-chocolate-600">
-            Cuentas para transferencias, datos del local, impuestos y
+            Cajas, cuentas para transferencias, datos del local, impuestos y
             facturación.
           </p>
         </div>

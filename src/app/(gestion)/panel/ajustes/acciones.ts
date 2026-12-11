@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { esquemaAjustes, guardarAjustes } from "@/datos/ajustes";
 import {
+  cambiarActivaCaja,
+  crearCaja,
+  esquemaCaja,
+  quitarCaja,
+  renombrarCaja,
+} from "@/datos/cajas";
+import {
   actualizarCuenta,
   crearCuenta,
   esquemaCuenta,
@@ -63,4 +70,49 @@ export async function quitarCuentaAccion(id: number) {
   await exigirPermiso("ajustes:editar");
   await quitarCuenta(db, id);
   revalidatePath("/panel", "layout");
+}
+
+/** Crea (id = null) o renombra una caja. */
+export async function guardarCajaAccion(
+  id: number | null,
+  _previo: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("ajustes:editar");
+  const valores = textos(formData);
+  const r = esquemaCaja.safeParse(valores);
+  if (!r.success) return falloDeValidacion(r.error, valores);
+  try {
+    if (id === null) await crearCaja(db, r.data.nombre);
+    else await renombrarCaja(db, id, r.data.nombre);
+  } catch (error) {
+    return fallo(error, valores);
+  }
+  revalidatePath("/panel", "layout");
+  return exito(id === null ? "Caja agregada." : "Nombre guardado.");
+}
+
+export async function cambiarActivaCajaAccion(
+  id: number,
+  activa: boolean,
+): Promise<EstadoAccion> {
+  await exigirPermiso("ajustes:editar");
+  try {
+    await cambiarActivaCaja(db, id, activa);
+  } catch (error) {
+    return fallo(error);
+  }
+  revalidatePath("/panel", "layout");
+  return exito(activa ? "Caja activa." : "Caja pausada.");
+}
+
+export async function quitarCajaAccion(id: number): Promise<EstadoAccion> {
+  await exigirPermiso("ajustes:editar");
+  try {
+    await quitarCaja(db, id);
+  } catch (error) {
+    return fallo(error);
+  }
+  revalidatePath("/panel", "layout");
+  return exito("Caja quitada.");
 }
