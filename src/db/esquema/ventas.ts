@@ -24,7 +24,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { usuario } from "./auth";
-import { turnoCaja } from "./cajas";
+import { caja, turnoCaja } from "./cajas";
 import { producto } from "./catalogo";
 import { fecha, soloValores } from "./comun";
 
@@ -92,6 +92,11 @@ export const venta = sqliteTable(
     turnoId: integer().references(() => turnoCaja.id, {
       onDelete: "restrict",
     }),
+    /**
+     * Caja donde se cobró, fijada al cobrar: un turno puede mudarse de
+     * caja después, pero la factura dice dónde fue.
+     */
+    cajaId: integer().references(() => caja.id, { onDelete: "restrict" }),
     creadoEn: fecha().notNull(),
   },
   (t) => [

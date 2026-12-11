@@ -78,6 +78,13 @@
       "when": 1797024818075,
       "tag": "0010_puestos_de_cajeros",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797026488318,
+      "tag": "0011_cajon_viaja_con_el_cajero",
+      "breakpoints": true
     }
   ]
 }

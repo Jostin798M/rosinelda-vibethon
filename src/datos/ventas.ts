@@ -406,15 +406,17 @@ export async function cobrarPedido(
           "Los precios cambiaron mientras cobrabas. Revisa el total y vuelve a cobrar.",
         );
       }
+      let cajaId: number | null = null;
       if (pedido.turnoId !== undefined) {
         const [t] = await tx
-          .select({ estado: turnoCaja.estado })
+          .select({ estado: turnoCaja.estado, cajaId: turnoCaja.cajaId })
           .from(turnoCaja)
           .where(eq(turnoCaja.id, pedido.turnoId));
         if (t?.estado !== "abierto")
           throw new ErrorDeNegocio(
             "Esta caja se cerró. Ábrela de nuevo para cobrar.",
           );
+        cajaId = t.cajaId;
       }
       const c = await idCliente(tx, pedido.cliente);
 
@@ -425,6 +427,7 @@ export async function cobrarPedido(
           usuarioId: pedido.usuarioId,
           clienteId: c.id,
           turnoId: pedido.turnoId ?? null,
+          cajaId,
           subtotalCentavos: t.subtotalCentavos,
           descuentoPorcentajeBp:
             pedido.descuento?.tipo === "porcentaje"

@@ -145,3 +145,41 @@ export const cambioPuesto = sqliteTable(
     soloValores("cambio_puesto_motivo_valido", t.motivo, MOTIVOS_CAMBIO_PUESTO),
   ],
 );
+
+/**
+ * Historial: un turno abierto (con su dinero, ventas y movimientos) se
+ * mudó de caja. Pasa cuando un cajero se cambia «con todo»: su cajón va
+ * con él. Si en la caja de destino había otro turno, se intercambian y
+ * aquí quedan las dos filas, cada una con conTurnoId apuntando a la otra.
+ */
+export const trasladoTurno = sqliteTable(
+  "traslado_turno",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    turnoId: integer()
+      .notNull()
+      .references(() => turnoCaja.id, { onDelete: "restrict" }),
+    desdeCajaId: integer()
+      .notNull()
+      .references(() => caja.id, { onDelete: "restrict" }),
+    haciaCajaId: integer()
+      .notNull()
+      .references(() => caja.id, { onDelete: "restrict" }),
+    /** Intercambio: el turno que hizo el camino contrario. */
+    conTurnoId: integer().references((): AnySQLiteColumn => turnoCaja.id, {
+      onDelete: "restrict",
+    }),
+    /** Quién lo hizo. */
+    usuarioId: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [
+    index("traslado_turno_turno_idx").on(t.turnoId),
+    check(
+      "traslado_turno_cajas_distintas",
+      sql`${t.desdeCajaId} <> ${t.haciaCajaId}`,
+    ),
+  ],
+);

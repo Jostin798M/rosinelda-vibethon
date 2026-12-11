@@ -22,6 +22,7 @@ import {
   pago,
   puestoCaja,
   type TipoMovimientoCaja,
+  trasladoTurno,
   turnoCaja,
   usuario,
   venta,
@@ -509,6 +510,110 @@ export async function intercambiarCajas(
     ]);
     return { yoAhora: otro.caja, otroAhora: yo.caja, otroNombre };
   });
+}
+
+/**
+ * Cambiarse de caja «con todo»: el turno del cajero (fondo, ventas,
+ * movimientos y efectivo) se muda a la otra caja, como quien se lleva su
+ * cajón. Así el cuadre de cada persona sigue siendo suyo.
+ *
+ * - Si la caja de destino está libre, el turno simplemente se muda.
+ * - Si tiene un turno abierto, los dos turnos se intercambian de caja: la
+ *   otra persona se queda con su propio turno, ahora en mi caja de antes.
+ *
+ * Quien esté en cada turno se va con él (su puesto apunta al turno).
+ */
+export async function mudarTurno(
+  db: DbOTx,
+  { usuarioId, haciaCajaId }: { usuarioId: string; haciaCajaId: number },
+) {
+  return db.transaction(async (tx) => {
+    const yo = await puestoDe(tx, usuarioId);
+    if (!yo) throw new ErrorDeNegocio("No estás en ninguna caja abierta.");
+    if (yo.cajaId === haciaCajaId)
+      throw new ErrorDeNegocio(`Ya estás en ${yo.caja}.`);
+    const [destino] = await tx
+      .select({ id: caja.id, nombre: caja.nombre, activa: caja.activa })
+      .from(caja)
+      .where(eq(caja.id, haciaCajaId));
+    if (!destino) throw new ErrorDeNegocio("Esa caja no existe.");
+    if (!destino.activa)
+      throw new ErrorDeNegocio(`${destino.nombre} está pausada.`);
+    const otro = await turnoAbierto(tx, haciaCajaId);
+
+    if (!otro) {
+      await tx
+        .update(turnoCaja)
+        .set({ cajaId: haciaCajaId })
+        .where(eq(turnoCaja.id, yo.turnoId));
+    } else {
+      // SQLite revisa el índice único (un turno abierto por caja) fila
+      // por fila, así que el cruce pasa por una caja de paso que se
+      // borra antes de terminar la transacción: nadie la llega a ver.
+      const [paso] = await tx
+        .insert(caja)
+        .values({ nombre: `· paso ${yo.turnoId}-${Date.now()}`, activa: false })
+        .returning({ id: caja.id });
+      if (!paso) throw new Error("No se pudo preparar el intercambio.");
+      await tx
+        .update(turnoCaja)
+        .set({ cajaId: paso.id })
+        .where(eq(turnoCaja.id, yo.turnoId));
+      await tx
+        .update(turnoCaja)
+        .set({ cajaId: yo.cajaId })
+        .where(eq(turnoCaja.id, otro.id));
+      await tx
+        .update(turnoCaja)
+        .set({ cajaId: haciaCajaId })
+        .where(eq(turnoCaja.id, yo.turnoId));
+      await tx.delete(caja).where(eq(caja.id, paso.id));
+    }
+
+    await tx.insert(trasladoTurno).values([
+      {
+        turnoId: yo.turnoId,
+        desdeCajaId: yo.cajaId,
+        haciaCajaId,
+        conTurnoId: otro?.id ?? null,
+        usuarioId,
+      },
+      ...(otro
+        ? [
+            {
+              turnoId: otro.id,
+              desdeCajaId: haciaCajaId,
+              haciaCajaId: yo.cajaId,
+              conTurnoId: yo.turnoId,
+              usuarioId,
+            },
+          ]
+        : []),
+    ]);
+    return { desde: yo.caja, hacia: destino.nombre, intercambio: !!otro };
+  });
+}
+
+/** Dónde ha estado un turno: cada vez que se mudó de caja. */
+export async function trasladosDeTurno(db: DbOTx, turnoId: number) {
+  const desde = alias(caja, "desde");
+  const hacia = alias(caja, "hacia");
+  return db
+    .select({
+      id: trasladoTurno.id,
+      desde: desde.nombre,
+      hacia: hacia.nombre,
+      intercambio:
+        sql<boolean>`${trasladoTurno.conTurnoId} is not null`.mapWith(Boolean),
+      quien: usuario.name,
+      creadoEn: trasladoTurno.creadoEn,
+    })
+    .from(trasladoTurno)
+    .innerJoin(desde, eq(desde.id, trasladoTurno.desdeCajaId))
+    .innerJoin(hacia, eq(hacia.id, trasladoTurno.haciaCajaId))
+    .innerJoin(usuario, eq(usuario.id, trasladoTurno.usuarioId))
+    .where(eq(trasladoTurno.turnoId, turnoId))
+    .orderBy(asc(trasladoTurno.creadoEn));
 }
 
 /** Lo que debería haber en la caja y lo cobrado por otros medios. */
