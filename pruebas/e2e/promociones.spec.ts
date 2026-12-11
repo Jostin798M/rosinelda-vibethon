@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abrirMenu, entrarACaja, ingresar, irA } from "./ayudas";
+import { abrirMenu, elegir, entrarACaja, ingresar, irA } from "./ayudas";
 
 test.describe("promociones", () => {
   test("administración crea una promoción, caja la ve aplicada y luego se quita", async ({
@@ -16,10 +16,7 @@ test.describe("promociones", () => {
 
     await page.getByRole("button", { name: "+ Nueva promoción" }).click();
     const dialogo = page.getByRole("dialog", { name: "Nueva promoción" });
-    const opcion = dialogo.getByRole("option", { name: /^Copa Frisky/ });
-    await dialogo
-      .getByLabel("Producto", { exact: true })
-      .selectOption((await opcion.getAttribute("value")) ?? "");
+    await elegir(dialogo, "Producto", "Copa Frisky");
     await dialogo.getByLabel("Precio de promoción").fill("5");
     await expect(dialogo.getByText(/Debe quedar por debajo/)).toBeVisible();
     await dialogo.getByLabel("Precio de promoción").fill("3,50");

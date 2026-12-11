@@ -9,6 +9,7 @@ import {
   claseCampo,
   Interruptor,
 } from "@/components/ui/formulario";
+import { Selector } from "@/components/ui/selector";
 import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { NOMBRE_TIPO, sufijoUnidad } from "@/lib/cantidades";
@@ -69,35 +70,26 @@ function EditorReceta({
           const unidad = f.insumoId ? porId.get(f.insumoId)?.unidad : undefined;
           return (
             <li key={f.clave} className="flex items-center gap-2">
-              <select
-                aria-label={`Insumo ${n + 1}`}
-                value={f.insumoId ?? ""}
-                onChange={(e) =>
-                  cambiar(f.clave, {
-                    insumoId: e.target.value ? Number(e.target.value) : null,
-                  })
+              <Selector
+                etiqueta={`Insumo ${n + 1}`}
+                valor={f.insumoId ? String(f.insumoId) : ""}
+                alCambiar={(v) =>
+                  cambiar(f.clave, { insumoId: v ? Number(v) : null })
                 }
-                className={`${claseCampo} min-w-0 flex-1`}
-              >
-                <option value="">Elige un insumo…</option>
-                {TIPOS_INSUMO.map((t) => {
-                  const delTipo = insumos.filter((i) => i.tipo === t);
-                  if (delTipo.length === 0) return null;
-                  return (
-                    <optgroup key={t} label={NOMBRE_TIPO[t]}>
-                      {delTipo.map((i) => (
-                        <option
-                          key={i.id}
-                          value={i.id}
-                          disabled={usados.has(i.id) && i.id !== f.insumoId}
-                        >
-                          {i.nombre}
-                        </option>
-                      ))}
-                    </optgroup>
-                  );
-                })}
-              </select>
+                placeholder="Elige un insumo…"
+                className="min-w-0 flex-1"
+                opciones={TIPOS_INSUMO.flatMap((t) =>
+                  insumos
+                    .filter((i) => i.tipo === t)
+                    .map((i) => ({
+                      valor: String(i.id),
+                      texto: i.nombre,
+                      detalle: i.unidad,
+                      grupo: NOMBRE_TIPO[t],
+                      deshabilitada: usados.has(i.id) && i.id !== f.insumoId,
+                    })),
+                )}
+              />
               <span className="relative w-28 shrink-0">
                 <input
                   aria-label={`Cantidad ${n + 1}`}
@@ -194,19 +186,18 @@ export function FormularioProducto({
           <label htmlFor="categoriaId" className="block text-sm font-semibold">
             Categoría
           </label>
-          <select
+          <Selector
             key={estado.vez ?? 0}
             id="categoriaId"
-            name="categoriaId"
-            defaultValue={estado.valores?.categoriaId ?? producto.categoriaId}
-            className={claseCampo}
-          >
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
+            nombre="categoriaId"
+            valorInicial={String(
+              estado.valores?.categoriaId ?? producto.categoriaId ?? "",
+            )}
+            opciones={categorias.map((c) => ({
+              valor: String(c.id),
+              texto: c.nombre,
+            }))}
+          />
         </div>
       </div>
       <div className="space-y-1.5">

@@ -8,7 +8,8 @@ import {
   useState,
 } from "react";
 import { CampoImagen } from "@/components/ui/campo-imagen";
-import { Aviso, Campo, claseCampo } from "@/components/ui/formulario";
+import { Aviso, Campo } from "@/components/ui/formulario";
+import { Selector } from "@/components/ui/selector";
 import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
@@ -296,16 +297,16 @@ export function Cobro({
                   >
                     Tipo
                   </label>
-                  <select
+                  <Selector
                     id="tipoId"
-                    name="tipoId"
-                    className={claseCampo}
-                    defaultValue="cedula"
-                  >
-                    <option value="cedula">Cédula</option>
-                    <option value="ruc">RUC</option>
-                    <option value="pasaporte">Pasaporte</option>
-                  </select>
+                    nombre="tipoId"
+                    valorInicial={estado.valores?.tipoId ?? "cedula"}
+                    opciones={[
+                      { valor: "cedula", texto: "Cédula" },
+                      { valor: "ruc", texto: "RUC" },
+                      { valor: "pasaporte", texto: "Pasaporte" },
+                    ]}
+                  />
                 </div>
                 <Campo
                   etiqueta="Número de identificación"

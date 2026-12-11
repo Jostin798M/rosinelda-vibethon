@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Aviso, Campo, claseCampo } from "@/components/ui/formulario";
+import { Aviso, Campo } from "@/components/ui/formulario";
+import { Selector } from "@/components/ui/selector";
 import type { CajaConTurno, CajeroEnCaja, ResumenTurno } from "@/datos/cajas";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
@@ -219,13 +220,16 @@ function MovimientosDeEfectivo({
               ¿A qué caja?
             </label>
             {destinos.length > 0 ? (
-              <select id="destino" name="destino" className={claseCampo}>
-                {destinos.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
+              <Selector
+                id="destino"
+                nombre="destino"
+                valorInicial={String(destinos[0].id)}
+                opciones={destinos.map((c) => ({
+                  valor: String(c.id),
+                  texto: c.nombre,
+                  detalle: c.cajeros.join(", "),
+                }))}
+              />
             ) : (
               <p className="rounded-xl bg-fucsia-50 px-4 py-3 text-sm text-fucsia-700">
                 No hay otra caja abierta. Ábrela primero en «Cambiar de caja».

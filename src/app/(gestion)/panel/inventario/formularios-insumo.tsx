@@ -6,9 +6,9 @@ import {
   Aviso,
   BotonGuardar,
   Campo,
-  claseCampo,
   Interruptor,
 } from "@/components/ui/formulario";
+import { Selector } from "@/components/ui/selector";
 import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import {
@@ -35,21 +35,19 @@ function SelectorTipo({
       <label htmlFor="tipo" className="block text-sm font-semibold">
         Tipo
       </label>
-      <select
-        // React restablece el formulario tras cada envío y un <select> no
-        // toma el nuevo defaultValue: la key lo vuelve a crear con lo elegido.
+      <Selector
+        // React restablece el formulario tras cada envío: la key lo vuelve
+        // a crear con lo elegido.
         key={estado.vez ?? 0}
         id="tipo"
-        name="tipo"
-        defaultValue={estado.valores?.tipo ?? valor}
-        className={claseCampo}
-      >
-        {TIPOS_INSUMO.map((t) => (
-          <option key={t} value={t}>
-            {NOMBRE_TIPO[t]}
-          </option>
-        ))}
-      </select>
+        nombre="tipo"
+        valorInicial={estado.valores?.tipo ?? valor}
+        invalido={!!estado.errores?.tipo}
+        opciones={TIPOS_INSUMO.map((t) => ({
+          valor: t,
+          texto: NOMBRE_TIPO[t],
+        }))}
+      />
       {estado.errores?.tipo && (
         <p className="text-sm text-fucsia-700">{estado.errores.tipo}</p>
       )}
@@ -268,17 +266,17 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
         <label htmlFor="unidad" className="block text-sm font-semibold">
           Unidad
         </label>
-        <select
+        <Selector
           key={estado.vez ?? 0}
           id="unidad"
-          name="unidad"
-          defaultValue={estado.valores?.unidad ?? "g"}
-          className={claseCampo}
-        >
-          <option value="g">Gramos (g)</option>
-          <option value="ml">Mililitros (ml)</option>
-          <option value="unidad">Unidades</option>
-        </select>
+          nombre="unidad"
+          valorInicial={estado.valores?.unidad ?? "g"}
+          opciones={[
+            { valor: "g", texto: "Gramos (g)" },
+            { valor: "ml", texto: "Mililitros (ml)" },
+            { valor: "unidad", texto: "Unidades" },
+          ]}
+        />
         <p className="text-sm text-chocolate-600">
           Las recetas usarán esta unidad. Después no se puede cambiar.
         </p>

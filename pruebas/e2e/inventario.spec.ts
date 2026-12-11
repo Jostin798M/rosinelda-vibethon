@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ingresar, irA } from "./ayudas";
+import { elegir, ingresar, irA } from "./ayudas";
 
 test.describe("inventario: materia prima (administración)", () => {
   test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
@@ -14,11 +14,11 @@ test.describe("inventario: materia prima (administración)", () => {
     await page.getByRole("link", { name: "Nuevo insumo" }).click();
 
     await page.getByLabel("Nombre").fill(nombre);
-    await page.getByLabel("Unidad").selectOption("ml");
+    await elegir(page, "Unidad", "Mililitros (ml)");
     await page.getByLabel("Stock inicial").fill("1500");
     await page.getByLabel("Stock mínimo").fill("500");
     await page.getByLabel("Capacidad de bodega").fill("400");
-    await page.getByLabel("Tipo").selectOption("lacteo");
+    await elegir(page, "Tipo", "Lácteos y cremas");
     await page.getByRole("button", { name: "Crear insumo" }).click();
     await expect(
       page.getByText(

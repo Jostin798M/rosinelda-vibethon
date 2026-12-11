@@ -12,9 +12,9 @@ import {
   Aviso,
   BotonGuardar,
   Campo,
-  claseCampo,
   Interruptor,
 } from "@/components/ui/formulario";
+import { Selector } from "@/components/ui/selector";
 import type { Promocion } from "@/datos/promociones";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import {
@@ -473,21 +473,19 @@ function DialogoPromocion({
             >
               Producto
             </label>
-            <select
+            <Selector
               id="promo-producto"
-              name="productoId"
-              value={productoId}
-              onChange={(e) => setProductoId(e.target.value)}
-              className={claseCampo}
-            >
-              <option value="">Elige un producto…</option>
-              {productos.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.nombre} · {formatearDolares(x.precioCentavos)} · alcanza
-                  para {x.porciones}
-                </option>
-              ))}
-            </select>
+              nombre="productoId"
+              valor={productoId}
+              alCambiar={setProductoId}
+              placeholder="Elige un producto…"
+              invalido={!!estado.errores?.productoId}
+              opciones={productos.map((x) => ({
+                valor: String(x.id),
+                texto: x.nombre,
+                detalle: `${formatearDolares(x.precioCentavos)} · ${x.porciones} porc.`,
+              }))}
+            />
             {error("productoId")}
           </div>
         ) : (
@@ -498,20 +496,18 @@ function DialogoPromocion({
             >
               Categoría
             </label>
-            <select
+            <Selector
               id="promo-categoria"
-              name="categoriaId"
-              value={categoriaId}
-              onChange={(e) => setCategoriaId(e.target.value)}
-              className={claseCampo}
-            >
-              <option value="">Elige una categoría…</option>
-              {categorias.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
+              nombre="categoriaId"
+              valor={categoriaId}
+              alCambiar={setCategoriaId}
+              placeholder="Elige una categoría…"
+              invalido={!!estado.errores?.categoriaId}
+              opciones={categorias.map((c) => ({
+                valor: String(c.id),
+                texto: c.nombre,
+              }))}
+            />
             {error("categoriaId")}
           </div>
         )}

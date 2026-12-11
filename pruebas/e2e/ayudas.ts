@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const CUENTAS = {
   admin: { correo: "admin@rosinelda.test", contrasena: "Admin-Rosinelda-2026" },
@@ -81,4 +81,27 @@ export async function entrarACaja(page: Page, caja = "Caja 1") {
     page.getByText(`Estás en ${caja}`, { exact: true }),
   ).toBeAttached();
   await expect(buscar).toBeVisible();
+}
+
+/**
+ * Elige una opción en un selector de la app (no es un <select>): abre la
+ * lista, escribe en el buscador si lo tiene y toca la opción.
+ */
+export async function elegir(
+  zona: Page | Locator,
+  etiqueta: string,
+  opcion: string | RegExp,
+) {
+  const pagina =
+    "page" in zona && typeof zona.page === "function"
+      ? zona.page()
+      : (zona as Page);
+  await zona.getByLabel(etiqueta, { exact: true }).click();
+  const lista = pagina.getByRole("listbox");
+  await expect(lista).toBeVisible();
+  const buscador = pagina.getByRole("combobox", { name: "Buscar" });
+  if (typeof opcion === "string" && (await buscador.isVisible()))
+    await buscador.fill(opcion);
+  await lista.getByRole("option", { name: opcion }).first().click();
+  await expect(lista).toBeHidden();
 }

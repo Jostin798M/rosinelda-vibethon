@@ -94,6 +94,39 @@
     cursor: pointer;
   }
 
+  /* Barras de desplazamiento de la app (no las del sistema): finas, del
+     color del chocolate con transparencia; en modo oscuro se aclaran
+     solas porque el chocolate se vuelve crema. */
+  :root {
+    scrollbar-color: color-mix(in oklab, var(--color-chocolate) 26%, transparent)
+      transparent;
+  }
+  * {
+    scrollbar-width: thin;
+  }
+  *:hover {
+    scrollbar-color: color-mix(in oklab, var(--color-chocolate) 42%, transparent)
+      transparent;
+  }
+
+  /* Sin los adornos del navegador en búsquedas y números. */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    appearance: none;
+  }
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  /* Las listas de selección propias usan la capa superior (popover). */
+  .selector-panel:popover-open {
+    animation: aparecer 0.16s var(--ease-suave);
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-fucsia-700;
   }

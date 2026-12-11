@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { entrarACaja, ingresar, irA } from "./ayudas";
+import { elegir, entrarACaja, ingresar, irA } from "./ayudas";
 
 test.describe("cuadre de caja", () => {
   test("se cambia de caja llevando efectivo, cuenta y cierra; queda en el historial", async ({
@@ -31,7 +31,7 @@ test.describe("cuadre de caja", () => {
     await page.getByRole("button", { name: "Efectivo" }).click();
     const efectivo = page.getByRole("dialog", { name: "Efectivo de Caja 2" });
     await efectivo.getByText("Llevar a otra caja").click();
-    await efectivo.getByLabel("¿A qué caja?").selectOption({ label: "Caja 1" });
+    await elegir(efectivo, "¿A qué caja?", /^Caja 1/);
     await efectivo.getByLabel("Monto").fill("1");
     await efectivo.getByRole("button", { name: "Llevar el efectivo" }).click();
     await expect(
