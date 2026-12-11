@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ingresar } from "./ayudas";
+import { abrirMenu, ingresar, irA, salir } from "./ayudas";
 
 test.describe("acceso al panel", () => {
   test("sin sesión, el panel manda al login y luego vuelve a donde se pidió", async ({
@@ -47,7 +47,7 @@ test.describe("acceso al panel", () => {
     await expect(
       page.getByRole("heading", { name: /Hola, Administración/ }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Usuarios" }).click();
+    await irA(page, "Usuarios");
     await expect(page.getByText("admin@rosinelda.test")).toBeVisible();
     await expect(page.getByText("caja@rosinelda.test")).toBeVisible();
   });
@@ -59,6 +59,7 @@ test.describe("acceso al panel", () => {
     await expect(
       page.getByRole("heading", { name: /Hola, Caja/ }),
     ).toBeVisible();
+    await abrirMenu(page);
     await expect(page.getByRole("link", { name: "Usuarios" })).toHaveCount(0);
     await page.goto("/panel/usuarios");
     await expect(
@@ -77,7 +78,7 @@ test.describe("acceso al panel", () => {
 
   test("cerrar sesión impide volver al panel", async ({ page }) => {
     await ingresar(page, "cajero");
-    await page.getByRole("button", { name: "Cerrar sesión" }).first().click();
+    await salir(page);
     await expect(page).toHaveURL(/\/ingresar/);
     await page.goto("/panel");
     await expect(page).toHaveURL(/\/ingresar/);
@@ -86,7 +87,7 @@ test.describe("acceso al panel", () => {
     page,
   }) => {
     await ingresar(page, "cajero");
-    await page.getByRole("button", { name: "Cerrar sesión" }).first().click();
+    await salir(page);
     await page.waitForURL(/\/ingresar/);
 
     const entrar = page.getByRole("button", { name: "Entrar" });
@@ -99,9 +100,10 @@ test.describe("acceso al panel", () => {
     await expect(
       page.getByRole("heading", { name: /Hola, Administración/ }),
     ).toBeVisible();
-    const salir = page.getByRole("button", { name: "Cerrar sesión" }).first();
-    await expect(salir).toBeEnabled();
-    await salir.click();
+    await abrirMenu(page);
+    const botonSalir = page.getByRole("button", { name: "Cerrar sesión" });
+    await expect(botonSalir).toBeEnabled();
+    await botonSalir.click();
     await page.waitForURL(/\/ingresar/);
     await expect(entrar).toBeEnabled();
   });

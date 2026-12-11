@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ingresar } from "./ayudas";
+import { ingresar, irA } from "./ayudas";
 
 test.describe("inventario: materia prima (administración)", () => {
   test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
@@ -10,7 +10,7 @@ test.describe("inventario: materia prima (administración)", () => {
     test.slow();
     const nombre = `Prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
-    await page.getByRole("link", { name: "Inventario" }).click();
+    await irA(page, "Inventario");
     await page.getByRole("link", { name: "Nuevo insumo" }).click();
 
     await page.getByLabel("Nombre").fill(nombre);
@@ -65,7 +65,7 @@ test.describe("inventario: materia prima (administración)", () => {
     page,
   }) => {
     await ingresar(page, "admin");
-    await page.getByRole("link", { name: "Inventario" }).click();
+    await irA(page, "Inventario");
     await page.getByRole("link", { name: "Materia prima" }).click();
     for (const tipo of ["Helados", "Frutas", "Conos y empaques"]) {
       await expect(page.getByRole("heading", { name: tipo })).toBeVisible();
@@ -85,7 +85,7 @@ test.describe("inventario: productos (todos los roles)", () => {
     page,
   }) => {
     await ingresar(page, "cajero");
-    await page.getByRole("link", { name: "Inventario" }).click();
+    await irA(page, "Inventario");
     await expect(
       page.getByText("Qué se puede ofrecer ahora y qué está agotado."),
     ).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ingresar } from "./ayudas";
+import { abrirMenu, ingresar, irA } from "./ayudas";
 
 test.describe("ajustes", () => {
   test("el administrador cambia el IVA; los errores se explican junto al campo", async ({
@@ -9,7 +9,7 @@ test.describe("ajustes", () => {
     // chocar con la misma prueba corriendo en paralelo en el otro.
     test.skip(info.project.name !== "computador", "Modifica el IVA compartido");
     await ingresar(page, "admin");
-    await page.getByRole("link", { name: "Ajustes" }).click();
+    await irA(page, "Ajustes");
     const iva = page.getByLabel("IVA");
     await expect(iva).toHaveValue("15");
 
@@ -38,6 +38,7 @@ test.describe("ajustes", () => {
 
   test("el cajero no ve Ajustes y la URL directa da 403", async ({ page }) => {
     await ingresar(page, "cajero");
+    await abrirMenu(page);
     await expect(page.getByRole("link", { name: "Ajustes" })).toHaveCount(0);
     await page.goto("/panel/ajustes");
     await expect(
