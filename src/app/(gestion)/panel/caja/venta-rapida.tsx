@@ -11,15 +11,18 @@ import {
   usePedido,
 } from "@/components/caja/pedido";
 import { Flotante } from "@/components/ui/flotante";
+import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { calcularTotales, formatearDolares } from "@/lib/dinero";
 import { cobrarVentaRapida } from "./acciones";
 
 export function VentaRapida({
   productos,
   ivaBp,
+  cuentas,
 }: {
   productos: ProductoCaja[];
   ivaBp: number;
+  cuentas: CuentaBancaria[];
 }) {
   const pedido = usePedido();
   const [cobrando, setCobrando] = useState(false);
@@ -157,6 +160,7 @@ export function VentaRapida({
       </Flotante>
 
       <Cobro
+        cuentas={cuentas}
         accion={cobrarVentaRapida}
         totalCentavos={totales.totalCentavos}
         pedidoRef={pedidoRef}

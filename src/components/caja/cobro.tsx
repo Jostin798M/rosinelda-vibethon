@@ -9,6 +9,7 @@ import {
 } from "react";
 import { CampoImagen } from "@/components/ui/campo-imagen";
 import { Aviso, Campo, claseCampo } from "@/components/ui/formulario";
+import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import {
@@ -16,6 +17,7 @@ import {
   RESULTADOS_DATAFONO,
   type ResultadoDatafono,
 } from "@/lib/pago-simulado";
+import { CuentasParaTransferir } from "./cuentas-para-transferir";
 import { Datafono, type FaseDatafono } from "./datafono";
 
 type Accion = (p: EstadoAccion, f: FormData) => Promise<EstadoAccion>;
@@ -47,6 +49,7 @@ export function Cobro({
   campos,
   abierto,
   alCerrar,
+  cuentas,
 }: {
   accion: Accion;
   totalCentavos: number;
@@ -55,6 +58,8 @@ export function Cobro({
   campos?: Record<string, string>;
   abierto: boolean;
   alCerrar: () => void;
+  /** Cuentas activas del local, para la transferencia. */
+  cuentas: CuentaBancaria[];
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [estado, enviar, cobrandoAhora] = useActionState(
@@ -250,6 +255,9 @@ export function Cobro({
           </div>
         )}
 
+        {metodo === "transferencia" && (
+          <CuentasParaTransferir cuentas={cuentas} />
+        )}
         {metodo === "transferencia" && (
           <CampoImagen
             actual={null}

@@ -1,5 +1,6 @@
 import { Escena } from "@/components/movimiento/escena";
 import { obtenerAjustes } from "@/datos/ajustes";
+import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
@@ -7,14 +8,19 @@ import { VentaRapida } from "./venta-rapida";
 
 export default async function PaginaVentaRapida() {
   await exigirPermiso("venta:crear");
-  const [productos, ajustes] = await Promise.all([
+  const [productos, ajustes, cuentas] = await Promise.all([
     disponibilidadDeProductos(db),
     obtenerAjustes(db),
+    listarCuentas(db, { soloActivas: true }),
   ]);
   return (
     <Escena>
       <div className="entrada [--paso:1]">
-        <VentaRapida productos={productos} ivaBp={ajustes.ivaBp} />
+        <VentaRapida
+          productos={productos}
+          ivaBp={ajustes.ivaBp}
+          cuentas={cuentas}
+        />
       </div>
     </Escena>
   );

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { obtenerAjustes } from "@/datos/ajustes";
+import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
 import { cuentaDeMesa, listarMesas } from "@/datos/mesas";
 import { db } from "@/db";
@@ -19,12 +20,14 @@ export default async function PaginaMesa({
   await exigirPermiso("venta:crear");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
-  const [datos, productos, ajustes, mesas] = await Promise.all([
-    cuentaDeMesa(db, id),
-    disponibilidadDeProductos(db),
-    obtenerAjustes(db),
-    listarMesas(db),
-  ]);
+  const [datos, productos, ajustes, mesas, cuentasBancarias] =
+    await Promise.all([
+      cuentaDeMesa(db, id),
+      disponibilidadDeProductos(db),
+      obtenerAjustes(db),
+      listarMesas(db),
+      listarCuentas(db, { soloActivas: true }),
+    ]);
   if (!datos?.mesa.activa) notFound();
   return (
     <Escena>
@@ -47,6 +50,7 @@ export default async function PaginaMesa({
           cuenta={datos.cuenta}
           productos={productos}
           ivaBp={ajustes.ivaBp}
+          cuentasBancarias={cuentasBancarias}
           otrasMesas={mesas
             .filter((m) => m.id !== id)
             .map(({ id, nombre, capacidad, cuenta }) => ({

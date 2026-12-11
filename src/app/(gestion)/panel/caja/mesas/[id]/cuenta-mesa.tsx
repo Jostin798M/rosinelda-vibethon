@@ -11,6 +11,7 @@ import {
 } from "@/components/caja/pedido";
 import { Flotante } from "@/components/ui/flotante";
 import { Aviso, BotonGuardar } from "@/components/ui/formulario";
+import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { calcularTotales, formatearDolares, type Totales } from "@/lib/dinero";
 import {
@@ -56,7 +57,9 @@ export function CuentaMesa({
   productos,
   ivaBp,
   otrasMesas,
+  cuentasBancarias,
 }: {
+  cuentasBancarias: CuentaBancaria[];
   otrasMesas: MesaDestino[];
   mesaId: number;
   cuenta: Cuenta | null;
@@ -327,6 +330,7 @@ export function CuentaMesa({
 
       {cuenta && (
         <Cobro
+          cuentas={cuentasBancarias}
           accion={cobrarMesaAccion.bind(null, cuenta.id)}
           totalCentavos={totalCuenta}
           pedidoRef={pedidoRef}
