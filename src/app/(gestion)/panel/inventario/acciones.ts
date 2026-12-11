@@ -10,7 +10,7 @@ import {
   registrarIngreso,
 } from "@/datos/inventario";
 import { db } from "@/db";
-import { UNIDADES } from "@/db/esquema";
+import { TIPOS_INSUMO, UNIDADES } from "@/db/esquema";
 import {
   type EstadoAccion,
   exito,
@@ -28,15 +28,36 @@ const entero = (mensaje: string, minimo = 0) =>
     .transform(Number)
     .refine((n) => Number.isSafeInteger(n) && n >= minimo, mensaje);
 
+const capacidad = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    if (!/^\d+$/.test(v) || Number(v) <= 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Escribe un número entero mayor que cero, o déjalo vacío.",
+      });
+      return z.NEVER;
+    }
+    return Number(v);
+  });
+
+const tipo = z.enum(TIPOS_INSUMO, { message: "Elige el tipo." });
+
 const esquemaNuevo = z.object({
   nombre: z.string().trim().min(1, "Escribe el nombre del insumo.").max(80),
   unidad: z.enum(UNIDADES, { message: "Elige la unidad." }),
+  tipo,
+  capacidad,
   stockMinimo: entero("Escribe un número entero, cero o mayor."),
   stockInicial: entero("Escribe un número entero, cero o mayor."),
 });
 
 const esquemaEdicion = z.object({
   nombre: z.string().trim().min(1, "Escribe el nombre del insumo.").max(80),
+  tipo,
+  capacidad,
   stockMinimo: entero("Escribe un número entero, cero o mayor."),
 });
 

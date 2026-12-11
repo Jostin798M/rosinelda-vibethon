@@ -54,6 +54,8 @@ beforeAll(async () => {
     {
       nombre: "Helado de vainilla",
       unidad: "g",
+      tipo: "otro",
+      capacidad: null,
       stockMinimo: 0,
       stockInicial: 5000,
     },
@@ -61,12 +63,26 @@ beforeAll(async () => {
   );
   fresa = await crearInsumo(
     db,
-    { nombre: "Fresa", unidad: "g", stockMinimo: 0, stockInicial: 2000 },
+    {
+      nombre: "Fresa",
+      unidad: "g",
+      tipo: "otro",
+      capacidad: null,
+      stockMinimo: 0,
+      stockInicial: 2000,
+    },
     null,
   );
   leche = await crearInsumo(
     db,
-    { nombre: "Leche", unidad: "ml", stockMinimo: 0, stockInicial: 3000 },
+    {
+      nombre: "Leche",
+      unidad: "ml",
+      tipo: "otro",
+      capacidad: null,
+      stockMinimo: 0,
+      stockInicial: 3000,
+    },
     null,
   );
 });

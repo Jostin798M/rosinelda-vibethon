@@ -11,6 +11,7 @@ import type { DbOTx, Tx } from "@/db/conexion";
 import {
   insumo,
   movimientoInventario,
+  type TipoInsumo,
   type TipoMovimiento,
   type Unidad,
   usuario,
@@ -70,14 +71,32 @@ export async function moverStock(tx: Tx, m: Movimiento) {
 export type DatosInsumo = {
   nombre: string;
   unidad: Unidad;
+  tipo: TipoInsumo;
   stockMinimo: number;
+  /** Lo que cabe en bodega llena. null = sin definir. */
+  capacidad: number | null;
 };
+
+function validarCapacidad(capacidad: number | null, minimo: number) {
+  if (capacidad === null) return;
+  if (!Number.isInteger(capacidad) || capacidad <= 0) {
+    throw new ErrorDeNegocio(
+      "La capacidad debe ser un número entero mayor que cero.",
+    );
+  }
+  if (capacidad < minimo) {
+    throw new ErrorDeNegocio(
+      "La capacidad de bodega no puede ser menor que el stock mínimo.",
+    );
+  }
+}
 
 export async function crearInsumo(
   db: DbOTx,
   datos: DatosInsumo & { stockInicial: number },
   usuarioId: string | null,
 ) {
+  validarCapacidad(datos.capacidad, datos.stockMinimo);
   try {
     return await db.transaction(async (tx) => {
       const [nuevo] = await tx
@@ -85,7 +104,9 @@ export async function crearInsumo(
         .values({
           nombre: datos.nombre,
           unidad: datos.unidad,
+          tipo: datos.tipo,
           stockMinimo: datos.stockMinimo,
+          capacidad: datos.capacidad,
         })
         .returning({ id: insumo.id });
       if (datos.stockInicial > 0) {
@@ -113,8 +134,15 @@ export async function crearInsumo(
 export async function editarInsumo(
   db: DbOTx,
   id: number,
-  datos: { nombre: string; stockMinimo: number; activo: boolean },
+  datos: {
+    nombre: string;
+    tipo: TipoInsumo;
+    stockMinimo: number;
+    capacidad: number | null;
+    activo: boolean;
+  },
 ) {
+  validarCapacidad(datos.capacidad, datos.stockMinimo);
   try {
     const filas = await db
       .update(insumo)
@@ -191,8 +219,11 @@ export async function listarInsumos(db: DbOTx) {
       id: insumo.id,
       nombre: insumo.nombre,
       unidad: insumo.unidad,
+      tipo: insumo.tipo,
       stockActual: insumo.stockActual,
       stockMinimo: insumo.stockMinimo,
+      capacidad: insumo.capacidad,
+      imagenUrl: insumo.imagenUrl,
       activo: insumo.activo,
       productosQueLoUsan: sql<number>`(select count(*) from receta r where r.insumo_id = "insumo"."id")`,
     })

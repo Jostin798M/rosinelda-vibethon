@@ -39,7 +39,14 @@ describe("inventario", () => {
   it("crea un insumo con su stock inicial como primer movimiento", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Leche", unidad: "ml", stockMinimo: 2000, stockInicial: 10000 },
+      {
+        nombre: "Leche",
+        unidad: "ml",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 2000,
+        stockInicial: 10000,
+      },
       null,
     );
     expect(await cuadra(id)).toBe(10000);
@@ -54,7 +61,14 @@ describe("inventario", () => {
   it("un insumo sin stock inicial no crea movimiento", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Canela", unidad: "g", stockMinimo: 0, stockInicial: 0 },
+      {
+        nombre: "Canela",
+        unidad: "g",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 0,
+        stockInicial: 0,
+      },
       null,
     );
     expect(await historialDeInsumo(db, id)).toHaveLength(0);
@@ -64,7 +78,14 @@ describe("inventario", () => {
     await expect(
       crearInsumo(
         db,
-        { nombre: "Leche", unidad: "ml", stockMinimo: 0, stockInicial: 0 },
+        {
+          nombre: "Leche",
+          unidad: "ml",
+          tipo: "otro",
+          capacidad: null,
+          stockMinimo: 0,
+          stockInicial: 0,
+        },
         null,
       ),
     ).rejects.toThrow(/Ya existe un insumo llamado «Leche»/);
@@ -73,7 +94,14 @@ describe("inventario", () => {
   it("un ingreso suma y queda en el historial", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Fresa", unidad: "g", stockMinimo: 500, stockInicial: 1000 },
+      {
+        nombre: "Fresa",
+        unidad: "g",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 500,
+        stockInicial: 1000,
+      },
       null,
     );
     expect(
@@ -95,7 +123,14 @@ describe("inventario", () => {
   it("nunca deja el stock negativo y no registra nada si falla", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Mango", unidad: "g", stockMinimo: 0, stockInicial: 300 },
+      {
+        nombre: "Mango",
+        unidad: "g",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 0,
+        stockInicial: 300,
+      },
       null,
     );
     await expect(
@@ -115,12 +150,26 @@ describe("inventario", () => {
   it("si una línea de una transacción falla, se revierte todo", async () => {
     const a = await crearInsumo(
       db,
-      { nombre: "Azúcar", unidad: "g", stockMinimo: 0, stockInicial: 1000 },
+      {
+        nombre: "Azúcar",
+        unidad: "g",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 0,
+        stockInicial: 1000,
+      },
       null,
     );
     const b = await crearInsumo(
       db,
-      { nombre: "Crema", unidad: "ml", stockMinimo: 0, stockInicial: 50 },
+      {
+        nombre: "Crema",
+        unidad: "ml",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 0,
+        stockInicial: 50,
+      },
       null,
     );
     await expect(
@@ -136,7 +185,14 @@ describe("inventario", () => {
   it("rechaza cantidades con decimales o cero", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Coco", unidad: "g", stockMinimo: 0, stockInicial: 10 },
+      {
+        nombre: "Coco",
+        unidad: "g",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 0,
+        stockInicial: 10,
+      },
       null,
     );
     for (const cantidad of [0, 1.5, Number.NaN]) {
@@ -151,7 +207,14 @@ describe("inventario", () => {
   it("el ajuste registra la diferencia contra el conteo físico", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Banano", unidad: "unidad", stockMinimo: 10, stockInicial: 40 },
+      {
+        nombre: "Banano",
+        unidad: "unidad",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 10,
+        stockInicial: 40,
+      },
       null,
     );
     expect(
@@ -181,7 +244,14 @@ describe("inventario", () => {
   it("el ajuste exige motivo y un cambio real", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Kiwi", unidad: "unidad", stockMinimo: 0, stockInicial: 5 },
+      {
+        nombre: "Kiwi",
+        unidad: "unidad",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 0,
+        stockInicial: 5,
+      },
       null,
     );
     await expect(
@@ -198,12 +268,21 @@ describe("inventario", () => {
   it("editar no cambia la unidad ni el stock, y respeta nombres únicos", async () => {
     const id = await crearInsumo(
       db,
-      { nombre: "Chocolate", unidad: "g", stockMinimo: 100, stockInicial: 900 },
+      {
+        nombre: "Chocolate",
+        unidad: "g",
+        tipo: "otro",
+        capacidad: null,
+        stockMinimo: 100,
+        stockInicial: 900,
+      },
       null,
     );
     await editarInsumo(db, id, {
       nombre: "Chocolate amargo",
+      tipo: "cafeteria",
       stockMinimo: 300,
+      capacidad: 2000,
       activo: true,
     });
     const fila = await db.query.insumo.findFirst({ where: eq(insumo.id, id) });
@@ -214,7 +293,13 @@ describe("inventario", () => {
       stockMinimo: 300,
     });
     await expect(
-      editarInsumo(db, id, { nombre: "Leche", stockMinimo: 0, activo: true }),
+      editarInsumo(db, id, {
+        nombre: "Leche",
+        tipo: "lacteo",
+        stockMinimo: 0,
+        capacidad: null,
+        activo: true,
+      }),
     ).rejects.toThrow(/Ya existe/);
   });
 
@@ -224,5 +309,37 @@ describe("inventario", () => {
     expect(lista.slice(primerNormal).some((i) => i.bajoMinimo)).toBe(false);
     expect(lista.find((i) => i.nombre === "Mango")?.bajoMinimo).toBe(true);
     expect(lista.find((i) => i.nombre === "Leche")?.bajoMinimo).toBe(false);
+  });
+
+  it("la capacidad de bodega debe cubrir el mínimo", async () => {
+    const datos = {
+      nombre: "Taxo",
+      unidad: "g" as const,
+      tipo: "fruta" as const,
+      stockMinimo: 500,
+      stockInicial: 0,
+    };
+    await expect(
+      crearInsumo(db, { ...datos, capacidad: 400 }, null),
+    ).rejects.toThrow(/no puede ser menor que el stock mínimo/);
+    await expect(
+      crearInsumo(db, { ...datos, capacidad: 0 }, null),
+    ).rejects.toThrow(/mayor que cero/);
+    const id = await crearInsumo(db, { ...datos, capacidad: 2000 }, null);
+    await expect(
+      editarInsumo(db, id, {
+        nombre: "Taxo",
+        tipo: "fruta",
+        stockMinimo: 3000,
+        capacidad: 2000,
+        activo: true,
+      }),
+    ).rejects.toThrow(/no puede ser menor/);
+    const [fila] = (await listarInsumos(db)).filter((i) => i.id === id);
+    expect(fila).toMatchObject({
+      tipo: "fruta",
+      capacidad: 2000,
+      imagenUrl: null,
+    });
   });
 });
