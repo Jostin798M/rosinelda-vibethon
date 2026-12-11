@@ -38,8 +38,15 @@ export function estadoDe(porciones: number): EstadoDisponibilidad {
   return "disponible";
 }
 
-/** Productos activos con sus porciones disponibles. Dos consultas, sin importar cuántos productos haya. */
-export async function disponibilidadDeProductos(db: DbOTx) {
+/**
+ * Productos con sus porciones disponibles. Dos consultas, sin importar
+ * cuántos productos haya. Por defecto solo los activos (lo que se puede
+ * vender); administración ve también los inactivos para reactivarlos.
+ */
+export async function disponibilidadDeProductos(
+  db: DbOTx,
+  { incluirInactivos = false }: { incluirInactivos?: boolean } = {},
+) {
   const [productos, lineas] = await Promise.all([
     db
       .select({
@@ -49,10 +56,11 @@ export async function disponibilidadDeProductos(db: DbOTx) {
         imagenUrl: producto.imagenUrl,
         categoriaId: categoria.id,
         categoria: categoria.nombre,
+        activo: producto.activo,
       })
       .from(producto)
       .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
-      .where(eq(producto.activo, true))
+      .where(incluirInactivos ? undefined : eq(producto.activo, true))
       .orderBy(asc(categoria.orden), asc(producto.orden), asc(producto.nombre)),
     db
       .select({
@@ -78,4 +86,54 @@ export async function disponibilidadDeProductos(db: DbOTx) {
     );
     return { ...p, porciones, limitante, estado: estadoDe(porciones) };
   });
+}
+
+/**
+ * Ficha de un producto: sus datos, cada insumo de la receta con su stock
+ * y para cuántas porciones alcanza, y el total (manda el que alcanza
+ * para menos).
+ */
+export async function detalleDeProducto(db: DbOTx, id: number) {
+  const [fila] = await db
+    .select({
+      id: producto.id,
+      nombre: producto.nombre,
+      descripcion: producto.descripcion,
+      precioCentavos: producto.precioCentavos,
+      imagenUrl: producto.imagenUrl,
+      activo: producto.activo,
+      destacado: producto.destacado,
+      categoriaId: producto.categoriaId,
+      categoria: categoria.nombre,
+    })
+    .from(producto)
+    .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+    .where(eq(producto.id, id));
+  if (!fila) return null;
+
+  const lineas = await db
+    .select({
+      insumoId: insumo.id,
+      nombre: insumo.nombre,
+      unidad: insumo.unidad,
+      cantidad: receta.cantidad,
+      stock: insumo.stockActual,
+      stockMinimo: insumo.stockMinimo,
+    })
+    .from(receta)
+    .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+    .where(eq(receta.productoId, id))
+    .orderBy(asc(insumo.nombre));
+
+  const { porciones, limitante } = calcularPorciones(lineas);
+  return {
+    ...fila,
+    porciones,
+    limitante,
+    estado: estadoDe(porciones),
+    receta: lineas.map((l) => ({
+      ...l,
+      alcanza: Math.floor(l.stock / l.cantidad),
+    })),
+  };
 }

@@ -4,6 +4,7 @@ import { crearDbDePrueba } from "@/db/prueba";
 import { cambiarActivo, crearCategoria, guardarProducto } from "./catalogo";
 import {
   calcularPorciones,
+  detalleDeProducto,
   disponibilidadDeProductos,
   estadoDe,
 } from "./disponibilidad";
@@ -125,5 +126,25 @@ describe("disponibilidadDeProductos", () => {
       porciones: 0,
       estado: "agotado",
     });
+
+    const todos = await disponibilidadDeProductos(db, {
+      incluirInactivos: true,
+    });
+    expect(todos.find((p) => p.id === oculto)?.activo).toBe(false);
+
+    const cono2Id = cono2.id;
+    const ficha = await detalleDeProducto(db, cono2Id);
+    expect(ficha).toMatchObject({
+      categoria: "Copas",
+      porciones: 0,
+      limitante: "Conos",
+    });
+    expect(
+      ficha?.receta.map((l) => [l.nombre, l.cantidad, l.stock, l.alcanza]),
+    ).toEqual([
+      ["Conos", 1, 0, 0],
+      ["Helado", 80, 800, 10],
+    ]);
+    expect(await detalleDeProducto(db, 999_999)).toBeNull();
   });
 });
