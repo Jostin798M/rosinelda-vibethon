@@ -6,6 +6,7 @@ import { PRIMERAS, useListaCompleta } from "@/components/movimiento/progresivo";
 import { claseCampo } from "@/components/ui/formulario";
 import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
+import { PARTES_DE_HELADO } from "@/lib/partes-helado";
 import { coincideBusqueda } from "@/lib/texto";
 import { ArmadorHelado } from "./armador";
 import { DibujoHelado } from "./dibujo-helado";
@@ -108,8 +109,6 @@ export function usePedido() {
     vaciar,
   };
 }
-
-const PARTES_DE_HELADO = ["conos", "sabores", "toppings"];
 
 const chip =
   "h-10 shrink-0 rounded-full bg-papel px-4 text-sm font-semibold shadow-[0_0_0_1px_rgb(61_28_12/0.12)] transition-[background-color,box-shadow] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.4)] aria-pressed:bg-chocolate aria-pressed:text-crema aria-pressed:shadow-[inset_0_-2px_0_rgb(0_0_0/0.3)]";

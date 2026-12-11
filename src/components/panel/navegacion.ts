@@ -28,6 +28,12 @@ export const SECCIONES: {
     icono: "inventario",
   },
   {
+    href: "/panel/promociones",
+    titulo: "Promociones",
+    permiso: "promociones:gestionar",
+    icono: "promociones",
+  },
+  {
     href: "/panel/usuarios",
     titulo: "Usuarios",
     permiso: "usuarios:gestionar",

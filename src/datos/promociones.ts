@@ -260,3 +260,12 @@ export function sugerencias<
     .sort((a, b) => b.porciones - a.porciones)
     .slice(0, cuantas);
 }
+
+/** Categorías activas, para promociones de categoría entera. */
+export async function categoriasParaPromocion(db: DbOTx) {
+  return db
+    .select({ id: categoria.id, nombre: categoria.nombre })
+    .from(categoria)
+    .where(eq(categoria.activa, true))
+    .orderBy(asc(categoria.orden));
+}

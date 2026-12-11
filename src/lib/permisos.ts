@@ -25,6 +25,8 @@ export const PERMISOS = {
   "insumos:consultar": ["admin"],
   "inventario:editar": ["admin"],
   "sitio:editar": ["admin"],
+  /** Crear, editar, pausar y quitar promociones y descuentos. */
+  "promociones:gestionar": ["admin"],
   "usuarios:gestionar": ["admin"],
   "ajustes:editar": ["admin"],
   /** Crear, renombrar, quitar, dividir y unir mesas. */
