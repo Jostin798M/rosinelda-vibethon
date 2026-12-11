@@ -1,5 +1,5 @@
 import { verifyPassword } from "better-auth/crypto";
-import { and, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../conexion";
 import * as t from "../esquema";
@@ -12,6 +12,7 @@ const mediosFalsos: Medios = {
   video: (s) => `https://blob.test/videos/${s}.mp4`,
   arteRedes: (s) => `https://blob.test/redes/${s}.webp`,
   elemento: (s) => `https://blob.test/sitio/${s}.webp`,
+  libre: (s) => `https://blob.test/libres/${s}.webp`,
 };
 
 let db: Db;
@@ -113,7 +114,8 @@ describe("semilla de demostración", () => {
       .select()
       .from(t.producto)
       .where(eq(t.producto.slug, "cono"));
-    expect(cono.imagenUrl).toBeNull();
+    // Sin foto propia, usa la libre que le corresponde.
+    expect(cono.imagenUrl).toBe("https://blob.test/libres/cono.webp");
   });
 
   it("configura el IVA en 15 % y deja el contador de facturas en cero", async () => {
@@ -144,13 +146,15 @@ describe("semilla de demostración", () => {
       expect(tipos).toContain(tipo);
   });
 
-  it("la fresa usa la foto real de la marca y el resto no inventa imágenes", async () => {
-    const conFoto = await db
+  it("la fresa usa la foto de la marca; el resto, fotos libres reales", async () => {
+    const fotos = await db
       .select({ nombre: t.insumo.nombre, url: t.insumo.imagenUrl })
-      .from(t.insumo)
-      .where(isNotNull(t.insumo.imagenUrl));
-    expect(conFoto).toEqual([
-      { nombre: "Fresa", url: "https://blob.test/sitio/fresa.webp" },
-    ]);
+      .from(t.insumo);
+    const fresa = fotos.find((f) => f.nombre === "Fresa");
+    expect(fresa?.url).toBe("https://blob.test/sitio/fresa.webp");
+    expect(fotos.find((f) => f.nombre === "Helado de mora")?.url).toBe(
+      "https://blob.test/libres/mora.webp",
+    );
+    for (const f of fotos) expect(f.url, f.nombre).not.toBeNull();
   });
 });

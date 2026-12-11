@@ -19,6 +19,7 @@ import {
   PUBLICACIONES,
   USUARIOS,
 } from "./datos";
+import { fotoLibre } from "./fotos-libres";
 
 /** URLs públicas de fotos y videos (Vercel Blob) por slug de medio. */
 export type Medios = {
@@ -27,6 +28,8 @@ export type Medios = {
   arteRedes(slug: string): string | null;
   /** Elementos gráficos de la marca (fruta, logo) en la carpeta sitio/. */
   elemento(slug: string): string | null;
+  /** Fotos de licencia libre en libres/ (ver fotos-libres.ts). */
+  libre(slug: string): string | null;
 };
 
 export const SIN_MEDIOS: Medios = {
@@ -34,7 +37,15 @@ export const SIN_MEDIOS: Medios = {
   video: () => null,
   arteRedes: () => null,
   elemento: () => null,
+  libre: () => null,
 };
+
+/** Foto propia si la hay; si no, la libre que le corresponde por nombre. */
+function fotoDe(medios: Medios, nombre: string, propia: string | null) {
+  if (propia) return propia;
+  const slug = fotoLibre(nombre);
+  return slug ? medios.libre(slug) : null;
+}
 
 /**
  * Capacidad de bodega cuando la semilla no la indica: lo que haya o
@@ -144,7 +155,11 @@ export async function cargarSemilla(
           stockActual: i.stock,
           stockMinimo: i.minimo,
           capacidad: i.capacidad ?? capacidadSugerida(i.stock, i.minimo),
-          imagenUrl: i.elemento ? medios.elemento(i.elemento) : null,
+          imagenUrl: fotoDe(
+            medios,
+            i.nombre,
+            i.elemento ? medios.elemento(i.elemento) : null,
+          ),
         })
         .returning({ id: t.insumo.id });
       insumoPorNombre.set(i.nombre, fila.id);
@@ -175,7 +190,11 @@ export async function cargarSemilla(
         .returning({ id: t.categoria.id });
 
       for (const [orden, p] of c.productos.entries()) {
-        const imagenUrl = p.medio ? medios.imagen(p.medio) : null;
+        const imagenUrl = fotoDe(
+          medios,
+          p.nombre,
+          p.medio ? medios.imagen(p.medio) : null,
+        );
         if (imagenUrl) productosConFoto++;
         const [producto] = await tx
           .insert(t.producto)
