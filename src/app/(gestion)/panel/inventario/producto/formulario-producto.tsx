@@ -53,7 +53,7 @@ function EditorReceta({
     );
 
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="@container space-y-3">
       <legend className="text-sm font-semibold">Receta por porción</legend>
       <p className="text-sm text-chocolate-600">
         Lo que se descuenta de bodega cada vez que se vende una.
@@ -65,11 +65,14 @@ function EditorReceta({
           filas.map(({ insumoId, cantidad }) => ({ insumoId, cantidad })),
         )}
       />
-      <ul className="space-y-2">
+      <ul className="space-y-4 @xs:space-y-2">
         {filas.map((f, n) => {
           const unidad = f.insumoId ? porId.get(f.insumoId)?.unidad : undefined;
           return (
-            <li key={f.clave} className="flex items-center gap-2">
+            <li
+              key={f.clave}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @xs:grid-cols-[minmax(0,1fr)_7rem_auto]"
+            >
               <Selector
                 etiqueta={`Insumo ${n + 1}`}
                 valor={f.insumoId ? String(f.insumoId) : ""}
@@ -77,7 +80,7 @@ function EditorReceta({
                   cambiar(f.clave, { insumoId: v ? Number(v) : null })
                 }
                 placeholder="Elige un insumo…"
-                className="min-w-0 flex-1"
+                className="col-span-2 min-w-0 @xs:col-span-1"
                 opciones={TIPOS_INSUMO.flatMap((t) =>
                   insumos
                     .filter((i) => i.tipo === t)
@@ -90,7 +93,7 @@ function EditorReceta({
                     })),
                 )}
               />
-              <span className="relative w-28 shrink-0">
+              <span className="relative">
                 <input
                   aria-label={`Cantidad ${n + 1}`}
                   inputMode="numeric"

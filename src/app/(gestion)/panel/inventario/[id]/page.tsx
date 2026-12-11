@@ -46,7 +46,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   return (
     // Dos filas parejas: ficha | mover stock, y historial | datos.
     <div
-      className={`grid gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
     >
       <header className="entrada grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
         <div className="overflow-hidden rounded-2xl">

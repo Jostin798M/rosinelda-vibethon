@@ -58,9 +58,9 @@ export default async function PaginaProducto({
           Productos
         </Link>
         <div
-          className={`grid gap-8 ${editable ? "lg:grid-cols-[1fr_26rem]" : ""}`}
+          className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${editable ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}
         >
-          <div className="space-y-8">
+          <div className="min-w-0 space-y-8">
             <header className="entrada grid gap-5 sm:grid-cols-[14rem_1fr] sm:items-end">
               <div className="overflow-hidden rounded-2xl">
                 <Retrato
@@ -171,7 +171,7 @@ export default async function PaginaProducto({
           </div>
 
           {editable && categorias && insumos && (
-            <aside className="entrada [--paso:2]">
+            <aside className="entrada min-w-0 [--paso:2]">
               <FormularioProducto
                 accion={guardarProductoAccion.bind(null, id)}
                 producto={{
