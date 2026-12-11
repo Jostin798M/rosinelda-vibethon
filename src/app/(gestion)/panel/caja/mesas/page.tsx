@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DibujoMesa } from "@/components/caja/dibujo-mesa";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { AVANZAR } from "@/components/movimiento/tipos";
@@ -31,49 +32,56 @@ export default async function PaginaMesas() {
           <Link
             href="/panel/caja/mesas/organizar"
             transitionTypes={AVANZAR}
-            className="rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold hover:border-chocolate"
+            className="boton-suave h-10 text-sm"
           >
             Organizar mesas
           </Link>
         )}
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {mesas.map((m, i) => (
           <li key={m.id} className="entrada" style={paso(i + 2)}>
             <Link
               href={`/panel/caja/mesas/${m.id}`}
               transitionTypes={AVANZAR}
               aria-label={`${m.nombre}: ${m.cuenta ? `ocupada, ${formatearDolares(m.cuenta.totalCentavos)}` : "libre"}`}
-              className={`tarjeta-viva flex h-full min-h-32 flex-col justify-between rounded-3xl border p-4 transition-[transform,border-color] active:scale-[0.97] ${
+              className={`tarjeta-viva flex h-full flex-col rounded-[1.25rem] p-1.5 active:scale-[0.97] ${
                 m.cuenta
-                  ? "border-fucsia-700/30 bg-fucsia-50 hover:border-fucsia-700"
-                  : "border-chocolate/10 bg-white hover:border-chocolate/40"
+                  ? "bg-fucsia-700 text-white"
+                  : "bg-white shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
               }`}
             >
-              <span className="flex items-start justify-between gap-2">
-                <span className="font-titulo text-2xl">{m.nombre}</span>
-                <span
-                  className={`mt-1.5 size-2.5 shrink-0 rounded-full ${m.cuenta ? "bg-fucsia-700" : "bg-verde"}`}
-                  aria-hidden
-                />
+              <span
+                className={`block h-24 rounded-[0.9rem] px-2 py-1.5 ${m.cuenta ? "bg-white/12" : "bg-crema"}`}
+              >
+                <DibujoMesa capacidad={m.capacidad} ocupada={!!m.cuenta} />
               </span>
-              {m.cuenta ? (
-                <span className="space-y-0.5">
-                  <span className="block text-xl font-semibold tabular-nums">
-                    {formatearDolares(m.cuenta.totalCentavos)}
+              <span className="flex flex-1 flex-col justify-between gap-1 px-2 pt-2.5 pb-1.5">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="font-titulo text-xl leading-tight">
+                    {m.nombre}
                   </span>
-                  <span className="block text-sm text-chocolate-600">
-                    {m.cuenta.productos}{" "}
-                    {m.cuenta.productos === 1 ? "producto" : "productos"} ·
-                    desde {hora.format(m.cuenta.abiertoEn)}
+                  <span
+                    className={`text-xs font-semibold ${m.cuenta ? "text-white/80" : "text-verde"}`}
+                  >
+                    {m.cuenta ? "Ocupada" : "Libre"}
                   </span>
                 </span>
-              ) : (
-                <span className="text-sm text-chocolate-600">
-                  Libre · {m.capacidad}{" "}
-                  {m.capacidad === 1 ? "persona" : "personas"}
-                </span>
-              )}
+                {m.cuenta ? (
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-lg font-semibold tabular-nums">
+                      {formatearDolares(m.cuenta.totalCentavos)}
+                    </span>
+                    <span className="text-xs text-white/80">
+                      desde {hora.format(m.cuenta.abiertoEn)}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="text-sm text-chocolate-600">
+                    {m.capacidad} {m.capacidad === 1 ? "persona" : "personas"}
+                  </span>
+                )}
+              </span>
             </Link>
           </li>
         ))}
