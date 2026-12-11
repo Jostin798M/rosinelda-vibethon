@@ -7,11 +7,21 @@ import { cargarSemilla } from "@/db/semilla/cargar";
 import {
   abrirCuenta,
   agregarRonda,
+  cambiarDeMesa,
   cerrarCuentaVacia,
   cobrarMesa,
+  crearMesa,
   cuentaDeMesa,
+  dividirMesa,
+  editarMesa,
   listarMesas,
+  mesasParaOrganizar,
+  nombreDeParte,
   quitarDeCuenta,
+  quitarMesa,
+  repartirCapacidad,
+  unirMesa,
+  volverAUsarMesa,
 } from "./mesas";
 
 let db: Db;
@@ -126,5 +136,122 @@ describe("cuentas por mesa", () => {
     const pedido = await abrirCuenta(db, mesa1, mesero);
     await cerrarCuentaVacia(db, pedido);
     expect((await cuentaDeMesa(db, mesa1))?.cuenta).toBeNull();
+  });
+});
+
+const idDe = async (nombre: string) =>
+  hay(
+    await db.query.mesa.findFirst({ where: eq(t.mesa.nombre, nombre) }),
+    nombre,
+  ).id;
+
+describe("cambio de mesa", () => {
+  it("a una mesa libre se mueve la cuenta; a una ocupada se juntan", async () => {
+    const [m2, m3, m4] = [
+      await idDe("Mesa 2"),
+      await idDe("Mesa 3"),
+      await idDe("Mesa 4"),
+    ];
+    const a = await abrirCuenta(db, m2, mesero);
+    await agregarRonda(db, a, [{ productoId: copa, cantidad: 1 }], mesero);
+    expect(await cambiarDeMesa(db, a, m3)).toEqual({
+      mesaId: m3,
+      juntadas: false,
+    });
+    expect((await cuentaDeMesa(db, m2))?.cuenta).toBeNull();
+    expect((await cuentaDeMesa(db, m3))?.cuenta?.id).toBe(a);
+
+    const b = await abrirCuenta(db, m4, mesero);
+    await agregarRonda(db, b, [{ productoId: cono, cantidad: 2 }], mesero);
+    expect(await cambiarDeMesa(db, b, m3)).toEqual({
+      mesaId: m3,
+      juntadas: true,
+    });
+    const juntas = await cuentaDeMesa(db, m3);
+    expect(
+      juntas?.cuenta?.rondas
+        .flatMap((r) => r.items.map((i) => i.nombre))
+        .sort(),
+    ).toEqual(["Cono", "Copa Tropical"]);
+    expect((await cuentaDeMesa(db, m4))?.cuenta).toBeNull();
+    await expect(cambiarDeMesa(db, b, m2)).rejects.toThrow(
+      /ya se cobró o se cerró/,
+    );
+  });
+});
+
+describe("administración de mesas", () => {
+  it("crear, renombrar, validar y quitar", async () => {
+    const id = await crearMesa(db, { nombre: "  Patio   1 ", capacidad: 4 });
+    expect(
+      (await db.query.mesa.findFirst({ where: eq(t.mesa.id, id) }))?.nombre,
+    ).toBe("Patio 1");
+    await expect(
+      crearMesa(db, { nombre: "Patio 1", capacidad: 2 }),
+    ).rejects.toThrow(/Ya hay una mesa/);
+    await expect(
+      crearMesa(db, { nombre: "Patio 2", capacidad: 0 }),
+    ).rejects.toThrow(/de 1 a 40/);
+    await editarMesa(db, id, { nombre: "Patio grande", capacidad: 10 });
+    await quitarMesa(db, id);
+    expect(
+      (await mesasParaOrganizar(db)).quitadas.map((m) => m.nombre),
+    ).toContain("Patio grande");
+    await volverAUsarMesa(db, id);
+    expect(
+      (await listarMesas(db)).some((m) => m.nombre === "Patio grande"),
+    ).toBe(true);
+  });
+
+  it("no se quita una mesa con cuenta abierta", async () => {
+    const m5 = await idDe("Mesa 5");
+    const p = await abrirCuenta(db, m5, mesero);
+    await expect(quitarMesa(db, m5)).rejects.toThrow(/cuenta abierta/);
+    await cerrarCuentaVacia(db, p);
+  });
+
+  it("divide una mesa de 8 en dos de 4 y la vuelve a unir", async () => {
+    expect(repartirCapacidad(8, 2)).toEqual([4, 4]);
+    expect(repartirCapacidad(7, 3)).toEqual([3, 2, 2]);
+    expect(nombreDeParte("Mesa 7", 0)).toBe("Mesa 7A");
+    expect(nombreDeParte("Barra", 1)).toBe("Barra B");
+
+    const m7 = await idDe("Mesa 7");
+    await dividirMesa(db, m7, 2);
+    let lista = await listarMesas(db);
+    expect(lista.some((m) => m.nombre === "Mesa 7")).toBe(false);
+    expect(
+      lista
+        .filter((m) => m.nombre.startsWith("Mesa 7"))
+        .map((m) => [m.nombre, m.capacidad, m.esParte]),
+    ).toEqual([
+      ["Mesa 7A", 4, true],
+      ["Mesa 7B", 4, true],
+    ]);
+
+    // Con una parte ocupada no se puede unir.
+    const a = await abrirCuenta(db, await idDe("Mesa 7A"), mesero);
+    expect((await mesasParaOrganizar(db)).divididas[0]).toMatchObject({
+      nombre: "Mesa 7",
+      sePuedeUnir: false,
+    });
+    await expect(unirMesa(db, m7)).rejects.toThrow(/cuenta abierta/);
+    await cerrarCuentaVacia(db, a);
+
+    await unirMesa(db, m7);
+    lista = await listarMesas(db);
+    expect(lista.find((m) => m.nombre === "Mesa 7")).toMatchObject({
+      capacidad: 8,
+      esParte: false,
+    });
+    expect(lista.some((m) => m.nombre === "Mesa 7A")).toBe(false);
+
+    // Volver a dividir reutiliza las mismas partes (y su historial).
+    await dividirMesa(db, m7, 2);
+    expect(await db.$count(t.mesa, eq(t.mesa.padreId, m7))).toBe(2);
+    await unirMesa(db, m7);
+    await expect(dividirMesa(db, await idDe("Mesa 5"), 2)).rejects.toThrow(
+      /no alcanza/,
+    );
   });
 });
