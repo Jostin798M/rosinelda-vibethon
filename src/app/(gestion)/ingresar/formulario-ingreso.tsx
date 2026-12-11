@@ -51,7 +51,7 @@ export function FormularioIngreso() {
   }
 
   return (
-    <form onSubmit={ingresar} className="space-y-5" noValidate={false}>
+    <form onSubmit={ingresar} method="post" className="space-y-5">
       <div className="space-y-1.5">
         <label htmlFor="correo" className="block text-sm font-semibold">
           Correo
