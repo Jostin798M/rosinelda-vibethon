@@ -84,6 +84,16 @@
     @apply bg-fucsia text-white;
   }
 
+  /* Tailwind 4 deja los botones con la flecha normal: todo lo que se
+     puede tocar muestra la mano. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(input[type="checkbox"], input[type="radio"]),
+  select {
+    cursor: pointer;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-fucsia-700;
   }
