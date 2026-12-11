@@ -24,7 +24,9 @@ async function RedirigirSiHaySesion() {
 export default function Ingresar() {
   return (
     <Escena>
-      <main className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
+      {/* overflow-clip: mientras los bloques entran (bajan unos px) no debe
+          aparecer una barra de desplazamiento por un instante. */}
+      <main className="grid min-h-dvh grid-rows-[auto_1fr] overflow-clip lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
         <Suspense>
           <RedirigirSiHaySesion />
         </Suspense>

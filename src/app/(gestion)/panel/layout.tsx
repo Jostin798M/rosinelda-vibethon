@@ -130,7 +130,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
             <Usuario />
           </Suspense>
         </aside>
-        <main className="relative px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
           {/* Computador: modo oscuro arriba a la derecha. */}
           <BotonTema className="absolute top-6 right-6 z-10 hidden bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.12),inset_0_-2px_0_rgb(61_28_12/0.08)] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.35)] print:hidden lg:grid" />
           {/*

@@ -14,8 +14,8 @@ function estaActiva(href: string, ruta: string) {
 }
 
 /**
- * Menú del panel: lista vertical en computador, fila desplazable en el
- * celular. La pastilla oscura de la sección actual se desliza hasta la
+ * Menú lateral del panel (computador; en el celular está el cajón). La
+ * pastilla oscura de la sección actual se desliza hasta la
  * nueva, y la página entra desde abajo del menú hacia adelante o hacia
  * atrás según el orden de las secciones.
  */
@@ -24,11 +24,11 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
   const actual = enlaces.findIndex(({ href }) => estaActiva(href, ruta));
   return (
     <nav aria-label="Secciones del panel">
-      <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0">
+      <ul className="flex flex-col gap-1">
         {enlaces.map(({ href, titulo, icono }, i) => {
           const activa = i === actual;
           return (
-            <li key={href} className="entrada shrink-0" style={paso(i + 1)}>
+            <li key={href} className="entrada" style={paso(i + 1)}>
               <Link
                 href={href}
                 transitionTypes={i < actual ? VOLVER : AVANZAR}
