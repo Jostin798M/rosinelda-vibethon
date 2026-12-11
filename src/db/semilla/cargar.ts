@@ -1,0 +1,236 @@
+/**
+ * Carga los datos de demostración. Borra todo lo anterior y vuelve a
+ * cargar dentro de una sola transacción: si algo falla, la base queda
+ * como estaba.
+ *
+ * La usan el script `pnpm db:semilla` y las pruebas de integración.
+ */
+import { randomUUID } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import type { Db } from "../conexion";
+import * as t from "../esquema";
+import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
+import {
+  AJUSTES,
+  CATEGORIAS,
+  CLIENTES,
+  INSUMOS,
+  PROMOCIONES,
+  PUBLICACIONES,
+  USUARIOS,
+} from "./datos";
+
+/** URLs públicas de fotos y videos (Vercel Blob) por slug de medio. */
+export type Medios = {
+  imagen(slug: string): string | null;
+  video(slug: string): string | null;
+  arteRedes(slug: string): string | null;
+};
+
+export const SIN_MEDIOS: Medios = {
+  imagen: () => null,
+  video: () => null,
+  arteRedes: () => null,
+};
+
+export type ResumenSemilla = {
+  categorias: number;
+  productos: number;
+  insumos: number;
+  recetas: number;
+  usuarios: number;
+  promociones: number;
+  publicaciones: number;
+  productosConFoto: number;
+};
+
+/** Orden de borrado: primero lo que depende de otras tablas. */
+const TABLAS_EN_ORDEN_DE_BORRADO = [
+  t.movimientoInventario,
+  t.pago,
+  t.factura,
+  t.ventaDetalle,
+  t.venta,
+  t.receta,
+  t.promocion,
+  t.producto,
+  t.categoria,
+  t.insumo,
+  t.cliente,
+  t.publicacionRed,
+  t.ajusteLocal,
+  t.secuencia,
+  t.sesion,
+  t.cuenta,
+  t.verificacion,
+  t.usuario,
+] as const;
+
+export async function cargarSemilla(
+  db: Db,
+  medios: Medios = SIN_MEDIOS,
+): Promise<ResumenSemilla> {
+  // Hashear fuera de la transacción: es lento a propósito (protege
+  // contraseñas) y no conviene tener la base bloqueada mientras tanto.
+  const usuarios = await Promise.all(
+    USUARIOS.map(async (u) => ({
+      ...u,
+      id: randomUUID(),
+      hash: await hashPassword(u.contrasena),
+    })),
+  );
+
+  return db.transaction(async (tx) => {
+    for (const tabla of TABLAS_EN_ORDEN_DE_BORRADO) await tx.delete(tabla);
+
+    // Usuarios con cuenta de correo y contraseña (formato de Better Auth).
+    for (const u of usuarios) {
+      await tx.insert(t.usuario).values({
+        id: u.id,
+        name: u.nombre,
+        email: u.correo,
+        emailVerified: true,
+        role: u.rol,
+      });
+      await tx.insert(t.cuenta).values({
+        id: randomUUID(),
+        accountId: u.id,
+        providerId: "credential",
+        userId: u.id,
+        password: u.hash,
+      });
+    }
+    const admin = usuarios.find((u) => u.rol === "admin");
+
+    await tx.insert(t.ajusteLocal).values({ id: 1, ...AJUSTES });
+    await tx.insert(t.secuencia).values({ nombre: "factura", valor: 0 });
+
+    await tx.insert(t.cliente).values([
+      {
+        tipoIdentificacion: "consumidor_final",
+        identificacion: IDENTIFICACION_CONSUMIDOR_FINAL,
+        nombre: "Consumidor final",
+      },
+      ...CLIENTES.map((c) => ({
+        tipoIdentificacion: c.tipo,
+        identificacion: c.identificacion,
+        nombre: c.nombre,
+      })),
+    ]);
+
+    // Insumos, cada uno con su ingreso inicial en el historial.
+    const insumoPorNombre = new Map<string, number>();
+    for (const i of INSUMOS) {
+      const [fila] = await tx
+        .insert(t.insumo)
+        .values({
+          nombre: i.nombre,
+          unidad: i.unidad,
+          stockActual: i.stock,
+          stockMinimo: i.minimo,
+        })
+        .returning({ id: t.insumo.id });
+      insumoPorNombre.set(i.nombre, fila.id);
+      await tx.insert(t.movimientoInventario).values({
+        insumoId: fila.id,
+        tipo: "ingreso",
+        cantidad: i.stock,
+        stockResultante: i.stock,
+        nota: "Inventario inicial",
+        usuarioId: admin?.id,
+      });
+    }
+
+    let productos = 0;
+    let recetas = 0;
+    let productosConFoto = 0;
+    const productoPorSlug = new Map<string, number>();
+
+    for (const [ordenCategoria, c] of CATEGORIAS.entries()) {
+      const [categoria] = await tx
+        .insert(t.categoria)
+        .values({
+          nombre: c.nombre,
+          slug: c.slug,
+          descripcion: c.descripcion,
+          orden: ordenCategoria,
+        })
+        .returning({ id: t.categoria.id });
+
+      for (const [orden, p] of c.productos.entries()) {
+        const imagenUrl = p.medio ? medios.imagen(p.medio) : null;
+        if (imagenUrl) productosConFoto++;
+        const [producto] = await tx
+          .insert(t.producto)
+          .values({
+            categoriaId: categoria.id,
+            nombre: p.nombre,
+            slug: p.slug,
+            descripcion: p.descripcion,
+            precioCentavos: p.precio,
+            imagenUrl,
+            videoUrl: p.medio ? medios.video(p.medio) : null,
+            destacado: p.destacado ?? false,
+            orden,
+          })
+          .returning({ id: t.producto.id });
+        productoPorSlug.set(p.slug, producto.id);
+        productos++;
+
+        for (const [nombreInsumo, cantidad] of p.receta) {
+          const insumoId = insumoPorNombre.get(nombreInsumo);
+          if (!insumoId) {
+            throw new Error(
+              `La receta de «${p.nombre}» usa un insumo inexistente: «${nombreInsumo}».`,
+            );
+          }
+          await tx
+            .insert(t.receta)
+            .values({ productoId: producto.id, insumoId, cantidad });
+          recetas++;
+        }
+      }
+    }
+
+    const hoy = new Date();
+    for (const [orden, promo] of PROMOCIONES.entries()) {
+      const productoId = productoPorSlug.get(promo.producto);
+      await tx.insert(t.promocion).values({
+        titulo: promo.titulo,
+        descripcion: promo.descripcion,
+        etiqueta: promo.etiqueta,
+        productoId,
+        precioPromoCentavos: promo.precioPromo,
+        imagenUrl: medios.imagen(promo.producto),
+        iniciaEn: hoy,
+        orden,
+      });
+    }
+
+    let publicaciones = 0;
+    for (const [orden, pub] of PUBLICACIONES.entries()) {
+      const imagenUrl = medios.arteRedes(pub.medio);
+      if (!imagenUrl) continue; // sin imagen no se publica
+      await tx.insert(t.publicacionRed).values({
+        red: "facebook",
+        url: AJUSTES.facebookUrl,
+        imagenUrl,
+        texto: pub.texto,
+        publicadaEn: new Date(hoy.getTime() - orden * 3 * 86_400_000),
+        orden,
+      });
+      publicaciones++;
+    }
+
+    return {
+      categorias: CATEGORIAS.length,
+      productos,
+      insumos: INSUMOS.length,
+      recetas,
+      usuarios: usuarios.length,
+      promociones: PROMOCIONES.length,
+      publicaciones,
+      productosConFoto,
+    };
+  });
+}
