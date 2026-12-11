@@ -7,7 +7,8 @@ test.describe("cuadre de caja", () => {
   }, info) => {
     test.skip(info.project.name !== "computador", "Abre y cierra cajas");
     test.slow();
-    await ingresar(page, "cajero");
+    // Luis: las demás pruebas de caja usan a Mayra en la Caja 1.
+    await ingresar(page, "cajero2");
     await entrarACaja(page, "Caja 1");
     await expect(page.getByText("Estás en Caja 1")).toBeAttached();
 

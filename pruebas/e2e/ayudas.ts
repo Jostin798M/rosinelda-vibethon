@@ -3,6 +3,10 @@ import { expect, type Page } from "@playwright/test";
 export const CUENTAS = {
   admin: { correo: "admin@rosinelda.test", contrasena: "Admin-Rosinelda-2026" },
   cajero: { correo: "caja@rosinelda.test", contrasena: "Caja-Rosinelda-2026" },
+  cajero2: {
+    correo: "caja2@rosinelda.test",
+    contrasena: "Caja2-Rosinelda-2026",
+  },
 } as const;
 
 /** Inicia sesión desde la pantalla real de ingreso. */
@@ -48,24 +52,33 @@ export async function salir(page: Page) {
 }
 
 /**
- * Deja este navegador en una caja abierta (la abre con $20 si hace falta).
- * Va a Venta rápida, que es donde se pide.
+ * Deja a este cajero en la caja pedida, abierta (con $20 si hace falta).
+ * Si ya estaba en otra, se cambia. Termina en Venta rápida.
  */
 export async function entrarACaja(page: Page, caja = "Caja 1") {
   await page.goto("/panel/caja");
   const titulo = page.getByRole("heading", { name: "¿En qué caja estás?" });
   const buscar = page.getByLabel("Buscar producto");
   await expect(titulo.or(buscar)).toBeVisible();
-  if (await buscar.isVisible()) return;
-  const estoy = page.getByRole("button", { name: `Estoy en ${caja}` });
-  const abrir = page.getByRole("button", { name: `Abrir ${caja}` });
+  let zona = page.getByRole("main");
+  if (await buscar.isVisible()) {
+    if ((await page.getByText(`Estás en ${caja}`, { exact: true }).count()) > 0)
+      return;
+    await page.getByRole("button", { name: "Cambiar de caja" }).click();
+    zona = page.getByRole("dialog", { name: "¿A qué caja te pasas?" });
+  }
+  const estoy = zona.getByRole("button", { name: `Estoy en ${caja}` });
+  const abrir = zona.getByRole("button", { name: `Abrir ${caja}` });
   await expect(estoy.or(abrir)).toBeVisible();
   if (await estoy.isVisible()) {
     await estoy.click();
   } else {
     await abrir.click();
-    await page.getByLabel("Fondo para dar vuelto").fill("20");
-    await page.getByRole("button", { name: `Abrir ${caja}` }).click();
+    await zona.getByLabel("Fondo para dar vuelto").fill("20");
+    await zona.getByRole("button", { name: `Abrir ${caja}` }).click();
   }
+  await expect(
+    page.getByText(`Estás en ${caja}`, { exact: true }),
+  ).toBeAttached();
   await expect(buscar).toBeVisible();
 }
