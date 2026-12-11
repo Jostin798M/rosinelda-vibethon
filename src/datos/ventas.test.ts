@@ -13,6 +13,7 @@ import {
   anularVenta,
   cobrarPedido,
   componerNotas,
+  facturasParaExportar,
   inicioDePeriodo,
   listarFacturas,
   numeroDeFactura,
@@ -370,6 +371,41 @@ describe("listar facturas", () => {
       texto: filas[1].numeroCompleto,
     });
     expect(porNumero.filas.map((f) => f.id)).toEqual([filas[1].id]);
+  });
+
+  it("filtra por forma de pago y por estado; exporta lo mismo", async () => {
+    const { filas } = await listarFacturas(db, { periodo: "todas" });
+    const efectivo = await listarFacturas(db, {
+      periodo: "todas",
+      formaPago: "efectivo",
+    });
+    expect(efectivo.filas.length).toBe(
+      filas.filter((f) => f.formaPago === "efectivo").length,
+    );
+    expect(efectivo.filas.every((f) => f.formaPago === "efectivo")).toBe(true);
+    expect(efectivo.resumen.cantidad).toBe(
+      filas.filter((f) => f.formaPago === "efectivo" && f.estado === "emitida")
+        .length,
+    );
+    const anuladas = await listarFacturas(db, {
+      periodo: "todas",
+      estado: "anulada",
+    });
+    expect(anuladas.filas.length).toBeGreaterThan(0);
+    expect(anuladas.filas.every((f) => f.estado === "anulada")).toBe(true);
+
+    const exportadas = await facturasParaExportar(db, {
+      periodo: "todas",
+      estado: "anulada",
+    });
+    expect(exportadas.map((f) => f.numero).sort()).toEqual(
+      anuladas.filas.map((f) => f.numero).sort(),
+    );
+    expect(exportadas[0]).toMatchObject({
+      estado: "anulada",
+      motivoAnulacion: expect.any(String),
+      cobro: expect.any(String),
+    });
   });
 
   it("los periodos empiezan a medianoche de Ecuador", () => {

@@ -41,6 +41,7 @@ export type MetodoPago = (typeof METODOS_PAGO)[number];
 export const ESTADOS_PAGO = ["aprobado", "rechazado"] as const;
 export const ESTADOS_VENTA = ["completada", "anulada"] as const;
 export const ESTADOS_FACTURA = ["emitida", "anulada"] as const;
+export type EstadoFactura = (typeof ESTADOS_FACTURA)[number];
 
 /** Identificación que el SRI usa para «Consumidor final». */
 export const IDENTIFICACION_CONSUMIDOR_FINAL = "9999999999999";

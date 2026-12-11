@@ -10,13 +10,17 @@
  * Los precios y el IVA se leen de la base dentro de la transacción: lo
  * que manda el navegador son solo productos y cantidades.
  */
-import { and, desc, eq, gte, inArray, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, like, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import type { DbOTx, Tx } from "@/db/conexion";
 import {
   ajusteLocal,
+  caja,
   cliente,
+  type EstadoFactura,
   factura,
   IDENTIFICACION_CONSUMIDOR_FINAL,
+  type MetodoPago,
   mesa,
   movimientoInventario,
   pago,
@@ -683,20 +687,24 @@ export function inicioDePeriodo(periodo: Periodo, ahora = Date.now()) {
 
 export const FACTURAS_POR_PAGINA = 30;
 
-/**
- * Facturas emitidas, de la más nueva a la más antigua. Busca por número,
- * nombre o identificación del cliente. El resumen cuenta solo las
- * vigentes (no las anuladas) del periodo, sin importar la búsqueda.
- */
-export async function listarFacturas(
-  db: DbOTx,
-  {
-    texto = "",
-    periodo = "hoy",
-    pagina = 1,
-    ahora = Date.now(),
-  }: { texto?: string; periodo?: Periodo; pagina?: number; ahora?: number },
-) {
+/** Filtros de la lista de facturas (y de lo que se exporta). */
+export type FiltrosFacturas = {
+  texto?: string;
+  periodo?: Periodo;
+  /** Solo las pagadas así. */
+  formaPago?: MetodoPago;
+  /** «emitida» = vigentes; «anulada» = solo anuladas. */
+  estado?: EstadoFactura;
+  ahora?: number;
+};
+
+function condicionesDeFacturas({
+  texto = "",
+  periodo = "hoy",
+  formaPago,
+  estado,
+  ahora = Date.now(),
+}: FiltrosFacturas) {
   const desde = inicioDePeriodo(periodo, ahora);
   const enPeriodo = desde ? gte(factura.emitidaEn, desde) : undefined;
   const t = texto.trim();
@@ -711,7 +719,43 @@ export async function listarFacturas(
         numero !== null ? eq(factura.numero, numero) : undefined,
       )
     : undefined;
+  const pago = formaPago ? eq(factura.formaPago, formaPago) : undefined;
+  return {
+    todas: and(
+      enPeriodo,
+      busqueda,
+      pago,
+      estado ? eq(factura.estado, estado) : undefined,
+    ),
+    // El resumen cuenta lo vendido: vigentes del periodo y forma de pago,
+    // sin importar la búsqueda.
+    resumen: and(enPeriodo, pago, eq(factura.estado, "emitida")),
+  };
+}
 
+async function numeracion(db: DbOTx) {
+  const local = await db.query.ajusteLocal.findFirst({
+    where: eq(ajusteLocal.id, 1),
+    columns: { establecimiento: true, puntoEmision: true },
+  });
+  return (n: number) =>
+    numeroDeFactura(
+      local?.establecimiento ?? "001",
+      local?.puntoEmision ?? "001",
+      n,
+    );
+}
+
+/**
+ * Facturas, de la más nueva a la más antigua. Busca por número, nombre o
+ * identificación del cliente, y filtra por periodo, forma de pago y
+ * estado. Cada una dice quién la cobró y en qué caja.
+ */
+export async function listarFacturas(
+  db: DbOTx,
+  { pagina = 1, ...filtros }: FiltrosFacturas & { pagina?: number },
+) {
+  const donde = condicionesDeFacturas(filtros);
   const filas = await db
     .select({
       id: factura.id,
@@ -723,11 +767,13 @@ export async function listarFacturas(
       formaPago: factura.formaPago,
       estado: factura.estado,
       atendio: usuario.name,
+      caja: caja.nombre,
     })
     .from(factura)
     .innerJoin(venta, eq(venta.id, factura.ventaId))
     .innerJoin(usuario, eq(usuario.id, venta.usuarioId))
-    .where(and(enPeriodo, busqueda))
+    .leftJoin(caja, eq(caja.id, venta.cajaId))
+    .where(donde.todas)
     .orderBy(desc(factura.numero))
     .limit(FACTURAS_POR_PAGINA + 1)
     .offset((Math.max(1, pagina) - 1) * FACTURAS_POR_PAGINA);
@@ -738,20 +784,13 @@ export async function listarFacturas(
       totalCentavos: sql<number>`coalesce(sum(${factura.totalCentavos}), 0)`,
     })
     .from(factura)
-    .where(and(enPeriodo, eq(factura.estado, "emitida")));
+    .where(donde.resumen);
 
-  const local = await db.query.ajusteLocal.findFirst({
-    where: eq(ajusteLocal.id, 1),
-    columns: { establecimiento: true, puntoEmision: true },
-  });
+  const numerar = await numeracion(db);
   return {
     filas: filas.slice(0, FACTURAS_POR_PAGINA).map((f) => ({
       ...f,
-      numeroCompleto: numeroDeFactura(
-        local?.establecimiento ?? "001",
-        local?.puntoEmision ?? "001",
-        f.numero,
-      ),
+      numeroCompleto: numerar(f.numero),
     })),
     hayMas: filas.length > FACTURAS_POR_PAGINA,
     resumen: {
@@ -760,3 +799,47 @@ export async function listarFacturas(
     },
   };
 }
+
+/** Tope de filas por exportación (un año de un local pequeño cabe). */
+export const MAXIMO_EXPORTAR = 20_000;
+
+/** Todas las facturas que cumplen los filtros, con el detalle para Excel. */
+export async function facturasParaExportar(
+  db: DbOTx,
+  filtros: FiltrosFacturas,
+) {
+  const anulo = alias(usuario, "anulo");
+  const filas = await db
+    .select({
+      numero: factura.numero,
+      emitidaEn: factura.emitidaEn,
+      clienteNombre: factura.clienteNombre,
+      clienteIdentificacion: factura.clienteIdentificacion,
+      subtotalCentavos: factura.subtotalCentavos,
+      descuentoCentavos: factura.descuentoCentavos,
+      ivaBp: factura.ivaBp,
+      ivaCentavos: factura.ivaCentavos,
+      totalCentavos: factura.totalCentavos,
+      formaPago: factura.formaPago,
+      estado: factura.estado,
+      motivoAnulacion: factura.motivoAnulacion,
+      anuladaEn: factura.anuladaEn,
+      anuladaPor: anulo.name,
+      cobro: usuario.name,
+      caja: caja.nombre,
+    })
+    .from(factura)
+    .innerJoin(venta, eq(venta.id, factura.ventaId))
+    .innerJoin(usuario, eq(usuario.id, venta.usuarioId))
+    .leftJoin(caja, eq(caja.id, venta.cajaId))
+    .leftJoin(anulo, eq(anulo.id, factura.anuladaPor))
+    .where(condicionesDeFacturas(filtros).todas)
+    .orderBy(asc(factura.numero))
+    .limit(MAXIMO_EXPORTAR);
+  const numerar = await numeracion(db);
+  return filas.map((f) => ({ ...f, numeroCompleto: numerar(f.numero) }));
+}
+
+export type FacturaExportada = Awaited<
+  ReturnType<typeof facturasParaExportar>
+>[number];
