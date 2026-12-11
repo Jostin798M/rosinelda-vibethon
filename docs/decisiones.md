@@ -82,3 +82,10 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Por qué:** es el patrón que recomienda la guía de autenticación de Next.js 16. Si alguien se salta el menú y escribe la URL, el servidor responde 403 de todas formas.
 - **Límite de intentos guardado en la base:** 5 intentos de ingreso por minuto por IP. Se guarda en Turso y no en memoria, porque en Vercel cada instancia tiene su propia memoria y el límite se podría esquivar.
 - **Sesión de 12 horas:** cubre un turno de caja sin pedir la contraseña a mitad de la atención.
+
+### D17 · El inventario: productos para todos, materia prima solo para administración
+
+- **Decisión:** el inventario tiene dos pestañas. **Productos** la ven todos los roles. Muestra cada producto con su foto y cuántas porciones se pueden preparar con lo que hay en bodega, calculadas con su receta: «N porciones», «Quedan N» o «Agotado», y el insumo que lo limita. **Materia prima** solo la ve administración (permiso `insumos:consultar`). Muestra los insumos agrupados por tipo, con el stock contra la capacidad de bodega («600 g de 3,5 kg»).
+- **Por qué:** caja y meseros necesitan saber qué pueden ofrecer, no cuántos gramos de azúcar quedan. Ver la materia prima no les ayuda a atender y expone costos y mermas. Las rutas de la bodega responden 403 aunque se escriba la URL.
+- **Capacidad de bodega:** es opcional y la define administración. Sirve para que la barra muestre qué tan llena está la bodega, no solo si se pasó el mínimo. Debe ser mayor o igual que el mínimo.
+- **Imágenes:** los productos usan sus fotos reales. De la materia prima solo hay foto real de la fresa; el resto muestra un recuadro con la inicial y el color de su tipo. No se generan imágenes falsas.
