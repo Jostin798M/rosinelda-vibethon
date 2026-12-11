@@ -43,7 +43,8 @@ export function Campo({
         <input
           id={id}
           name={nombre}
-          defaultValue={valor}
+          // Un campo controlado (con value) no lleva defaultValue.
+          defaultValue={resto.value === undefined ? valor : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || ayuda ? `${id}-nota` : undefined}
           className={`${claseCampo} ${sufijo ? "pr-16" : ""}`}
