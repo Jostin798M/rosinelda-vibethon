@@ -20,6 +20,8 @@ export type ProductoCaja = {
   categoriaSlug: string;
   porciones: number;
   estado: EstadoDisponibilidad;
+  /** El insumo que se acaba primero (por qué está agotado o quedan pocas). */
+  limitante?: string | null;
 };
 
 export type Linea = {
@@ -285,14 +287,24 @@ function TarjetaCaja({
   alAgregar: (id: number) => void;
 }) {
   const agotado = p.estado === "agotado" || n >= p.porciones;
+  // Por qué no se puede agregar más: el insumo que falta.
+  const motivo = !agotado
+    ? null
+    : p.estado === "agotado"
+      ? p.limitante
+        ? `Falta ${p.limitante.toLowerCase()}`
+        : "Sin receta"
+      : p.limitante
+        ? `No alcanza más ${p.limitante.toLowerCase()}`
+        : "No alcanza para más";
   return (
     <li className="[contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
       <button
         type="button"
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
-        aria-label={`Agregar ${p.nombre}`}
-        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed disabled:opacity-55`}
+        aria-label={`Agregar ${p.nombre}${motivo ? ` (${motivo})` : ""}`}
+        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
           {p.imagenUrl && (
@@ -301,7 +313,7 @@ function TarjetaCaja({
               alt=""
               fill
               sizes="(min-width: 1280px) 14rem, (min-width: 640px) 30vw, 45vw"
-              className={`object-cover ${p.estado === "agotado" ? "grayscale" : ""}`}
+              className={`object-cover ${agotado ? "opacity-55 grayscale" : ""}`}
             />
           )}
           {n > 0 && (
@@ -324,6 +336,11 @@ function TarjetaCaja({
             <span className="text-sm text-chocolate-600 tabular-nums">
               {formatearDolares(p.precioCentavos)}
             </span>
+            {motivo && (
+              <span className="mt-1 block text-xs leading-snug font-semibold text-fucsia-700">
+                {motivo}
+              </span>
+            )}
           </span>
           <span
             aria-hidden
