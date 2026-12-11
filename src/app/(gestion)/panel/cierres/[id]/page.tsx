@@ -159,6 +159,46 @@ export default async function Cierre({
             </section>
           </div>
 
+          {(r.cajeros.length > 0 || r.cambios.length > 0) && (
+            <section aria-labelledby="t-cajeros">
+              <h2 id="t-cajeros" className="mb-2 font-titulo text-xl">
+                Quién atendió
+              </h2>
+              {r.cajeros.length > 0 && (
+                <dl className="text-sm">
+                  {r.cajeros.map((c) => (
+                    <div
+                      key={c.nombre}
+                      className="flex justify-between border-b border-chocolate/5 py-1.5"
+                    >
+                      <dt>{c.nombre}</dt>
+                      <dd className="tabular-nums">
+                        {c.ventas === 1 ? "1 venta" : `${c.ventas} ventas`} ·{" "}
+                        {formatearDolares(c.totalCentavos)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {r.cambios.length > 0 && (
+                <ul className="mt-3 text-sm text-chocolate-600">
+                  {r.cambios.map((c) => (
+                    <li key={`${c.id}-${c.entra}`} className="flex gap-3 py-1">
+                      <span className="shrink-0 whitespace-nowrap tabular-nums">
+                        {soloHora.format(c.creadoEn)}
+                      </span>
+                      <span>
+                        {c.motivo === "intercambio"
+                          ? `${c.nombre} ${c.entra ? "entra" : "sale"} por intercambio con ${c.con ?? "otro cajero"}`
+                          : `${c.nombre} ${c.entra ? "entra a la caja" : "se pasa a otra caja"}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
           {r.conteo && Object.keys(r.conteo).length > 0 && (
             <section aria-labelledby="t-conteo">
               <h2 id="t-conteo" className="mb-2 font-titulo text-xl">

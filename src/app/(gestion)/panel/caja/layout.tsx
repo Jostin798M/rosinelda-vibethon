@@ -1,7 +1,11 @@
 import { Pestanas } from "@/components/panel/pestanas";
-import { listarCajas, resumenDeTurno } from "@/datos/cajas";
+import {
+  cajerosParaIntercambio,
+  listarCajas,
+  resumenDeTurno,
+} from "@/datos/cajas";
 import { db } from "@/db";
-import { leerCajaActual } from "@/lib/caja-actual";
+import { turnoActual } from "@/lib/caja-actual";
 import { exigirPermiso } from "@/lib/sesion";
 import { BarraCaja } from "./turno/barra-caja";
 
@@ -18,16 +22,19 @@ export default async function LayoutCaja({
 }: {
   children: React.ReactNode;
 }) {
-  await exigirPermiso("venta:crear");
-  const [cajas, cajaId] = await Promise.all([
+  const { user } = await exigirPermiso("venta:crear");
+  const [cajas, t] = await Promise.all([
     listarCajas(db, { soloActivas: true }),
-    leerCajaActual(),
+    turnoActual(),
   ]);
-  const actual = cajas.find((c) => c.id === cajaId && c.turno);
+  const actual = cajas.find((c) => c.id === t?.cajaId && c.turno);
 
-  const resumen = actual?.turno
-    ? await resumenDeTurno(db, actual.turno.id)
-    : null;
+  const [resumen, companeros] = actual?.turno
+    ? await Promise.all([
+        resumenDeTurno(db, actual.turno.id),
+        cajerosParaIntercambio(db, user.id),
+      ])
+    : [null, null];
   return (
     <section className="max-w-7xl">
       <div className="entrada mb-6 space-y-5">
@@ -61,6 +68,7 @@ export default async function LayoutCaja({
                 movimientos: resumen.movimientos,
               }}
               cajas={cajas}
+              companeros={companeros}
             />
           )}
         </div>

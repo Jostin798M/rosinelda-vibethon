@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Aviso, Campo, claseCampo } from "@/components/ui/formulario";
-import type { CajaConTurno, ResumenTurno } from "@/datos/cajas";
+import type { CajaConTurno, CajeroEnCaja, ResumenTurno } from "@/datos/cajas";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import { movimientoAccion } from "../turno-acciones";
 import { ElegirCaja, horaCorta } from "./elegir-caja";
+import { Intercambio } from "./intercambio";
 
 const claseBoton =
   "h-10 rounded-full border border-chocolate/20 px-3 text-sm font-semibold transition-colors hover:border-chocolate sm:px-4";
@@ -17,6 +18,7 @@ export function BarraCaja({
   caja,
   turno,
   cajas,
+  companeros,
 }: {
   caja: { id: number; nombre: string };
   turno: {
@@ -26,8 +28,12 @@ export function BarraCaja({
     movimientos: ResumenTurno["movimientos"];
   };
   cajas: CajaConTurno[];
+  companeros: { yo: CajeroEnCaja | null; otros: CajeroEnCaja[] } | null;
 }) {
   const cambiar = useRef<HTMLDialogElement>(null);
+  const intercambio = useRef<HTMLDialogElement>(null);
+  // Se vuelve a montar al abrir, para empezar limpio cada vez.
+  const [vezIntercambio, setVezIntercambio] = useState(0);
   const efectivo = useRef<HTMLDialogElement>(null);
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -54,6 +60,16 @@ export function BarraCaja({
       </button>
       <button
         type="button"
+        onClick={() => {
+          setVezIntercambio((v) => v + 1);
+          intercambio.current?.showModal();
+        }}
+        className={claseBoton}
+      >
+        Intercambiar
+      </button>
+      <button
+        type="button"
         onClick={() => efectivo.current?.showModal()}
         className={claseBoton}
       >
@@ -70,13 +86,27 @@ export function BarraCaja({
       <Dialogo
         ref={cambiar}
         titulo="¿A qué caja te pasas?"
-        ayuda="Si llevas el efectivo contigo, regístralo en «Efectivo → Llevar a otra caja» antes de cambiarte."
+        ayuda="Si te cambias con otro cajero, usa «Intercambiar». Si llevas efectivo, regístralo en «Efectivo → Llevar a otra caja»."
       >
         <ElegirCaja
           cajas={cajas}
           actualId={caja.id}
           alElegir={() => cambiar.current?.close()}
         />
+      </Dialogo>
+      <Dialogo
+        ref={intercambio}
+        titulo="Intercambiar de caja"
+        ayuda="Te cambias de caja con otro cajero. Cada caja se sigue cuadrando por separado."
+      >
+        {vezIntercambio > 0 && (
+          <Intercambio
+            key={vezIntercambio}
+            yo={companeros?.yo ?? null}
+            otros={companeros?.otros ?? []}
+            alTerminar={() => intercambio.current?.close()}
+          />
+        )}
       </Dialogo>
       <Dialogo
         ref={efectivo}

@@ -1,38 +1,23 @@
 /**
- * En qué caja está trabajando este dispositivo. Se guarda en una cookie:
- * cada computador o celular recuerda su caja, y el cajero la cambia
- * cuando se pasa a otra.
+ * En qué caja está trabajando el cajero que inició sesión. Se guarda en
+ * la base (puesto_caja), no en el dispositivo: así se sabe quién atiende
+ * cada caja y dos cajeros pueden intercambiarse.
  */
 import "server-only";
-import { cookies } from "next/headers";
-import { turnoAbierto } from "@/datos/cajas";
+import { puestoDe } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { db } from "@/db";
+import { obtenerSesion } from "./sesion";
 
-const COOKIE = "rosinelda-caja";
-
-export async function leerCajaActual(): Promise<number | null> {
-  const valor = Number((await cookies()).get(COOKIE)?.value);
-  return Number.isInteger(valor) && valor > 0 ? valor : null;
-}
-
-export async function fijarCajaActual(cajaId: number) {
-  (await cookies()).set(COOKIE, String(cajaId), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
-}
-
-/** El turno abierto de la caja de este dispositivo, o null. */
+/** El turno abierto donde está el cajero actual, o null. */
 export async function turnoActual() {
-  const cajaId = await leerCajaActual();
-  return cajaId ? turnoAbierto(db, cajaId) : null;
+  const sesion = await obtenerSesion();
+  if (!sesion) return null;
+  const p = await puestoDe(db, sesion.user.id);
+  return p ? { id: p.turnoId, cajaId: p.cajaId, caja: p.caja } : null;
 }
 
-/** Para cobrar: debe haber una caja elegida y abierta. */
+/** Para cobrar: debe estar en una caja abierta. */
 export async function exigirTurnoActual() {
   const t = await turnoActual();
   if (!t)

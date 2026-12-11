@@ -5,9 +5,12 @@ import { redirect } from "next/navigation";
 import {
   abrirTurno,
   cerrarTurno,
+  entrarATurno,
   esquemaMovimiento,
+  intercambiarCajas,
   registrarMovimiento,
   trasladarEfectivo,
+  turnoAbierto,
 } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { db } from "@/db";
@@ -18,7 +21,7 @@ import {
   falloDeValidacion,
   textos,
 } from "@/lib/acciones";
-import { exigirTurnoActual, fijarCajaActual } from "@/lib/caja-actual";
+import { exigirTurnoActual } from "@/lib/caja-actual";
 import { DENOMINACIONES } from "@/lib/cajas";
 import { aCentavos } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
@@ -40,10 +43,17 @@ function monto(texto: string, campo: string, valores: Record<string, string>) {
 }
 
 /** «Estoy en esta caja» (ya abierta). */
-export async function elegirCajaAccion(cajaId: number) {
-  await exigirPermiso("venta:crear");
-  await fijarCajaActual(cajaId);
-  revalidatePath("/panel/caja", "layout");
+export async function elegirCajaAccion(cajaId: number): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("venta:crear");
+  try {
+    const t = await turnoAbierto(db, cajaId);
+    if (!t) throw new ErrorDeNegocio("Esa caja se cerró. Ábrela de nuevo.");
+    await entrarATurno(db, { usuarioId: user.id, turnoId: t.id });
+  } catch (error) {
+    return fallo(error);
+  }
+  revalidatePath("/panel", "layout");
+  return exito("Listo.");
 }
 
 /** Abre la caja con su fondo y la deja como la de este dispositivo. */
@@ -57,15 +67,15 @@ export async function abrirCajaAccion(
   const m = monto(valores.fondo ?? "", "fondo", valores);
   if (m.error) return m.error;
   try {
-    await abrirTurno(db, {
+    const turnoId = await abrirTurno(db, {
       cajaId,
       fondoCentavos: m.centavos,
       usuarioId: user.id,
     });
+    await entrarATurno(db, { usuarioId: user.id, turnoId });
   } catch (error) {
     return fallo(error, valores);
   }
-  await fijarCajaActual(cajaId);
   revalidatePath("/panel", "layout");
   return exito("Caja abierta.");
 }
@@ -135,7 +145,7 @@ export async function cerrarCajaAccion(
     const turno = await exigirTurnoActual();
     if (turno.id !== turnoId)
       throw new ErrorDeNegocio(
-        "Cambiaste de caja en otra pestaña. Vuelve a abrir el cierre.",
+        "Cambiaste de caja mientras contabas. Vuelve a abrir el cierre.",
       );
     await cerrarTurno(db, {
       turnoId,
@@ -148,4 +158,36 @@ export async function cerrarCajaAccion(
   }
   revalidatePath("/panel", "layout");
   redirect(`/panel/cierres/${turnoId}?nuevo=1`);
+}
+
+/**
+ * Intercambio con otro cajero: cada uno pasa a la caja del otro. Si se
+ * llevan efectivo, queda como traslado entre las dos cajas.
+ */
+export async function intercambiarAccion(
+  conUsuarioId: string,
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("venta:crear");
+  const valores = textos(formData);
+  const llevo = monto(valores.llevo ?? "", "llevo", valores);
+  if (llevo.error) return llevo.error;
+  const trae = monto(valores.trae ?? "", "trae", valores);
+  if (trae.error) return trae.error;
+  let r: Awaited<ReturnType<typeof intercambiarCajas>>;
+  try {
+    r = await intercambiarCajas(db, {
+      usuarioId: user.id,
+      conUsuarioId,
+      llevoCentavos: llevo.centavos,
+      traeCentavos: trae.centavos,
+    });
+  } catch (error) {
+    return fallo(error, valores);
+  }
+  revalidatePath("/panel", "layout");
+  return exito(
+    `Listo: ahora estás en ${r.yoAhora} y ${r.otroNombre} en ${r.otroAhora}.`,
+  );
 }
