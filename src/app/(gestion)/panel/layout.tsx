@@ -32,9 +32,10 @@ function iniciales(nombre: string) {
 async function Usuario() {
   const { user } = await exigirSesion();
   const enlaces = SECCIONES.filter((s) => puede(user.role, s.permiso)).map(
-    ({ href, titulo }) => ({
+    ({ href, titulo, icono }) => ({
       href,
       titulo,
+      icono,
     }),
   );
   return (

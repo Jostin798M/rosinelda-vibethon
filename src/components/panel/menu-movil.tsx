@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { BotonSalir } from "./boton-salir";
+import { IconoSeccion, type NombreIcono } from "./iconos";
 
-type Enlace = { href: string; titulo: string };
+type Enlace = { href: string; titulo: string; icono: NombreIcono };
 
 function estaActiva(href: string, ruta: string) {
   return href === "/panel" ? ruta === href : ruta.startsWith(href);
@@ -101,7 +102,7 @@ export function MenuMovil({
           </div>
           <nav aria-label="Secciones del panel">
             <ul className="space-y-1">
-              {enlaces.map(({ href, titulo }, i) => (
+              {enlaces.map(({ href, titulo, icono }, i) => (
                 <li
                   key={href}
                   className="cajon-item"
@@ -111,9 +112,10 @@ export function MenuMovil({
                     href={href}
                     transitionTypes={i < actual ? VOLVER : AVANZAR}
                     aria-current={i === actual ? "page" : undefined}
-                    className="flex items-center justify-between rounded-2xl px-4 py-3.5 font-titulo text-2xl text-leche/75 aria-[current=page]:bg-leche aria-[current=page]:text-cacao"
+                    className="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-titulo text-2xl text-leche/75 aria-[current=page]:bg-leche aria-[current=page]:text-cacao"
                   >
-                    {titulo}
+                    <IconoSeccion nombre={icono} className="size-6" />
+                    <span className="flex-1">{titulo}</span>
                     <span aria-hidden className="text-base opacity-50">
                       →
                     </span>

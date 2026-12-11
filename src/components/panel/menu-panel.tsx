@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 import { paso } from "@/components/movimiento/paso";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { IconoSeccion, type NombreIcono } from "./iconos";
 
-type Enlace = { href: string; titulo: string };
+type Enlace = { href: string; titulo: string; icono: NombreIcono };
 
 function estaActiva(href: string, ruta: string) {
   return href === "/panel" ? ruta === href : ruta.startsWith(href);
@@ -24,7 +25,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
   return (
     <nav aria-label="Secciones del panel">
       <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0">
-        {enlaces.map(({ href, titulo }, i) => {
+        {enlaces.map(({ href, titulo, icono }, i) => {
           const activa = i === actual;
           return (
             <li key={href} className="entrada shrink-0" style={paso(i + 1)}>
@@ -32,7 +33,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
                 href={href}
                 transitionTypes={i < actual ? VOLVER : AVANZAR}
                 aria-current={activa ? "page" : undefined}
-                className="relative isolate block rounded-full px-4 py-2 text-sm font-semibold text-leche/70 transition-colors hover:bg-white/8 hover:text-leche aria-[current=page]:text-cacao aria-[current=page]:hover:bg-transparent aria-[current=page]:hover:text-cacao lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[0.95rem]"
+                className="relative isolate flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-leche/70 transition-colors hover:bg-white/8 hover:text-leche aria-[current=page]:text-cacao aria-[current=page]:hover:bg-transparent aria-[current=page]:hover:text-cacao lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[0.95rem]"
               >
                 {activa && (
                   <ViewTransition
@@ -46,6 +47,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
                     />
                   </ViewTransition>
                 )}
+                <IconoSeccion nombre={icono} />
                 {titulo}
               </Link>
             </li>
