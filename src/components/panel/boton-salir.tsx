@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { VOLVER } from "@/components/movimiento/tipos";
 import { authCliente } from "@/lib/auth-cliente";
 
 export function BotonSalir() {
@@ -20,7 +21,7 @@ export function BotonSalir() {
         await authCliente.signOut();
         setCerrando(false);
         iniciarNavegacion(() => {
-          router.replace("/ingresar");
+          router.replace("/ingresar", { transitionTypes: VOLVER });
           router.refresh();
         });
       }}

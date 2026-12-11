@@ -1,5 +1,6 @@
 import { asc } from "drizzle-orm";
 import { Suspense } from "react";
+import { Escena } from "@/components/movimiento/escena";
 import { NOMBRE_ROL } from "@/components/panel/navegacion";
 import { db } from "@/db";
 import { usuario } from "@/db/esquema";
@@ -41,21 +42,27 @@ async function ListaUsuarios() {
 
 export default function Usuarios() {
   return (
-    <section className="max-w-3xl">
-      <h1 className="text-4xl">Usuarios</h1>
-      <p className="mt-2 mb-8 text-chocolate-600">
-        Personas con acceso al panel y su rol.
-      </p>
-      <Suspense
-        fallback={
-          <div
-            aria-hidden
-            className="h-40 animate-pulse rounded-2xl bg-crema-300/60"
-          />
-        }
-      >
-        <ListaUsuarios />
-      </Suspense>
-    </section>
+    <Escena>
+      <section className="max-w-3xl">
+        <div className="entrada">
+          <h1 className="text-4xl">Usuarios</h1>
+          <p className="mt-2 mb-8 text-chocolate-600">
+            Personas con acceso al panel y su rol.
+          </p>
+        </div>
+        <div className="entrada [--paso:1]">
+          <Suspense
+            fallback={
+              <div
+                aria-hidden
+                className="h-40 animate-pulse rounded-2xl bg-crema-300/60"
+              />
+            }
+          >
+            <ListaUsuarios />
+          </Suspense>
+        </div>
+      </section>
+    </Escena>
   );
 }

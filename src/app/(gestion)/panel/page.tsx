@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Escena } from "@/components/movimiento/escena";
 import { NOMBRE_ROL } from "@/components/panel/navegacion";
 import { exigirSesion } from "@/lib/sesion";
 
@@ -29,21 +30,27 @@ async function Saludo() {
 
 export default function InicioPanel() {
   return (
-    <section className="max-w-3xl">
-      <Suspense
-        fallback={
-          <div
-            aria-hidden
-            className="h-24 w-72 animate-pulse rounded-2xl bg-crema-300/60"
-          />
-        }
-      >
-        <Saludo />
-      </Suspense>
-      <p className="mt-10 max-w-prose text-chocolate-600">
-        El punto de venta, el inventario y las cifras del día aparecerán aquí a
-        medida que se construyan los módulos.
-      </p>
-    </section>
+    <Escena>
+      <section className="max-w-3xl">
+        <div className="entrada">
+          <Suspense
+            fallback={
+              <div
+                aria-hidden
+                className="h-24 w-72 animate-pulse rounded-2xl bg-crema-300/60"
+              />
+            }
+          >
+            <Saludo />
+          </Suspense>
+        </div>
+        <div className="entrada [--paso:1]">
+          <p className="mt-10 max-w-prose text-chocolate-600">
+            El punto de venta, el inventario y las cifras del día aparecerán
+            aquí a medida que se construyan los módulos.
+          </p>
+        </div>
+      </section>
+    </Escena>
   );
 }

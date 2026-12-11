@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Compartido } from "@/components/movimiento/compartido";
+import { Escena } from "@/components/movimiento/escena";
 import { BotonSalir } from "@/components/panel/boton-salir";
 import { MenuPanel } from "@/components/panel/menu-panel";
 import { NOMBRE_ROL, SECCIONES } from "@/components/panel/navegacion";
@@ -54,27 +56,31 @@ function UsuarioCargando() {
 
 export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 z-10 flex flex-col gap-3 border-b border-chocolate/10 bg-crema-200/95 px-4 pt-3 pb-2 backdrop-blur lg:h-dvh lg:gap-6 lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
-        <div className="flex items-center justify-between">
-          <Link href="/panel" className="flex items-center gap-2.5">
-            <Image
-              src={urlMedio("sitio/logo-insignia.png")}
-              alt=""
-              width={36}
-              height={36}
-            />
-            <span className="font-titulo text-xl">Rosinelda</span>
-          </Link>
-          <div className="lg:hidden">
-            <BotonSalir />
+    <Escena>
+      <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
+        <aside className="sticky top-0 z-10 flex flex-col gap-3 border-b border-chocolate/10 bg-crema-200/95 px-4 pt-3 pb-2 backdrop-blur lg:h-dvh lg:gap-6 lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
+          <div className="flex items-center justify-between">
+            <Link href="/panel" className="flex items-center gap-2.5">
+              <Compartido nombre="logo-rosinelda">
+                <Image
+                  src={urlMedio("sitio/logo-insignia.png")}
+                  alt=""
+                  width={36}
+                  height={36}
+                />
+              </Compartido>
+              <span className="font-titulo text-xl">Rosinelda</span>
+            </Link>
+            <div className="lg:hidden">
+              <BotonSalir />
+            </div>
           </div>
-        </div>
-        <Suspense fallback={<UsuarioCargando />}>
-          <Usuario />
-        </Suspense>
-      </aside>
-      <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
-    </div>
+          <Suspense fallback={<UsuarioCargando />}>
+            <Usuario />
+          </Suspense>
+        </aside>
+        <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      </div>
+    </Escena>
   );
 }

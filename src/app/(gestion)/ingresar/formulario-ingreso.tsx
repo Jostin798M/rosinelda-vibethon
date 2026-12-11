@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
+import { AVANZAR } from "@/components/movimiento/tipos";
 import { authCliente } from "@/lib/auth-cliente";
 
 /** Mensajes claros en español para cada error que puede devolver el servidor. */
@@ -57,7 +58,7 @@ export function FormularioIngreso() {
     formulario.reset();
     setEnviando(false);
     iniciarNavegacion(() => {
-      router.replace(destinoSeguro(desde));
+      router.replace(destinoSeguro(desde), { transitionTypes: AVANZAR });
       router.refresh();
     });
   }
