@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { AVANZAR } from "@/components/movimiento/tipos";
+import { Pestanas } from "@/components/panel/pestanas";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
-import { Pestanas } from "./pestanas";
 
 export const metadata = { title: "Inventario" };
 
@@ -34,7 +34,19 @@ async function Encabezado() {
           </Link>
         )}
       </div>
-      {veBodega && <Pestanas />}
+      {veBodega && (
+        <Pestanas
+          etiqueta="Vistas del inventario"
+          nombre="inventario-pestana"
+          pestanas={[
+            { href: "/panel/inventario", titulo: "Productos" },
+            {
+              href: "/panel/inventario/materia-prima",
+              titulo: "Materia prima",
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }

@@ -5,21 +5,38 @@ import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 
-const PESTANAS = [
-  { href: "/panel/inventario", titulo: "Productos" },
-  { href: "/panel/inventario/materia-prima", titulo: "Materia prima" },
-];
+export type Pestana = {
+  href: string;
+  titulo: string;
+  /** Si es true, también queda activa en las rutas de abajo (/mesas/3). */
+  incluyeSubrutas?: boolean;
+};
 
-/** Pestañas del inventario. La pastilla de la activa se desliza a la nueva. */
-export function Pestanas() {
+/**
+ * Pestañas de una sección (Inventario, Caja). La pastilla de la activa se
+ * desliza a la nueva y la página entra desde el lado que corresponde.
+ */
+export function Pestanas({
+  pestanas,
+  etiqueta,
+  nombre,
+}: {
+  pestanas: Pestana[];
+  etiqueta: string;
+  /** Nombre único de la transición de la pastilla. */
+  nombre: string;
+}) {
   const ruta = usePathname();
-  const actual = PESTANAS.findIndex((p) => p.href === ruta);
+  const actual = pestanas.findIndex(
+    (p) =>
+      ruta === p.href || (p.incluyeSubrutas && ruta.startsWith(`${p.href}/`)),
+  );
   return (
     <nav
-      aria-label="Vistas del inventario"
+      aria-label={etiqueta}
       className="inline-flex rounded-full bg-crema-300/60 p-1"
     >
-      {PESTANAS.map((p, i) => {
+      {pestanas.map((p, i) => {
         const activa = i === actual;
         return (
           <Link
@@ -30,11 +47,7 @@ export function Pestanas() {
             className="relative isolate rounded-full px-5 py-2.5 text-sm font-semibold text-chocolate-600 transition-colors hover:text-chocolate aria-[current=page]:text-crema"
           >
             {activa && (
-              <ViewTransition
-                name="inventario-pestana"
-                share="transformar"
-                default="none"
-              >
+              <ViewTransition name={nombre} share="transformar" default="none">
                 <span
                   aria-hidden
                   className="absolute inset-0 -z-10 rounded-full bg-chocolate"
