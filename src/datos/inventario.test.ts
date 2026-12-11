@@ -5,6 +5,7 @@ import { insumo, movimientoInventario } from "@/db/esquema";
 import { crearDbDePrueba } from "@/db/prueba";
 import { ErrorDeNegocio } from "./errores";
 import {
+  cambiarImagenInsumo,
   crearInsumo,
   editarInsumo,
   historialDeInsumo,
@@ -341,5 +342,29 @@ describe("inventario", () => {
       capacidad: 2000,
       imagenUrl: null,
     });
+  });
+
+  it("cambia la foto y devuelve la anterior para borrarla", async () => {
+    const id = await crearInsumo(
+      db,
+      {
+        nombre: "Mora",
+        unidad: "g",
+        tipo: "fruta",
+        stockMinimo: 0,
+        capacidad: null,
+        stockInicial: 0,
+      },
+      null,
+    );
+    expect(
+      await cambiarImagenInsumo(db, id, "https://x/mora-1.webp"),
+    ).toBeNull();
+    expect(await cambiarImagenInsumo(db, id, null)).toBe(
+      "https://x/mora-1.webp",
+    );
+    await expect(cambiarImagenInsumo(db, 999_999, null)).rejects.toThrow(
+      /no existe/,
+    );
   });
 });

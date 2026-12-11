@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CampoImagen } from "@/components/ui/campo-imagen";
 import {
   Aviso,
   BotonGuardar,
@@ -143,6 +144,7 @@ export function FormularioEdicion({
     stockMinimo: number;
     capacidad: number | null;
     activo: boolean;
+    imagenUrl: string | null;
   };
   unidad: Unidad;
 }) {
@@ -177,6 +179,7 @@ export function FormularioEdicion({
         ayuda="Lo que cabe con la bodega llena. Opcional."
       />
       <SelectorTipo estado={estado} valor={valores.tipo} />
+      <CampoImagen key={estado.vez ?? 0} actual={valores.imagenUrl} />
       <p className="text-sm text-chocolate-600">
         Unidad: {NOMBRE_UNIDAD[unidad]}. No se cambia porque las recetas y el
         historial están en esa unidad.
@@ -249,6 +252,11 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
         ayuda="Lo que cabe con la bodega llena, en la misma unidad. Opcional."
       />
       <SelectorTipo estado={estado} valor="otro" />
+      <CampoImagen
+        key={estado.vez ?? 0}
+        actual={null}
+        ayuda="Opcional. Una foto del producto tal como llega del proveedor."
+      />
       <Aviso estado={estado} />
       <BotonGuardar>Crear insumo</BotonGuardar>
     </form>

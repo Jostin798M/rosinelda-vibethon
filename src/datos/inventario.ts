@@ -160,6 +160,24 @@ export async function editarInsumo(
   }
 }
 
+/**
+ * Cambia la foto del insumo (null la quita). Devuelve la URL anterior para
+ * borrarla del almacenamiento después de guardar.
+ */
+export async function cambiarImagenInsumo(
+  db: DbOTx,
+  id: number,
+  imagenUrl: string | null,
+) {
+  const [antes] = await db
+    .select({ imagenUrl: insumo.imagenUrl })
+    .from(insumo)
+    .where(eq(insumo.id, id));
+  if (!antes) throw new ErrorDeNegocio("El insumo no existe.");
+  await db.update(insumo).set({ imagenUrl }).where(eq(insumo.id, id));
+  return antes.imagenUrl;
+}
+
 /** Llegó mercadería. */
 export async function registrarIngreso(
   db: DbOTx,

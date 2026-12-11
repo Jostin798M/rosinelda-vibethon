@@ -143,6 +143,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               stockMinimo: insumo.stockMinimo,
               capacidad: insumo.capacidad,
               activo: insumo.activo,
+              imagenUrl: insumo.imagenUrl,
             }}
           />
         </aside>

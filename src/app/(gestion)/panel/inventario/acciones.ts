@@ -4,11 +4,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  cambiarImagenInsumo,
   crearInsumo,
   editarInsumo,
   registrarAjuste,
   registrarIngreso,
 } from "@/datos/inventario";
+import {
+  borrarImagen,
+  imagenDelFormulario,
+  subirImagen,
+  validarImagen,
+} from "@/datos/medios";
 import { db } from "@/db";
 import { TIPOS_INSUMO, UNIDADES } from "@/db/esquema";
 import {
@@ -77,6 +84,17 @@ function refrescar() {
   revalidatePath("/panel", "layout");
 }
 
+/**
+ * Aplica lo que se eligió en el campo de foto: una foto nueva, quitarla o
+ * nada. La foto anterior se borra del almacenamiento después de guardar.
+ */
+async function aplicarFoto(id: number, nombre: string, formData: FormData) {
+  const nueva = imagenDelFormulario(formData);
+  if (!nueva && formData.get("quitarImagen") !== "1") return;
+  const url = nueva ? await subirImagen(nueva, "insumos", nombre) : null;
+  await borrarImagen(await cambiarImagenInsumo(db, id, url));
+}
+
 export async function crearInsumoAccion(
   _p: EstadoAccion,
   formData: FormData,
@@ -85,11 +103,20 @@ export async function crearInsumoAccion(
   const valores = textos(formData);
   const r = esquemaNuevo.safeParse(valores);
   if (!r.success) return falloDeValidacion(r.error, valores);
+  const foto = imagenDelFormulario(formData);
   let id: number;
   try {
+    // La foto se revisa antes de crear, para no dejar un insumo a medias.
+    if (foto) validarImagen(foto);
     id = await crearInsumo(db, r.data, user.id);
   } catch (error) {
     return fallo(error, valores);
+  }
+  try {
+    await aplicarFoto(id, r.data.nombre, formData);
+  } catch (error) {
+    // El insumo ya existe: se abre igual y la foto se puede volver a subir.
+    console.error("No se pudo subir la foto del insumo", error);
   }
   refrescar();
   redirect(`/panel/inventario/${id}`);
@@ -109,6 +136,7 @@ export async function editarInsumoAccion(
       ...r.data,
       activo: formData.get("activo") === "on",
     });
+    await aplicarFoto(id, r.data.nombre, formData);
   } catch (error) {
     return fallo(error, valores);
   }
