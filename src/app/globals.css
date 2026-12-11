@@ -422,6 +422,10 @@ html[data-historial="avanzar"] {
  * borde que chorrea, como helado o chocolate que se derrite. La máscara
  * mide 3 pantallas de alto: arriba es sólida, luego vienen las gotas y
  * abajo es transparente; se desliza de abajo hacia arriba.
+ *
+ * Empieza en 70 %: ahí la punta de las gotas queda justo en el borde de
+ * arriba (desde 100 % pasaba casi medio segundo sin verse nada) y la
+ * curva arranca moviéndose desde el primer cuadro.
  */
 html.derritiendo::view-transition-old(root) {
   animation: none;
@@ -429,11 +433,11 @@ html.derritiendo::view-transition-old(root) {
 html.derritiendo::view-transition-new(root) {
   -webkit-mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V104C97 104 96 110 95 116C94 122 90 122 89 116C88 108 86 103 82 103C78 103 77 120 75 128C73 136 68 136 67 128C66 118 64 104 60 104C55 104 54 112 52 118C50 124 46 124 45 118C44 110 41 103 37 103C33 103 32 124 30 132C28 140 23 140 22 132C21 122 19 104 15 104C11 104 10 112 8 117C6 122 2 122 1 117C0.5 112 0 106 0 104Z'/%3E%3C/svg%3E")
-    0 100% / 100% 300% no-repeat;
+    0 70% / 100% 300% no-repeat;
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V104C97 104 96 110 95 116C94 122 90 122 89 116C88 108 86 103 82 103C78 103 77 120 75 128C73 136 68 136 67 128C66 118 64 104 60 104C55 104 54 112 52 118C50 124 46 124 45 118C44 110 41 103 37 103C33 103 32 124 30 132C28 140 23 140 22 132C21 122 19 104 15 104C11 104 10 112 8 117C6 122 2 122 1 117C0.5 112 0 106 0 104Z'/%3E%3C/svg%3E")
-    0 100% / 100% 300% no-repeat;
-  animation: derretir 1100ms cubic-bezier(0.55, 0, 0.25, 1) both;
+    0 70% / 100% 300% no-repeat;
+  animation: derretir 900ms cubic-bezier(0.3, 0.15, 0.25, 1) both;
 }
 @keyframes derretir {
   to {
