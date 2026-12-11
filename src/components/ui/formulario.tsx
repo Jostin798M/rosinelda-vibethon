@@ -153,7 +153,7 @@ export function Seccion({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="grid gap-5 border-t border-chocolate/10 pt-6 first:border-t-0 first:pt-0 md:grid-cols-[14rem_1fr] md:gap-8">
+    <fieldset className="grid gap-5 border-t border-chocolate/10 pt-6 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[14rem_1fr] md:gap-8">
       <legend className="contents">
         <span className="block">
           <span className="block font-titulo text-xl">{titulo}</span>

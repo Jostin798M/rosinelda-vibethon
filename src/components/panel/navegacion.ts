@@ -8,6 +8,7 @@ export const SECCIONES: { href: string; titulo: string; permiso: Permiso }[] = [
     titulo: "Usuarios",
     permiso: "usuarios:gestionar",
   },
+  { href: "/panel/ajustes", titulo: "Ajustes", permiso: "ajustes:editar" },
 ];
 
 export const NOMBRE_ROL: Record<string, string> = {
