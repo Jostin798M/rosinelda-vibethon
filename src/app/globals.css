@@ -73,3 +73,28 @@
     /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
   }
 }
+
+/* Microanimaciones reutilizables */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes acercar {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes sacudir {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
