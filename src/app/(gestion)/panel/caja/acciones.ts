@@ -1,0 +1,210 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { ErrorDeNegocio } from "@/datos/errores";
+import {
+  abrirCuenta,
+  agregarRonda,
+  cerrarCuentaVacia,
+  cobrarMesa,
+  quitarDeCuenta,
+} from "@/datos/mesas";
+import {
+  type ClienteFactura,
+  cobrarPedido,
+  type PagoPedido,
+  type ResultadoCobro,
+} from "@/datos/ventas";
+import { db } from "@/db";
+import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
+import { aCentavos } from "@/lib/dinero";
+import { exigirPermiso } from "@/lib/sesion";
+
+const lineas = z.array(
+  z.object({
+    productoId: z.number().int().positive(),
+    cantidad: z.number().int().positive().max(999),
+    nota: z.string().max(120).nullish(),
+  }),
+);
+
+function leerLineas(formData: FormData) {
+  try {
+    return lineas.parse(JSON.parse(String(formData.get("lineas") ?? "[]")));
+  } catch {
+    throw new ErrorDeNegocio("No se pudo leer el pedido. Vuelve a intentarlo.");
+  }
+}
+
+/** Lee forma de pago y cliente. Los errores van al campo que corresponde. */
+function leerCobro(formData: FormData): {
+  errores?: Record<string, string>;
+  pago?: PagoPedido;
+  cliente?: ClienteFactura;
+} {
+  const v = textos(formData);
+  const errores: Record<string, string> = {};
+  let pago: PagoPedido | undefined;
+  if (v.metodo === "efectivo") {
+    try {
+      pago = {
+        metodo: "efectivo",
+        recibidoCentavos: aCentavos(v.recibido ?? ""),
+      };
+    } catch {
+      errores.recibido =
+        "Escribe cuánto entregó el cliente, por ejemplo 10 o 7,50.";
+    }
+  } else if (v.metodo === "tarjeta") {
+    pago = {
+      metodo: "tarjeta",
+      numero: v.numero ?? "",
+      vencimiento: v.vencimiento ?? "",
+      cvv: v.cvv ?? "",
+    };
+  } else if (v.metodo === "transferencia") {
+    pago = { metodo: "transferencia", referencia: v.referencia ?? "" };
+  } else {
+    errores.metodo = "Elige la forma de pago.";
+  }
+
+  let cliente: ClienteFactura = { tipo: "consumidor_final" };
+  if (v.conDatos === "on") {
+    const tipo = v.tipoId;
+    if (tipo !== "cedula" && tipo !== "ruc" && tipo !== "pasaporte") {
+      errores.identificacion = "Elige el tipo de identificación.";
+    } else {
+      if (!v.identificacion?.trim())
+        errores.identificacion = "Escribe el número.";
+      if (!v.nombre?.trim())
+        errores.nombre = "Escribe el nombre para la factura.";
+      if (v.correo?.trim() && !z.email().safeParse(v.correo.trim()).success) {
+        errores.correo = "Revisa el correo.";
+      }
+      cliente = {
+        tipo,
+        identificacion: v.identificacion ?? "",
+        nombre: v.nombre ?? "",
+        correo: v.correo || null,
+      };
+    }
+  }
+  return Object.keys(errores).length ? { errores } : { pago, cliente };
+}
+
+function despuesDeCobrar(
+  r: ResultadoCobro,
+  valores: Record<string, string>,
+): EstadoAccion {
+  if (!r.aprobado) {
+    // El pago se rechazó: se queda en el diálogo para probar otro medio.
+    return {
+      ok: false,
+      mensaje: `Pago rechazado: ${r.motivo}`,
+      valores,
+      vez: Date.now(),
+    };
+  }
+  revalidatePath("/panel", "layout");
+  const vuelto = r.vueltoCentavos !== null ? `&vuelto=${r.vueltoCentavos}` : "";
+  redirect(`/panel/facturas/${r.facturaId}?nueva=1${vuelto}`);
+}
+
+export async function cobrarVentaRapida(
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("venta:crear");
+  const valores = textos(formData);
+  const { errores, pago, cliente } = leerCobro(formData);
+  if (errores || !pago || !cliente) {
+    return {
+      ok: false,
+      mensaje: "Revisa los datos del cobro.",
+      errores,
+      valores,
+      vez: Date.now(),
+    };
+  }
+  let r: ResultadoCobro;
+  try {
+    r = await cobrarPedido(db, {
+      pedidoRef: String(formData.get("pedidoRef")),
+      usuarioId: user.id,
+      lineas: leerLineas(formData),
+      cliente,
+      pago,
+    });
+  } catch (error) {
+    return fallo(error, valores);
+  }
+  return despuesDeCobrar(r, valores);
+}
+
+export async function cobrarMesaAccion(
+  pedidoId: number,
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("venta:crear");
+  const valores = textos(formData);
+  const { errores, pago, cliente } = leerCobro(formData);
+  if (errores || !pago || !cliente) {
+    return {
+      ok: false,
+      mensaje: "Revisa los datos del cobro.",
+      errores,
+      valores,
+      vez: Date.now(),
+    };
+  }
+  let r: ResultadoCobro;
+  try {
+    r = await cobrarMesa(db, pedidoId, {
+      pedidoRef: String(formData.get("pedidoRef")),
+      usuarioId: user.id,
+      cliente,
+      pago,
+    });
+  } catch (error) {
+    return fallo(error, valores);
+  }
+  return despuesDeCobrar(r, valores);
+}
+
+export async function abrirMesaAccion(mesaId: number) {
+  const { user } = await exigirPermiso("venta:crear");
+  await abrirCuenta(db, mesaId, user.id);
+  revalidatePath("/panel/caja", "layout");
+  redirect(`/panel/caja/mesas/${mesaId}`);
+}
+
+export async function enviarRondaAccion(
+  pedidoId: number,
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("venta:crear");
+  try {
+    await agregarRonda(db, pedidoId, leerLineas(formData), user.id);
+  } catch (error) {
+    return fallo(error);
+  }
+  revalidatePath("/panel/caja", "layout");
+  return exito("Ronda agregada a la cuenta.");
+}
+
+export async function quitarDeCuentaAccion(itemId: number) {
+  await exigirPermiso("venta:crear");
+  await quitarDeCuenta(db, itemId);
+  revalidatePath("/panel/caja", "layout");
+}
+
+export async function cerrarCuentaAccion(pedidoId: number) {
+  await exigirPermiso("venta:crear");
+  await cerrarCuentaVacia(db, pedidoId);
+  revalidatePath("/panel/caja", "layout");
+  redirect("/panel/caja/mesas");
+}

@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+import { Cobro } from "@/components/caja/cobro";
+import {
+  CatalogoCaja,
+  ListaPedido,
+  type ProductoCaja,
+  usePedido,
+} from "@/components/caja/pedido";
+import { calcularTotales, formatearDolares } from "@/lib/dinero";
+import { cobrarVentaRapida } from "./acciones";
+
+export function VentaRapida({
+  productos,
+  ivaBp,
+}: {
+  productos: ProductoCaja[];
+  ivaBp: number;
+}) {
+  const pedido = usePedido();
+  const [cobrando, setCobrando] = useState(false);
+  const [verPedido, setVerPedido] = useState(false);
+  // Una referencia por pedido: si se reintenta o se hace doble clic, no se cobra dos veces.
+  const [pedidoRef, setPedidoRef] = useState(() => crypto.randomUUID());
+
+  const porId = new Map(productos.map((p) => [p.id, p]));
+  const lineas = pedido.lineas.flatMap((l) => {
+    const p = porId.get(l.productoId);
+    return p
+      ? [{ precioUnitarioCentavos: p.precioCentavos, cantidad: l.cantidad }]
+      : [];
+  });
+  // Vista previa: al cobrar, el servidor recalcula con los precios y el IVA vigentes.
+  const totales = calcularTotales(lineas, ivaBp);
+  const unidades = pedido.lineas.reduce((s, l) => s + l.cantidad, 0);
+
+  const resumen = (
+    <section aria-labelledby="titulo-pedido" className="flex h-full flex-col">
+      <div className="flex items-center justify-between">
+        <h2 id="titulo-pedido" className="text-xl">
+          Pedido
+        </h2>
+        {unidades > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              pedido.vaciar();
+              setPedidoRef(crypto.randomUUID());
+            }}
+            className="text-sm font-semibold text-chocolate-600 underline-offset-4 hover:underline"
+          >
+            Vaciar
+          </button>
+        )}
+      </div>
+      <div className="-mx-1 flex-1 overflow-y-auto px-1">
+        <ListaPedido
+          productos={productos}
+          lineas={pedido.lineas}
+          alCambiar={pedido.cambiar}
+        />
+      </div>
+      <dl className="space-y-1 border-t border-chocolate/10 pt-3 text-sm tabular-nums">
+        <div className="flex justify-between">
+          <dt>Subtotal</dt>
+          <dd>{formatearDolares(totales.subtotalCentavos)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>IVA {ivaBp / 100} %</dt>
+          <dd>{formatearDolares(totales.ivaCentavos)}</dd>
+        </div>
+        <div className="flex justify-between pt-1 text-lg font-semibold">
+          <dt>Total</dt>
+          <dd>{formatearDolares(totales.totalCentavos)}</dd>
+        </div>
+      </dl>
+      <button
+        type="button"
+        disabled={unidades === 0}
+        onClick={() => setCobrando(true)}
+        className="mt-4 h-13 rounded-full bg-fucsia-700 px-8 text-lg font-semibold text-white transition-[transform,background-color] hover:bg-fucsia active:scale-[0.98] disabled:opacity-40"
+      >
+        Cobrar
+      </button>
+    </section>
+  );
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-0">
+      <CatalogoCaja
+        productos={productos}
+        lineas={pedido.lineas}
+        alAgregar={pedido.agregar}
+      />
+
+      {/* Computador: el pedido siempre a la vista. */}
+      <aside className="sticky top-6 hidden max-h-[calc(100dvh-3rem)] lg:flex lg:flex-col rounded-3xl border border-chocolate/10 bg-white p-5">
+        {resumen}
+      </aside>
+
+      {/* Celular: barra abajo que abre el pedido. */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-chocolate/10 bg-crema/95 p-3 backdrop-blur lg:hidden">
+        {verPedido && (
+          <div className="mb-3 max-h-[60dvh] overflow-y-auto px-1">
+            {resumen}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setVerPedido((v) => !v)}
+          aria-expanded={verPedido}
+          className="flex h-12 w-full items-center justify-between rounded-full bg-chocolate px-5 font-semibold text-crema"
+        >
+          <span>
+            {verPedido ? "Ocultar pedido" : "Ver pedido"} · {unidades}{" "}
+            {unidades === 1 ? "producto" : "productos"}
+          </span>
+          <span className="tabular-nums">
+            {formatearDolares(totales.totalCentavos)}
+          </span>
+        </button>
+      </div>
+
+      <Cobro
+        accion={cobrarVentaRapida}
+        totalCentavos={totales.totalCentavos}
+        pedidoRef={pedidoRef}
+        campos={{
+          lineas: JSON.stringify(
+            pedido.lineas.map(({ productoId, cantidad }) => ({
+              productoId,
+              cantidad,
+            })),
+          ),
+        }}
+        abierto={cobrando}
+        alCerrar={() => setCobrando(false)}
+      />
+    </div>
+  );
+}
