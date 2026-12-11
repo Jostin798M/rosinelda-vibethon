@@ -134,4 +134,60 @@ test.describe("caja", () => {
       page.getByRole("link", { name: `${nombre}: libre` }),
     ).toBeVisible();
   });
+
+  test("mesas: cambio rápido de mesa y dividir una mesa de 8", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "computador",
+      "Cambia mesas: se prueba una vez.",
+    );
+    test.slow();
+    await ingresar(page, "admin");
+
+    // Dividir la Mesa 8 en dos de 4.
+    await page.goto("/panel/caja/mesas");
+    await page.getByRole("link", { name: "Organizar mesas" }).click();
+    await page.getByRole("button", { name: "Dividir Mesa 8 en 2" }).click();
+    await expect(page.getByText("dividida en Mesa 8A y Mesa 8B")).toBeVisible();
+    await page.goto("/panel/caja/mesas");
+    await expect(
+      page.getByRole("link", { name: "Mesa 8A: libre" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Mesa 8: libre" })).toHaveCount(
+      0,
+    );
+
+    // Pedir en la 8A y pasarse a la Mesa 6.
+    await page.getByRole("link", { name: "Mesa 8A: libre" }).click();
+    const panel = page.getByRole("complementary", { name: "Ronda y cuenta" });
+    await page.getByLabel("Buscar producto").fill("cono");
+    await page.getByRole("button", { name: "Agregar Cono" }).click();
+    await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
+    await expect(panel.getByText("Ronda agregada a la cuenta.")).toBeVisible();
+    await panel.getByRole("button", { name: "Cambiar de mesa" }).click();
+    const dialogo = page.getByRole("dialog", { name: "¿A qué mesa se pasan?" });
+    await dialogo.getByRole("button", { name: /^Mesa 6/ }).click();
+    await page.waitForURL(/\/panel\/caja\/mesas\/\d+$/);
+    await expect(page.getByRole("heading", { name: "Mesa 6" })).toBeVisible();
+    await expect(panel.getByText("Cono")).toBeVisible();
+
+    // Con la cuenta en la 6, la 8 se puede volver a unir.
+    await page.goto("/panel/caja/mesas/organizar");
+    await page.getByRole("button", { name: "Unir Mesa 8" }).click();
+    await page.goto("/panel/caja/mesas");
+    await expect(
+      page.getByRole("link", { name: "Mesa 8: libre" }),
+    ).toBeVisible();
+
+    // Dejar la Mesa 6 libre para las demás pruebas.
+    await page.getByRole("link", { name: /^Mesa 6: ocupada/ }).click();
+    await panel
+      .getByRole("button", { name: "Quitar Cono de la cuenta" })
+      .click();
+    await panel.getByRole("button", { name: "Liberar la mesa" }).click();
+    await expect(
+      page.getByRole("link", { name: "Mesa 6: libre" }),
+    ).toBeVisible();
+  });
 });

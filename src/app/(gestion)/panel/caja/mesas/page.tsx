@@ -5,6 +5,7 @@ import { AVANZAR } from "@/components/movimiento/tipos";
 import { listarMesas } from "@/datos/mesas";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
+import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 
 const hora = new Intl.DateTimeFormat("es-EC", {
@@ -15,16 +16,27 @@ const hora = new Intl.DateTimeFormat("es-EC", {
 
 /** Las mesas de un vistazo: libres u ocupadas, con lo que llevan. */
 export default async function PaginaMesas() {
-  await exigirPermiso("venta:crear");
+  const { user } = await exigirPermiso("venta:crear");
   const mesas = await listarMesas(db);
   const ocupadas = mesas.filter((m) => m.cuenta).length;
   return (
     <Escena>
-      <p className="entrada mb-4 text-chocolate-600 [--paso:1]">
-        {ocupadas === 0
-          ? "Todas las mesas están libres."
-          : `Ocupadas: ${ocupadas} de ${mesas.length}.`}
-      </p>
+      <div className="entrada mb-4 flex flex-wrap items-center justify-between gap-3 [--paso:1]">
+        <p className="text-chocolate-600">
+          {ocupadas === 0
+            ? "Todas las mesas están libres."
+            : `Ocupadas: ${ocupadas} de ${mesas.length}.`}
+        </p>
+        {puede(user.role, "mesas:gestionar") && (
+          <Link
+            href="/panel/caja/mesas/organizar"
+            transitionTypes={AVANZAR}
+            className="rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold hover:border-chocolate"
+          >
+            Organizar mesas
+          </Link>
+        )}
+      </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {mesas.map((m, i) => (
           <li key={m.id} className="entrada" style={paso(i + 2)}>
@@ -57,7 +69,10 @@ export default async function PaginaMesas() {
                   </span>
                 </span>
               ) : (
-                <span className="text-sm text-chocolate-600">Libre</span>
+                <span className="text-sm text-chocolate-600">
+                  Libre · {m.capacidad}{" "}
+                  {m.capacidad === 1 ? "persona" : "personas"}
+                </span>
               )}
             </Link>
           </li>

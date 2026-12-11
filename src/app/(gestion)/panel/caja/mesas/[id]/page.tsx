@@ -4,7 +4,7 @@ import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
-import { cuentaDeMesa } from "@/datos/mesas";
+import { cuentaDeMesa, listarMesas } from "@/datos/mesas";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
 import { CuentaMesa } from "./cuenta-mesa";
@@ -19,10 +19,11 @@ export default async function PaginaMesa({
   await exigirPermiso("venta:crear");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
-  const [datos, productos, ajustes] = await Promise.all([
+  const [datos, productos, ajustes, mesas] = await Promise.all([
     cuentaDeMesa(db, id),
     disponibilidadDeProductos(db),
     obtenerAjustes(db),
+    listarMesas(db),
   ]);
   if (!datos?.mesa.activa) notFound();
   return (
@@ -46,6 +47,14 @@ export default async function PaginaMesa({
           cuenta={datos.cuenta}
           productos={productos}
           ivaBp={ajustes.ivaBp}
+          otrasMesas={mesas
+            .filter((m) => m.id !== id)
+            .map(({ id, nombre, capacidad, cuenta }) => ({
+              id,
+              nombre,
+              capacidad,
+              cuenta,
+            }))}
         />
       </div>
     </Escena>

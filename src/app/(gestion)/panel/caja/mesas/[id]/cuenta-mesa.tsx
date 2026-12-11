@@ -18,6 +18,7 @@ import {
   enviarRondaAccion,
   quitarDeCuentaAccion,
 } from "../../acciones";
+import { CambiarMesa, type MesaDestino } from "./cambiar-mesa";
 
 type Cuenta = {
   id: number;
@@ -51,7 +52,9 @@ export function CuentaMesa({
   cuenta,
   productos,
   ivaBp,
+  otrasMesas,
 }: {
+  otrasMesas: MesaDestino[];
   mesaId: number;
   cuenta: Cuenta | null;
   productos: ProductoCaja[];
@@ -122,9 +125,12 @@ export function CuentaMesa({
       <Aviso estado={estado} />
 
       <section aria-labelledby="titulo-cuenta" className="space-y-3">
-        <h3 id="titulo-cuenta" className="text-xl">
-          Cuenta
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="titulo-cuenta" className="text-xl">
+            Cuenta
+          </h3>
+          {cuenta && <CambiarMesa pedidoId={cuenta.id} mesas={otrasMesas} />}
+        </div>
         {!cuenta ? (
           <p className="text-sm text-chocolate-600">
             La mesa está libre. Toca productos y envía la primera ronda para

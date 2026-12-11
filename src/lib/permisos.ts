@@ -27,6 +27,8 @@ export const PERMISOS = {
   "sitio:editar": ["admin"],
   "usuarios:gestionar": ["admin"],
   "ajustes:editar": ["admin"],
+  /** Crear, renombrar, quitar, dividir y unir mesas. */
+  "mesas:gestionar": ["admin"],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Permiso = keyof typeof PERMISOS;

@@ -7,6 +7,7 @@ import { ErrorDeNegocio } from "@/datos/errores";
 import {
   abrirCuenta,
   agregarRonda,
+  cambiarDeMesa,
   cerrarCuentaVacia,
   cobrarMesa,
   quitarDeCuenta,
@@ -206,4 +207,25 @@ export async function cerrarCuentaAccion(pedidoId: number) {
   await cerrarCuentaVacia(db, pedidoId);
   revalidatePath("/panel/caja", "layout");
   redirect("/panel/caja/mesas");
+}
+
+/** Cambio de mesa: mueve la cuenta (o la junta con la de la otra mesa). */
+export async function cambiarMesaAccion(
+  pedidoId: number,
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("venta:crear");
+  let mesaId: number;
+  try {
+    ({ mesaId } = await cambiarDeMesa(
+      db,
+      pedidoId,
+      Number(formData.get("destino")),
+    ));
+  } catch (error) {
+    return fallo(error);
+  }
+  revalidatePath("/panel/caja", "layout");
+  redirect(`/panel/caja/mesas/${mesaId}`);
 }
