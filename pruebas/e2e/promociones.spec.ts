@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abrirMenu, ingresar, irA } from "./ayudas";
+import { abrirMenu, entrarACaja, ingresar, irA } from "./ayudas";
 
 test.describe("promociones", () => {
   test("administración crea una promoción, caja la ve aplicada y luego se quita", async ({
@@ -38,7 +38,7 @@ test.describe("promociones", () => {
     await expect(caja.getByRole("link", { name: "Promociones" })).toHaveCount(
       0,
     );
-    await caja.goto("/panel/caja");
+    await entrarACaja(caja);
     await caja.getByLabel("Buscar producto").fill("copa frisky");
     const frisky = caja.getByRole("button", {
       name: "Agregar Copa Frisky (promoción Prueba Frisky)",

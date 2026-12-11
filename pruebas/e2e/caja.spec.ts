@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ingresar } from "./ayudas";
+import { entrarACaja, ingresar } from "./ayudas";
 
 test.describe("caja", () => {
   test("venta rápida: rechazo con tarjeta, luego efectivo con vuelto y factura", async ({
@@ -11,6 +11,7 @@ test.describe("caja", () => {
     );
     test.slow();
     await ingresar(page, "cajero");
+    await entrarACaja(page);
     await page.goto("/panel/caja");
     await expect(
       page.getByRole("link", { name: "Venta rápida" }),
@@ -71,6 +72,7 @@ test.describe("caja", () => {
     );
     test.slow();
     await ingresar(page, "admin");
+    await entrarACaja(page);
     await page.goto("/panel/caja/mesas");
     // La última mesa libre, para no depender de lo que dejaron otras pruebas.
     const libre = page.getByRole("link", { name: /: libre$/ }).last();
@@ -158,6 +160,7 @@ test.describe("caja", () => {
     );
     test.slow();
     await ingresar(page, "admin");
+    await entrarACaja(page);
 
     // Dividir la Mesa 8 en dos de 4.
     await page.goto("/panel/caja/mesas");
@@ -214,6 +217,7 @@ test.describe("caja", () => {
     );
     test.slow();
     await ingresar(page, "cajero");
+    await entrarACaja(page);
     await page.goto("/panel/caja");
 
     await page.getByRole("button", { name: /^Armar helado/ }).click();

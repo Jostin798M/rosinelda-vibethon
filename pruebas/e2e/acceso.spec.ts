@@ -57,7 +57,7 @@ test.describe("acceso al panel", () => {
   }) => {
     await ingresar(page, "cajero");
     await expect(
-      page.getByRole("heading", { name: /Hola, Caja/ }),
+      page.getByRole("heading", { name: /Hola, Mayra/ }),
     ).toBeVisible();
     await abrirMenu(page);
     await expect(page.getByRole("link", { name: "Usuarios" })).toHaveCount(0);

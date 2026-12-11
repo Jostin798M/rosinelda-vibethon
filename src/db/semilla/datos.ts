@@ -802,7 +802,7 @@ export const USUARIOS = [
     rol: "admin" as const,
   },
   {
-    nombre: "Caja 1",
+    nombre: "Mayra Andrade",
     correo: "caja@rosinelda.test",
     contrasena: "Caja-Rosinelda-2026",
     rol: "cajero" as const,

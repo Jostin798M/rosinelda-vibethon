@@ -46,3 +46,26 @@ export async function salir(page: Page) {
   await abrirMenu(page);
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
 }
+
+/**
+ * Deja este navegador en una caja abierta (la abre con $20 si hace falta).
+ * Va a Venta rápida, que es donde se pide.
+ */
+export async function entrarACaja(page: Page, caja = "Caja 1") {
+  await page.goto("/panel/caja");
+  const titulo = page.getByRole("heading", { name: "¿En qué caja estás?" });
+  const buscar = page.getByLabel("Buscar producto");
+  await expect(titulo.or(buscar)).toBeVisible();
+  if (await buscar.isVisible()) return;
+  const estoy = page.getByRole("button", { name: `Estoy en ${caja}` });
+  const abrir = page.getByRole("button", { name: `Abrir ${caja}` });
+  await expect(estoy.or(abrir)).toBeVisible();
+  if (await estoy.isVisible()) {
+    await estoy.click();
+  } else {
+    await abrir.click();
+    await page.getByLabel("Fondo para dar vuelto").fill("20");
+    await page.getByRole("button", { name: `Abrir ${caja}` }).click();
+  }
+  await expect(buscar).toBeVisible();
+}

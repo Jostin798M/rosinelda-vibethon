@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { abrirMenu, ingresar, irA } from "./ayudas";
+import { abrirMenu, entrarACaja, ingresar, irA } from "./ayudas";
 
 test.describe("ajustes", () => {
   test("el administrador cambia el IVA; los errores se explican junto al campo @al-final", async ({
@@ -69,7 +69,7 @@ test.describe("ajustes", () => {
     // Caja la ve al cobrar con transferencia.
     const caja = await browser.newPage();
     await ingresar(caja, "cajero");
-    await caja.goto("/panel/caja");
+    await entrarACaja(caja);
     await caja.getByLabel("Buscar producto").fill("copa mix");
     await caja.getByRole("button", { name: "Agregar Copa Mix" }).click();
     await caja
