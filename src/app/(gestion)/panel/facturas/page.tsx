@@ -94,7 +94,7 @@ function GrupoFiltro<T extends string>({
   return (
     <nav
       aria-label={etiqueta}
-      className="flex items-center gap-1 overflow-x-auto"
+      className="flex items-center gap-1 sin-barra overflow-x-auto"
     >
       <span className="mr-1 shrink-0 text-sm text-chocolate-600">
         {etiqueta}
@@ -199,7 +199,10 @@ export default async function Facturas({
               className={claseCampo}
             />
           </form>
-          <nav aria-label="Periodo" className="flex gap-1 overflow-x-auto">
+          <nav
+            aria-label="Periodo"
+            className="flex gap-1 sin-barra overflow-x-auto"
+          >
             {PERIODOS.map((p) => (
               <Link
                 key={p}

@@ -59,6 +59,15 @@
   }
 }
 
+/* Filas de filtros que se deslizan de lado: se deslizan con el dedo o
+   el trackpad, pero sin barra visible (se veía rara bajo los botones). */
+@utility sin-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
