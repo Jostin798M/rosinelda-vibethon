@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
+import { Flecha } from "@/components/ui/flecha";
 import { resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { db } from "@/db";
@@ -64,7 +65,8 @@ export default async function Cierre({
               href="/panel/cierres"
               className="text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
             >
-              ← Todos los cierres
+              <Flecha direccion="izquierda" className="mr-1" />
+              Todos los cierres
             </Link>
             <BotonImprimir />
           </div>

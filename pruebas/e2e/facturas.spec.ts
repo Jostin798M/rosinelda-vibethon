@@ -27,7 +27,7 @@ test.describe("facturas", () => {
     await expect(
       page.getByRole("article", { name: `Factura ${numero}` }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "← Todas las facturas" }).click();
+    await page.getByRole("link", { name: "Todas las facturas" }).click();
     await expect(page.getByRole("heading", { name: "Facturas" })).toBeVisible();
   });
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
+import { Flecha } from "@/components/ui/flecha";
 import { resumenDeTurno } from "@/datos/cajas";
 import { db } from "@/db";
 import { turnoActual } from "@/lib/caja-actual";
@@ -22,7 +23,8 @@ export default async function PaginaCerrarCaja() {
             href="/panel/caja"
             className="text-sm font-semibold text-chocolate-600 hover:text-chocolate"
           >
-            ← Volver a caja
+            <Flecha direccion="izquierda" className="mr-1" />
+            Volver a caja
           </Link>
           <h1 className="mt-2 text-4xl">Cerrar {r.caja}</h1>
           <p className="mt-2 max-w-2xl text-chocolate-600">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { Avatar } from "@/components/usuarios/avatar";
 import { BotonSalir } from "./boton-salir";
 import { IconoSeccion, type NombreIcono } from "./iconos";
@@ -89,7 +90,7 @@ export function MenuMovil({
         data-cerrando={cerrando || undefined}
         className="cajon m-0 h-dvh max-h-dvh w-[min(20rem,86vw)] max-w-none bg-transparent p-0 text-leche"
       >
-        <div className="cajon-papel flex h-full flex-col gap-8 bg-cacao py-6 pr-10 pl-6">
+        <div className="cajon-papel flex h-full flex-col gap-6 bg-cacao py-6 pr-8 pl-5">
           <div className="flex items-center justify-between">
             <p className="font-titulo text-2xl">Rosinelda</p>
             <button
@@ -101,7 +102,12 @@ export function MenuMovil({
               ×
             </button>
           </div>
-          <nav aria-label="Secciones del panel">
+          {/* Si no caben todas (pantallas bajas), solo la lista se desliza:
+              el encabezado y la sesión quedan siempre a la vista. */}
+          <nav
+            aria-label="Secciones del panel"
+            className="cajon-lista -mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-6"
+          >
             <ul className="space-y-1">
               {enlaces.map(({ href, titulo, icono }, i) => (
                 <li
@@ -113,20 +119,18 @@ export function MenuMovil({
                     href={href}
                     transitionTypes={i < actual ? VOLVER : AVANZAR}
                     aria-current={i === actual ? "page" : undefined}
-                    className="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-titulo text-2xl text-leche/75 aria-[current=page]:bg-leche aria-[current=page]:text-cacao"
+                    className="cajon-enlace flex items-center gap-4 rounded-2xl px-4 py-3.5 font-titulo text-2xl leading-tight text-leche/75 aria-[current=page]:bg-leche aria-[current=page]:text-cacao"
                   >
-                    <IconoSeccion nombre={icono} className="size-6" />
-                    <span className="flex-1">{titulo}</span>
-                    <span aria-hidden className="text-base opacity-50">
-                      →
-                    </span>
+                    <IconoSeccion nombre={icono} className="size-6 shrink-0" />
+                    <span className="min-w-0 flex-1">{titulo}</span>
+                    <Flecha className="text-base opacity-50" />
                   </Link>
                 </li>
               ))}
             </ul>
           </nav>
           <div
-            className="cajon-item mt-auto space-y-5 border-t border-white/10 pt-5"
+            className="cajon-item shrink-0 space-y-4 border-t border-white/10 pt-4"
             style={{ "--i": enlaces.length } as React.CSSProperties}
           >
             <div className="flex items-center gap-3">

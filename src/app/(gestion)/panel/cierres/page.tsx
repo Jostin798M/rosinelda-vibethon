@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { listarTurnos } from "@/datos/cajas";
 import { db } from "@/db";
 import { cuadreDe } from "@/lib/cajas";
@@ -59,7 +60,13 @@ export default async function Cierres({
                     <span className="font-semibold">{t.caja}</span>
                     <span className="text-sm text-chocolate-600 sm:order-none">
                       {fechaHora.format(t.abiertoEn)}
-                      {t.cerradoEn ? ` → ${soloHora.format(t.cerradoEn)}` : ""}{" "}
+                      {t.cerradoEn && (
+                        <>
+                          {" "}
+                          <Flecha className="text-chocolate-600/70" />{" "}
+                          {soloHora.format(t.cerradoEn)}
+                        </>
+                      )}{" "}
                       · {t.abiertoPor}
                       {t.cerradoPor && t.cerradoPor !== t.abiertoPor
                         ? ` / ${t.cerradoPor}`
@@ -94,14 +101,16 @@ export default async function Cierres({
           >
             {pagina > 1 ? (
               <Link href={`/panel/cierres?pagina=${pagina - 1}`}>
-                ← Más recientes
+                <Flecha direccion="izquierda" className="mr-1" />
+                Más recientes
               </Link>
             ) : (
               <span />
             )}
             {hayMas && (
               <Link href={`/panel/cierres?pagina=${pagina + 1}`}>
-                Anteriores →
+                Anteriores
+                <Flecha className="ml-1" />
               </Link>
             )}
           </nav>

@@ -25,7 +25,10 @@ test.describe("ajustes", () => {
       page.getByRole("textbox", { name: "Nombre de Caja 1" }),
     ).toBeVisible();
     if (info.project.name === "celular") {
-      await page.getByRole("link", { name: "← Ajustes" }).click();
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: "Ajustes", exact: true })
+        .click();
       await expect(
         page.getByRole("heading", { name: "Ajustes" }),
       ).toBeVisible();

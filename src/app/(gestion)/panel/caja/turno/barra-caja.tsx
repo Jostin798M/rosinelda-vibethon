@@ -87,7 +87,7 @@ export function BarraCaja({
       <Dialogo
         ref={cambiar}
         titulo="¿A qué caja te pasas?"
-        ayuda="Si te cambias con otro cajero, usa «Intercambiar». Si llevas efectivo, regístralo en «Efectivo → Llevar a otra caja»."
+        ayuda="Si te cambias con otro cajero, usa «Intercambiar». Si llevas efectivo, regístralo en «Efectivo», opción «Llevar a otra caja»."
       >
         <ElegirCaja
           cajas={cajas}

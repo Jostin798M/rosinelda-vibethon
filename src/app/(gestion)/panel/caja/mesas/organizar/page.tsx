@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { mesasParaOrganizar } from "@/datos/mesas";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
@@ -20,7 +21,8 @@ export default async function PaginaOrganizarMesas() {
           transitionTypes={VOLVER}
           className="text-sm font-semibold text-chocolate-600 underline-offset-4 hover:underline"
         >
-          ← Mesas
+          <Flecha direccion="izquierda" className="mr-1" />
+          Mesas
         </Link>
         <h2 className="text-3xl">Organizar mesas</h2>
       </div>

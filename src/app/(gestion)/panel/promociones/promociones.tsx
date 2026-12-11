@@ -8,6 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { Flecha } from "@/components/ui/flecha";
 import {
   Aviso,
   BotonGuardar,
@@ -150,17 +151,20 @@ export function Promociones({
                         Alcanza para {p.porciones}
                       </span>
                     </span>
-                    <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
-                      <span>
-                        <span className="block leading-snug font-semibold">
-                          {p.nombre}
-                        </span>
+                    {/* Nombre arriba a lo ancho; precio y «Promocionar» abajo,
+                        y si no caben en una línea, «Promocionar» baja. */}
+                    <span className="flex min-w-0 flex-1 flex-col px-1.5 pt-2.5 pb-1">
+                      <span className="block leading-snug font-semibold break-words">
+                        {p.nombre}
+                      </span>
+                      <span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 pt-0.5">
                         <span className="text-sm text-chocolate-600 tabular-nums">
                           {formatearDolares(p.precioCentavos)}
                         </span>
-                      </span>
-                      <span className="text-sm font-semibold whitespace-nowrap text-fucsia-700">
-                        Promocionar →
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-fucsia-700">
+                          Promocionar
+                          <Flecha className="transition-transform group-hover:translate-x-0.5" />
+                        </span>
                       </span>
                     </span>
                   </button>
@@ -225,12 +229,17 @@ export function Promociones({
   );
 }
 
-/** «$4,50 → $3,75» o «−15 %». */
-function textoValor(p: Promocion) {
+/** «$4,50 → $3,75» (con flecha dibujada) o «−15 %». */
+function textoValor(p: Promocion): React.ReactNode {
   if (p.tipo === "precio" && p.precioPromoCentavos !== null) {
-    return p.productoPrecio
-      ? `${formatearDolares(p.productoPrecio)} → ${formatearDolares(p.precioPromoCentavos)}`
-      : formatearDolares(p.precioPromoCentavos);
+    return p.productoPrecio ? (
+      <>
+        {formatearDolares(p.productoPrecio)} <Flecha className="opacity-60" />{" "}
+        {formatearDolares(p.precioPromoCentavos)}
+      </>
+    ) : (
+      formatearDolares(p.precioPromoCentavos)
+    );
   }
   return p.descuentoBp ? `−${formatearPorcentaje(p.descuentoBp)}` : "";
 }
@@ -394,7 +403,7 @@ function DialogoPromocion({
   const tipoEfectivo = aplicaA === "categoria" ? "porcentaje" : tipo;
 
   // Vista previa del precio que quedará.
-  let vista: string | null = null;
+  let vista: React.ReactNode = null;
   try {
     if (aplicaA === "producto" && producto && valor) {
       const nuevo =
@@ -403,9 +412,15 @@ function DialogoPromocion({
           : producto.precioCentavos -
             porcentajeDe(producto.precioCentavos, porcentajeABp(valor));
       vista =
-        nuevo >= producto.precioCentavos
-          ? `Debe quedar por debajo de ${formatearDolares(producto.precioCentavos)}.`
-          : `${producto.nombre}: ${formatearDolares(producto.precioCentavos)} → ${formatearDolares(nuevo)} (ahorra ${formatearDolares(producto.precioCentavos - nuevo)})`;
+        nuevo >= producto.precioCentavos ? (
+          `Debe quedar por debajo de ${formatearDolares(producto.precioCentavos)}.`
+        ) : (
+          <>
+            {producto.nombre}: {formatearDolares(producto.precioCentavos)}{" "}
+            <Flecha className="opacity-60" /> {formatearDolares(nuevo)} (ahorra{" "}
+            {formatearDolares(producto.precioCentavos - nuevo)})
+          </>
+        );
     } else if (aplicaA === "categoria" && valor) {
       vista = `Todo ${categorias.find((c) => String(c.id) === categoriaId)?.nombre ?? "lo de la categoría"} con ${formatearPorcentaje(porcentajeABp(valor))} menos.`;
     }

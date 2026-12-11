@@ -20,7 +20,7 @@ test.describe("promociones", () => {
     await dialogo.getByLabel("Precio de promoción").fill("5");
     await expect(dialogo.getByText(/Debe quedar por debajo/)).toBeVisible();
     await dialogo.getByLabel("Precio de promoción").fill("3,50");
-    await expect(dialogo.getByText(/\$4,50 → \$3,50/)).toBeVisible();
+    await expect(dialogo.getByText(/\$4,50\s+\$3,50/)).toBeVisible();
     await dialogo.getByLabel("Nombre", { exact: true }).fill("Prueba Frisky");
     await dialogo.getByLabel("Etiqueta corta (opcional)").fill("E2E");
     await dialogo.getByRole("button", { name: "Crear promoción" }).click();
