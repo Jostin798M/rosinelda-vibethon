@@ -107,3 +107,25 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Mesas:** la primera ronda abre la cuenta, sin un paso aparte. El índice único «una cuenta abierta por mesa» evita que dos meseros abran dos cuentas para la misma mesa. El stock se descuenta al cobrar, no al pedir: es cuando la venta existe y tiene factura.
 - **Factura:** a consumidor final (`9999999999999`) o con cédula, RUC o pasaporte validados. Número `001-001-000000123` con el establecimiento y el punto de emisión de Ajustes. Es un comprobante de demostración, no se envía al SRI.
 - **Anulación:** solo administración, con motivo. La factura queda anulada y los insumos vuelven a la bodega en la misma transacción.
+
+### D20 · Mesas que se mueven, se dividen y se unen
+
+- **Cambio de mesa:** en la cuenta, «Cambiar de mesa» lleva toda la cuenta a otra mesa con un toque. Si la mesa de destino está ocupada, las dos cuentas se juntan en una. Es lo que pasa cuando un grupo se sienta con otro.
+- **Dividir y unir:** una mesa grande (por ejemplo, de 8 personas) se divide en 2 o 3 mesas más pequeñas: «Mesa 7A», «Mesa 7B». Las personas se reparten entre las partes. La mesa original queda inactiva mientras está dividida, y vuelve cuando todas sus partes quedan libres. Las partes se guardan como mesas con `padre_id`, así que las cuentas y las ventas funcionan igual que en cualquier otra mesa.
+- **Quitar no es borrar:** una mesa quitada queda inactiva y se puede volver a usar. Sus cuentas y ventas anteriores no se tocan.
+- **Permiso:** organizar mesas es solo de administración (`mesas:gestionar`). Cambiar una cuenta de mesa lo puede hacer caja.
+
+### D21 · Helados armados como grupo de productos
+
+- **Decisión:** un helado armado no es un producto nuevo. Es un grupo de productos que ya existen: la base, las bolas y lo de encima. Así cada parte usa su propio precio y su propia receta, y el inventario se descuenta bien sin crear combinaciones a mano.
+- **En pantalla** el grupo se ve como un solo helado, con su dibujo. **En la factura** se desglosa por producto, que es lo que pide un comprobante.
+- **Persistencia:** en ventas rápidas el grupo solo vive en pantalla. En las cuentas de mesa queda en `pedido_mesa_item.grupo`, para que la cuenta lo siga mostrando junto y se pueda quitar completo.
+- **Qué es base, bola o encima** lo decide la categoría del producto (Conos y vasos, Sabores, Toppings). Si mañana agregan un sabor nuevo en el catálogo, aparece solo en el armador.
+
+### D22 · Rendimiento en celulares
+
+- **Barras fijas:** la animación de entrada dejaba un `transform` aplicado para siempre (fill-mode `both`), y eso atrapaba los elementos `position: fixed`. Por eso la barra «Ver pedido» quedaba al final de la página. Ahora la animación usa `backwards` y las barras se dibujan en un portal (`Flotante`).
+- **Menos trabajo por toque:** cada tarjeta del catálogo es su propio componente con funciones estables. Al tocar un producto, solo se vuelve a dibujar esa tarjeta. Medido con CPU 4× más lenta: las tareas largas pasaron de 137 ms a 0 ms.
+- **Listas progresivas:** se dibujan primero 12 tarjetas y el resto justo después, en una transición. Las que quedan fuera de la pantalla usan `content-visibility: auto`.
+- **Sin `backdrop-blur`,** que en celulares cuesta mucho al hacer scroll. Las transiciones de página son más cortas en pantallas de menos de 768 px.
+- **Ojo:** el servidor de desarrollo (`pnpm dev`) es varias veces más lento que la versión de producción, sobre todo desde un celular por la red local. Para medir velocidad hay que usar `pnpm build && pnpm start`.
