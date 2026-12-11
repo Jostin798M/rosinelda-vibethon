@@ -109,6 +109,20 @@
   animation: 320ms var(--ease-suave) 40ms both entrar-desde-izquierda;
 }
 
+/* En celulares, transiciones más cortas: el procesador es más lento y la
+   pantalla más chica, así que se nota igual con menos tiempo. */
+@media (max-width: 767px) {
+  ::view-transition-old(.sale-avanzar),
+  ::view-transition-old(.sale-volver) {
+    animation-duration: 110ms;
+  }
+  ::view-transition-new(.escena-avanzar),
+  ::view-transition-new(.escena-volver) {
+    animation-duration: 240ms;
+    animation-delay: 20ms;
+  }
+}
+
 /*
  * Construcción de la página: cada bloque con `entrada` llega uno tras
  * otro. `[--paso:1]`, `[--paso:2]`… lo retrasan 40 ms por paso. Se ve al

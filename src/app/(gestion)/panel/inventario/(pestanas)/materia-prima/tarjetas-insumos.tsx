@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { paso } from "@/components/movimiento/paso";
+import { PRIMERAS, useListaCompleta } from "@/components/movimiento/progresivo";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { claseCampo } from "@/components/ui/formulario";
 import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
@@ -42,7 +43,7 @@ const chip =
 
 function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
   return (
-    <li style={paso(n + 1)} className="entrada">
+    <li style={paso(n + 1)} className="entrada [contain-intrinsic-size:auto_16rem] [content-visibility:auto]">
       <Link
         href={`/panel/inventario/${i.id}`}
         transitionTypes={AVANZAR}
@@ -100,11 +101,18 @@ function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
   );
 }
 
+function ordenPorTipo<T extends { tipo: TipoInsumo }>(lista: T[]) {
+  return [...lista].sort(
+    (a, b) => TIPOS_INSUMO.indexOf(a.tipo) - TIPOS_INSUMO.indexOf(b.tipo),
+  );
+}
+
 export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
   const [busqueda, setBusqueda] = useState("");
   const [soloBajos, setSoloBajos] = useState(false);
   const [tipo, setTipo] = useState<TipoInsumo | null>(null);
   const texto = useDeferredValue(busqueda);
+  const completa = useListaCompleta();
 
   const visibles = insumos.filter(
     (i) =>
@@ -112,12 +120,16 @@ export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
       (tipo === null || i.tipo === tipo) &&
       coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
   );
+  // Primero los primeros grupos; el resto se dibuja justo después.
+  const dibujar = completa
+    ? visibles
+    : ordenPorTipo(visibles).slice(0, PRIMERAS);
   const bajos = insumos.filter((i) => i.bajoMinimo).length;
   const tiposPresentes = TIPOS_INSUMO.filter((t) =>
     insumos.some((i) => i.tipo === t),
   );
   const grupos = tiposPresentes
-    .map((t) => ({ tipo: t, insumos: visibles.filter((i) => i.tipo === t) }))
+    .map((t) => ({ tipo: t, insumos: dibujar.filter((i) => i.tipo === t) }))
     .filter((g) => g.insumos.length > 0);
   let n = 0;
 

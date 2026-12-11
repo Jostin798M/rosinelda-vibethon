@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { paso } from "@/components/movimiento/paso";
+import { PRIMERAS, useListaCompleta } from "@/components/movimiento/progresivo";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { claseCampo } from "@/components/ui/formulario";
 import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
@@ -69,6 +70,7 @@ export function ProductosDisponibles({
   const [categoria, setCategoria] = useState<number | null>(null);
   const [estado, setEstado] = useState<EstadoDisponibilidad | null>(null);
   const [busqueda, setBusqueda] = useState("");
+  const completa = useListaCompleta();
   const texto = useDeferredValue(busqueda);
 
   const categorias = [
@@ -143,8 +145,8 @@ export function ProductosDisponibles({
         </p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
-          {visibles.map((p, n) => (
-            <li key={p.id} style={paso(n + 1)} className="entrada">
+          {(completa ? visibles : visibles.slice(0, PRIMERAS)).map((p, n) => (
+            <li key={p.id} style={paso(n + 1)} className="entrada [contain-intrinsic-size:auto_18rem] [content-visibility:auto]">
               <Link
                 href={`/panel/inventario/producto/${p.id}`}
                 transitionTypes={AVANZAR}

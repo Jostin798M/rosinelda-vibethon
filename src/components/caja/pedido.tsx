@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useDeferredValue, useState } from "react";
+import { PRIMERAS, useListaCompleta } from "@/components/movimiento/progresivo";
 import { claseCampo } from "@/components/ui/formulario";
 import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
@@ -23,30 +24,26 @@ export type Linea = { productoId: number; cantidad: number; nota: string };
 /** Estado del pedido que se arma en pantalla (venta rápida o ronda de mesa). */
 export function usePedido() {
   const [lineas, setLineas] = useState<Linea[]>([]);
-  return {
-    lineas,
-    agregar(productoId: number) {
-      setLineas((ls) =>
-        ls.some((l) => l.productoId === productoId)
-          ? ls.map((l) =>
-              l.productoId === productoId
-                ? { ...l, cantidad: l.cantidad + 1 }
-                : l,
-            )
-          : [...ls, { productoId, cantidad: 1, nota: "" }],
-      );
-    },
-    cambiar(productoId: number, cambio: Partial<Linea>) {
-      setLineas((ls) =>
-        ls
-          .map((l) => (l.productoId === productoId ? { ...l, ...cambio } : l))
-          .filter((l) => l.cantidad > 0),
-      );
-    },
-    vaciar() {
-      setLineas([]);
-    },
-  };
+  // Funciones aparte que solo usan setLineas: React Compiler las deja
+  // estables y las tarjetas del catálogo no se vuelven a dibujar todas.
+  const agregar = (productoId: number) =>
+    setLineas((ls) =>
+      ls.some((l) => l.productoId === productoId)
+        ? ls.map((l) =>
+            l.productoId === productoId
+              ? { ...l, cantidad: l.cantidad + 1 }
+              : l,
+          )
+        : [...ls, { productoId, cantidad: 1, nota: "" }],
+    );
+  const cambiar = (productoId: number, cambio: Partial<Linea>) =>
+    setLineas((ls) =>
+      ls
+        .map((l) => (l.productoId === productoId ? { ...l, ...cambio } : l))
+        .filter((l) => l.cantidad > 0),
+    );
+  const vaciar = () => setLineas([]);
+  return { lineas, agregar, cambiar, vaciar };
 }
 
 const chip =
@@ -64,6 +61,7 @@ export function CatalogoCaja({
 }) {
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState<number | null>(null);
+  const completo = useListaCompleta();
   const texto = useDeferredValue(busqueda);
   const categorias = [
     ...new Map(productos.map((p) => [p.categoriaId, p.categoria])),
@@ -107,56 +105,14 @@ export function CatalogoCaja({
         ))}
       </div>
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-        {visibles.map((p) => {
-          const n = enPedido.get(p.id) ?? 0;
-          const agotado = p.estado === "agotado" || n >= p.porciones;
-          return (
-            <li key={p.id}>
-              <button
-                type="button"
-                disabled={agotado}
-                onClick={() => alAgregar(p.id)}
-                aria-label={`Agregar ${p.nombre}`}
-                className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-chocolate/10 bg-white text-left transition-[transform,border-color] active:scale-[0.97] enabled:hover:border-chocolate/30 disabled:cursor-not-allowed disabled:opacity-55"
-              >
-                <span className="relative block aspect-[3/2] bg-fucsia-50">
-                  {p.imagenUrl && (
-                    <Image
-                      src={p.imagenUrl}
-                      alt=""
-                      fill
-                      sizes="(min-width: 1280px) 14rem, (min-width: 640px) 30vw, 45vw"
-                      className={`object-cover ${p.estado === "agotado" ? "grayscale" : ""}`}
-                    />
-                  )}
-                  {n > 0 && (
-                    <span
-                      key={n}
-                      className="absolute top-2 right-2 grid size-8 animate-[aparecer_0.2s_var(--ease-suave)] place-items-center rounded-full bg-fucsia-700 text-sm font-bold text-white tabular-nums"
-                    >
-                      {n}
-                    </span>
-                  )}
-                  {p.estado !== "disponible" && (
-                    <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-chocolate">
-                      {p.estado === "agotado"
-                        ? "Agotado"
-                        : `Quedan ${p.porciones}`}
-                    </span>
-                  )}
-                </span>
-                <span className="flex flex-1 flex-col justify-between gap-1 p-3">
-                  <span className="text-sm font-semibold leading-snug">
-                    {p.nombre}
-                  </span>
-                  <span className="text-sm text-chocolate-600 tabular-nums">
-                    {formatearDolares(p.precioCentavos)}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {(completo ? visibles : visibles.slice(0, PRIMERAS)).map((p) => (
+          <TarjetaCaja
+            key={p.id}
+            producto={p}
+            enPedido={enPedido.get(p.id) ?? 0}
+            alAgregar={alAgregar}
+          />
+        ))}
       </ul>
       {visibles.length === 0 && (
         <p className="rounded-2xl border border-dashed border-chocolate/20 px-5 py-10 text-center text-chocolate-600">
@@ -164,6 +120,65 @@ export function CatalogoCaja({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Una tarjeta del catálogo. Va aparte para que, al tocar un producto,
+ * React vuelva a dibujar solo esa tarjeta y no las 60. Las que están
+ * fuera de la pantalla no se pintan (content-visibility).
+ */
+function TarjetaCaja({
+  producto: p,
+  enPedido: n,
+  alAgregar,
+}: {
+  producto: ProductoCaja;
+  enPedido: number;
+  alAgregar: (id: number) => void;
+}) {
+  const agotado = p.estado === "agotado" || n >= p.porciones;
+  return (
+    <li className="[contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
+      <button
+        type="button"
+        disabled={agotado}
+        onClick={() => alAgregar(p.id)}
+        aria-label={`Agregar ${p.nombre}`}
+        className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-chocolate/10 bg-white text-left transition-[transform,border-color] active:scale-[0.97] enabled:hover:border-chocolate/30 disabled:cursor-not-allowed disabled:opacity-55"
+      >
+        <span className="relative block aspect-[3/2] bg-fucsia-50">
+          {p.imagenUrl && (
+            <Image
+              src={p.imagenUrl}
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 14rem, (min-width: 640px) 30vw, 45vw"
+              className={`object-cover ${p.estado === "agotado" ? "grayscale" : ""}`}
+            />
+          )}
+          {n > 0 && (
+            <span
+              key={n}
+              className="absolute top-2 right-2 grid size-8 animate-[aparecer_0.2s_var(--ease-suave)] place-items-center rounded-full bg-fucsia-700 text-sm font-bold text-white tabular-nums"
+            >
+              {n}
+            </span>
+          )}
+          {p.estado !== "disponible" && (
+            <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-chocolate">
+              {p.estado === "agotado" ? "Agotado" : `Quedan ${p.porciones}`}
+            </span>
+          )}
+        </span>
+        <span className="flex flex-1 flex-col justify-between gap-1 p-3">
+          <span className="text-sm font-semibold leading-snug">{p.nombre}</span>
+          <span className="text-sm text-chocolate-600 tabular-nums">
+            {formatearDolares(p.precioCentavos)}
+          </span>
+        </span>
+      </button>
+    </li>
   );
 }
 
