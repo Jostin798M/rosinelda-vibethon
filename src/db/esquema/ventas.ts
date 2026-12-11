@@ -119,6 +119,9 @@ export const ventaDetalle = sqliteTable(
     precioUnitarioCentavos: integer().notNull(),
     cantidad: integer().notNull(),
     totalCentavos: integer().notNull(),
+    /** Si se vendió con promoción: cuál era y el precio sin ella. */
+    promocionTitulo: text(),
+    precioNormalCentavos: integer(),
   },
   (t) => [
     index("detalle_venta_idx").on(t.ventaId),

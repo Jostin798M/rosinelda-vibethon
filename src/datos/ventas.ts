@@ -45,8 +45,10 @@ import {
   autorizarEnDatafono,
   type ResultadoDatafono,
 } from "@/lib/pago-simulado";
+import { aplicarPromociones } from "@/lib/promociones";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
+import { reglasActivas } from "./promociones";
 
 export type LineaPedido = {
   productoId: number;
@@ -187,12 +189,13 @@ async function precios(
   descuento?: Descuento | null,
 ) {
   const ids = lineas.map((l) => l.productoId);
-  const [productos, ajustes] = await Promise.all([
+  const [productos, ajustes, reglas] = await Promise.all([
     db
       .select({
         id: producto.id,
         nombre: producto.nombre,
         precio: producto.precioCentavos,
+        categoriaId: producto.categoriaId,
         activo: producto.activo,
       })
       .from(producto)
@@ -201,7 +204,9 @@ async function precios(
       .select({ ivaBp: ajusteLocal.ivaBp })
       .from(ajusteLocal)
       .where(eq(ajusteLocal.id, 1)),
+    reglasActivas(db),
   ]);
+  const ahora = new Date();
   if (!ajustes[0]) throw new ErrorDeNegocio("Faltan los ajustes del local.");
   const porId = new Map(productos.map((p) => [p.id, p]));
   const detalle = lineas.map((l) => {
@@ -209,7 +214,19 @@ async function precios(
     if (!p) throw new ErrorDeNegocio("Un producto del pedido ya no existe.");
     if (!p.activo)
       throw new ErrorDeNegocio(`«${p.nombre}» ya no está a la venta.`);
-    return { ...l, nombre: p.nombre, precioUnitarioCentavos: p.precio };
+    // Promoción vigente: se decide aquí, nunca con el precio del navegador.
+    const r = aplicarPromociones(
+      { id: p.id, categoriaId: p.categoriaId, precioCentavos: p.precio },
+      reglas,
+      ahora,
+    );
+    return {
+      ...l,
+      nombre: p.nombre,
+      precioUnitarioCentavos: r.precioCentavos,
+      promocionTitulo: r.promocion?.titulo ?? null,
+      precioNormalCentavos: r.promocion ? r.precioNormalCentavos : null,
+    };
   });
   try {
     const totales = calcularTotales(detalle, ajustes[0].ivaBp, descuento);
@@ -419,6 +436,8 @@ export async function cobrarPedido(
           precioUnitarioCentavos: d.precioUnitarioCentavos,
           cantidad: d.cantidad,
           totalCentavos: d.precioUnitarioCentavos * d.cantidad,
+          promocionTitulo: d.promocionTitulo,
+          precioNormalCentavos: d.precioNormalCentavos,
         })),
       );
 

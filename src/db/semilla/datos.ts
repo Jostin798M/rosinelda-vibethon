@@ -851,27 +851,43 @@ export const AJUSTES = {
 };
 
 // --- Promociones -----------------------------------------------------------
-export const PROMOCIONES = [
+export const PROMOCIONES: {
+  titulo: string;
+  descripcion: string;
+  etiqueta: string;
+  producto: string;
+  tipo: "precio" | "porcentaje";
+  precioPromo?: number;
+  descuentoBp?: number;
+  /** «0,6»; sin días = todos. */
+  dias?: string;
+}[] = [
   {
     titulo: "Martes de Copa Amor",
     descripcion: "Todos los martes, la Copa Amor a precio especial.",
     etiqueta: "Martes",
     producto: "copa-amor",
+    tipo: "precio",
     precioPromo: 375,
+    dias: "2",
   },
   {
-    titulo: "Fresas con crema + café",
-    descripcion: "Fresas con crema y un café pasado para la tarde.",
-    etiqueta: "Combo",
+    titulo: "Tarde de fresas",
+    descripcion: "De lunes a viernes, fresas con crema con 15 % menos.",
+    etiqueta: "−15 %",
     producto: "fresas-con-crema",
-    precioPromo: 400,
+    tipo: "porcentaje",
+    descuentoBp: 1500,
+    dias: "1,2,3,4,5",
   },
   {
     titulo: "Domingo familiar",
     descripcion: "Copa Payaso para los pequeños a precio de domingo.",
     etiqueta: "Domingos",
     producto: "copa-payaso",
+    tipo: "precio",
     precioPromo: 275,
+    dias: "0",
   },
 ];
 

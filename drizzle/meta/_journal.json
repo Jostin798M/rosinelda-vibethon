@@ -57,6 +57,13 @@
       "when": 1797020842711,
       "tag": "0007_cuentas_bancarias",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797022133895,
+      "tag": "0008_promociones_en_caja",
+      "breakpoints": true
     }
   ]
 }

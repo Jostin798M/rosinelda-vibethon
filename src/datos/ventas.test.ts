@@ -5,6 +5,11 @@ import * as t from "@/db/esquema";
 import { crearDbDePrueba } from "@/db/prueba";
 import { cargarSemilla } from "@/db/semilla/cargar";
 import {
+  cambiarActivaPromocion,
+  crearPromocion,
+  esquemaPromocion,
+} from "./promociones";
+import {
   anularVenta,
   cobrarPedido,
   componerNotas,
@@ -207,6 +212,108 @@ describe("cobrar un pedido", () => {
       clienteIdentificacion: "1710034065",
       clienteNombre: "Ana Pérez",
       formaPago: "transferencia",
+    });
+  });
+});
+
+describe("promociones al cobrar", () => {
+  it("el servidor aplica la promoción vigente y la guarda en el detalle", async () => {
+    const hoy = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+    const id = await crearPromocion(
+      db,
+      esquemaPromocion.parse({
+        titulo: "Tropical a $4",
+        etiqueta: "",
+        descripcion: "",
+        aplicaA: "producto",
+        productoId: String(copa),
+        tipo: "precio",
+        precio: "4",
+        inicia: hoy,
+        activa: "on",
+      }),
+    );
+    const r = await cobrarPedido(db, {
+      ...base(),
+      lineas: [{ productoId: copa, cantidad: 2 }],
+      pago: { metodo: "efectivo", recibidoCentavos: 2000 },
+    });
+    if (!r.aprobado) throw new Error(r.motivo);
+    // 2 × $4,00 = $8,00 + IVA 15 % = $9,20
+    expect(r.totales.totalCentavos).toBe(920);
+    const [d] = await db
+      .select()
+      .from(t.ventaDetalle)
+      .where(eq(t.ventaDetalle.ventaId, r.ventaId));
+    expect(d).toMatchObject({
+      precioUnitarioCentavos: 400,
+      precioNormalCentavos: 475,
+      promocionTitulo: "Tropical a $4",
+    });
+
+    // Pausada ya no se aplica.
+    await cambiarActivaPromocion(db, id, false);
+    const r2 = await cobrarPedido(db, {
+      ...base(),
+      lineas: [{ productoId: copa, cantidad: 1 }],
+      pago: { metodo: "efectivo", recibidoCentavos: 2000 },
+    });
+    if (!r2.aprobado) throw new Error(r2.motivo);
+    expect(r2.totales.subtotalCentavos).toBe(475);
+  });
+
+  it("no deja un precio de promoción mayor o igual al normal", async () => {
+    await expect(
+      crearPromocion(
+        db,
+        esquemaPromocion.parse({
+          titulo: "Más cara",
+          etiqueta: "",
+          descripcion: "",
+          aplicaA: "producto",
+          productoId: String(copa),
+          tipo: "precio",
+          precio: "4,75",
+          inicia: "2026-12-01",
+          activa: "on",
+        }),
+      ),
+    ).rejects.toThrow(/menor que el normal/);
+  });
+
+  it("valida el formulario", () => {
+    const r = esquemaPromocion.safeParse({
+      titulo: "Fruta",
+      etiqueta: "",
+      descripcion: "",
+      aplicaA: "categoria",
+      categoriaId: "3",
+      tipo: "precio",
+      precio: "2",
+      inicia: "2026-12-10",
+      termina: "2026-12-01",
+    });
+    expect(r.error?.issues.map((i) => i.path[0])).toEqual(["tipo"]);
+    const ok = esquemaPromocion.parse({
+      titulo: "Fruta −10 %",
+      etiqueta: "",
+      descripcion: "",
+      aplicaA: "categoria",
+      categoriaId: "3",
+      tipo: "porcentaje",
+      porcentaje: "10",
+      dias: "6,0",
+      inicia: "2026-12-10",
+      termina: "2026-12-12",
+      activa: "on",
+    });
+    expect(ok).toMatchObject({
+      descuentoBp: 1000,
+      dias: "0,6",
+      productoId: null,
+      categoriaId: 3,
+      // Hasta el final del 12 en Ecuador.
+      terminaEn: new Date("2026-12-13T05:00:00.000Z"),
     });
   });
 });
