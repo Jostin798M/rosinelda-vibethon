@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
+import { HistorialAnimado } from "@/components/movimiento/historial-animado";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -32,7 +33,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es-EC"
       className={`${fraunces.variable} ${sourceSans.variable}`}
     >
-      <body className="flex min-h-dvh flex-col">{children}</body>
+      <body className="flex min-h-dvh flex-col">
+        <HistorialAnimado />
+        {children}
+      </body>
     </html>
   );
 }

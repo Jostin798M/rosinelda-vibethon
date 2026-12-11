@@ -109,22 +109,25 @@
 }
 
 /*
- * Dentro de la página, cada bloque con `entrada` llega uno tras otro:
- * `[--paso:1]`, `[--paso:2]`… lo retrasan 80 ms por paso. También se ve al
- * abrir la página directamente y al volver a una pantalla guardada.
+ * Construcción de la página: cada bloque con `entrada` llega uno tras
+ * otro. `[--paso:1]`, `[--paso:2]`… lo retrasan 70 ms por paso. Se ve al
+ * cambiar de página con enlaces, al abrirla directamente y al usar los
+ * botones Atrás/Adelante del navegador: ahí Next muestra de nuevo la
+ * pantalla guardada y las animaciones CSS vuelven a empezar.
  */
 .entrada {
-  animation: subir 560ms var(--ease-suave) both;
-  animation-delay: calc(var(--paso, 0) * 80ms + 120ms);
+  animation: construir 600ms var(--ease-suave) both;
+  animation-delay: calc(var(--paso, 0) * 70ms + 100ms);
 }
 
-/* Elementos compartidos: viajan de un lugar a otro. */
-::view-transition-group(.transformar) {
-  animation-duration: 560ms;
-  animation-timing-function: var(--ease-suave);
+/* Atrás/Adelante del navegador: los bloques llegan desde el lado que corresponde. */
+html[data-historial="volver"] {
+  --entrada-x: -36px;
+  --entrada-y: 0px;
 }
-::view-transition-image-pair(.transformar) {
-  animation-name: transformar-suave;
+html[data-historial="avanzar"] {
+  --entrada-x: 36px;
+  --entrada-y: 0px;
 }
 
 @keyframes salir-izquierda {
@@ -153,11 +156,12 @@
     filter: blur(2px);
   }
 }
-@keyframes subir {
+@keyframes construir {
   from {
     opacity: 0;
-    translate: 0 14px;
-    filter: blur(2px);
+    translate: var(--entrada-x, 0px) var(--entrada-y, 18px);
+    scale: 0.985;
+    filter: blur(3px);
   }
 }
 @keyframes transformar-suave {
