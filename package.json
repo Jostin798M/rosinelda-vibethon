@@ -15,10 +15,12 @@
     "db:generar": "drizzle-kit generate",
     "db:migrar": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
-    "db:semilla": "tsx --env-file-if-exists=.env.local scripts/semilla.ts"
+    "db:semilla": "tsx --env-file-if-exists=.env.local scripts/semilla.mts",
+    "medios:subir": "tsx --env-file-if-exists=.env.local scripts/subir-medios.mts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@vercel/blob": "^2.9.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
