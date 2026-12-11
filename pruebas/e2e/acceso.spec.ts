@@ -82,4 +82,27 @@ test.describe("acceso al panel", () => {
     await page.goto("/panel");
     await expect(page).toHaveURL(/\/ingresar/);
   });
+  test("se puede salir y volver a entrar varias veces sin que el botón se trabe", async ({
+    page,
+  }) => {
+    await ingresar(page, "cajero");
+    await page.getByRole("button", { name: "Cerrar sesión" }).first().click();
+    await page.waitForURL(/\/ingresar/);
+
+    const entrar = page.getByRole("button", { name: "Entrar" });
+    await expect(entrar).toBeEnabled();
+    await expect(page.getByLabel("Contraseña", { exact: true })).toHaveValue(
+      "",
+    );
+
+    await ingresar(page, "admin");
+    await expect(
+      page.getByRole("heading", { name: /Hola, Administración/ }),
+    ).toBeVisible();
+    const salir = page.getByRole("button", { name: "Cerrar sesión" }).first();
+    await expect(salir).toBeEnabled();
+    await salir.click();
+    await page.waitForURL(/\/ingresar/);
+    await expect(entrar).toBeEnabled();
+  });
 });

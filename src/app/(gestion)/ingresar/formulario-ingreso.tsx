@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { authCliente } from "@/lib/auth-cliente";
 
 /** Mensajes claros en español para cada error que puede devolver el servidor. */
@@ -26,14 +26,21 @@ export function FormularioIngreso() {
   const router = useRouter();
   const desde = useSearchParams().get("desde");
   const [mostrar, setMostrar] = useState(false);
+  // Esperando la respuesta del servidor.
   const [enviando, setEnviando] = useState(false);
+  // Cambiando de página. Termina sola cuando el panel carga, así que el
+  // botón no se queda en «Entrando…» si Next conserva esta pantalla en
+  // segundo plano y luego se vuelve a ella (por ejemplo, al cerrar sesión).
+  const [navegando, iniciarNavegacion] = useTransition();
+  const ocupado = enviando || navegando;
   const [error, setError] = useState<string | null>(null);
   // Cambia en cada error para que la animación de «sacudir» se repita.
   const [intento, setIntento] = useState(0);
 
   async function ingresar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const datos = new FormData(evento.currentTarget);
+    const formulario = evento.currentTarget;
+    const datos = new FormData(formulario);
     setEnviando(true);
     setError(null);
     const { error } = await authCliente.signIn.email({
@@ -46,8 +53,13 @@ export function FormularioIngreso() {
       setEnviando(false);
       return;
     }
-    router.replace(destinoSeguro(desde));
-    router.refresh();
+    // La contraseña no se queda escrita en la pantalla guardada.
+    formulario.reset();
+    setEnviando(false);
+    iniciarNavegacion(() => {
+      router.replace(destinoSeguro(desde));
+      router.refresh();
+    });
   }
 
   return (
@@ -103,10 +115,10 @@ export function FormularioIngreso() {
 
       <button
         type="submit"
-        disabled={enviando}
+        disabled={ocupado}
         className="h-12 w-full rounded-full bg-fucsia-700 font-semibold text-white transition-[transform,background-color] hover:bg-fucsia active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
       >
-        {enviando ? "Entrando…" : "Entrar"}
+        {ocupado ? "Entrando…" : "Entrar"}
       </button>
     </form>
   );

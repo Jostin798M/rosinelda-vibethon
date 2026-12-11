@@ -1,21 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { authCliente } from "@/lib/auth-cliente";
 
 export function BotonSalir() {
   const router = useRouter();
-  const [saliendo, setSaliendo] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
+  // Igual que en el login: el estado depende de la navegación, para que
+  // el botón no quede en «Saliendo…» si Next restaura esta pantalla.
+  const [navegando, iniciarNavegacion] = useTransition();
+  const saliendo = cerrando || navegando;
   return (
     <button
       type="button"
       disabled={saliendo}
       onClick={async () => {
-        setSaliendo(true);
+        setCerrando(true);
         await authCliente.signOut();
-        router.replace("/ingresar");
-        router.refresh();
+        setCerrando(false);
+        iniciarNavegacion(() => {
+          router.replace("/ingresar");
+          router.refresh();
+        });
       }}
       className="text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline disabled:opacity-60"
     >
