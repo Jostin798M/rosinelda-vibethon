@@ -35,22 +35,48 @@ function FichaCajero({ c, etiqueta }: { c: CajeroEnCaja; etiqueta: string }) {
   );
 }
 
+type Modo = "todo" | "puesto";
+
+const claseOpcion =
+  "cursor-pointer rounded-xl px-3 py-2.5 text-left text-chocolate-600 transition-colors has-checked:bg-papel has-checked:text-chocolate has-checked:shadow-sm has-focus-visible:outline-2";
+
 /**
- * Intercambio de caja entre dos cajeros: cada uno pasa a la caja del
- * otro. Lo normal es que el efectivo se quede en su cajón; si alguno se
- * lleva dinero, se anota y la caja de destino lo espera al cerrar.
+ * Pasarse a otra caja. Se elige a dónde (alguien en otra caja, o una caja
+ * libre) y cómo:
+ * - Con todo (lo normal): el cajón va con cada quien. El turno, con su
+ *   fondo, ventas y efectivo, cambia de caja; cada uno cuadra lo suyo.
+ * - Solo de puesto: cambian las personas y el dinero se queda; lo que
+ *   cobre cada uno desde ahora queda a su nombre en la factura.
  */
 export function Intercambio({
   yo,
   otros,
+  libres,
   alTerminar,
 }: {
   yo: CajeroEnCaja | null;
   otros: CajeroEnCaja[];
+  libres: { id: number; nombre: string }[];
   alTerminar: () => void;
 }) {
-  const [elegido, setElegido] = useState(otros[0]?.usuarioId ?? "");
-  const otro = otros.find((o) => o.usuarioId === elegido);
+  const destinos = [
+    ...otros.map((o) => ({
+      clave: `u:${o.usuarioId}`,
+      texto: `${o.nombre} · ${o.caja}`,
+      otro: o,
+      caja: o.caja,
+    })),
+    ...libres.map((c) => ({
+      clave: `c:${c.id}`,
+      texto: `${c.nombre} (libre)`,
+      otro: null,
+      caja: c.nombre,
+    })),
+  ];
+  const [elegido, setElegido] = useState(destinos[0]?.clave ?? "");
+  const [modo, setModo] = useState<Modo>("todo");
+  const destino = destinos.find((d) => d.clave === elegido);
+  const otro = destino?.otro ?? null;
   const [estado, enviar, enviando] = useActionState(
     intercambiarAccion.bind(null, elegido),
     ESTADO_INICIAL,
@@ -60,84 +86,157 @@ export function Intercambio({
   }, [estado, alTerminar]);
 
   if (!yo) return null;
-  if (otros.length === 0) {
+  if (destinos.length === 0) {
     return (
       <p className="rounded-2xl bg-papel p-5 text-chocolate-600">
-        No hay otro cajero en otra caja abierta. Cuando la otra persona entre a
-        su caja, aparecerá aquí.
+        No hay otra caja a la que pasarte: todas están ocupadas por ti o
+        pausadas. Puedes crear otra en Ajustes → Cajas.
       </p>
     );
   }
   const nombreCorto = (n: string) => n.split(/\s+/)[0];
+  const modoEfectivo: Modo = otro ? modo : "todo";
 
   return (
     <form action={enviar} className="space-y-5">
-      {otros.length > 1 && (
+      {destinos.length > 1 && (
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">
-            ¿Con quién te cambias?
+            ¿A dónde pasas?
           </legend>
           <div className="flex flex-wrap gap-2">
-            {otros.map((o) => (
+            {destinos.map((d) => (
               <label
-                key={o.usuarioId}
+                key={d.clave}
                 className="cursor-pointer rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold has-checked:border-chocolate has-checked:bg-chocolate has-checked:text-crema has-focus-visible:outline-2"
               >
                 <input
                   type="radio"
-                  name="con"
-                  value={o.usuarioId}
-                  checked={elegido === o.usuarioId}
-                  onChange={() => setElegido(o.usuarioId)}
+                  name="destino"
+                  value={d.clave}
+                  checked={elegido === d.clave}
+                  onChange={() => setElegido(d.clave)}
                   className="sr-only"
                 />
-                {o.nombre} · {o.caja}
+                {d.texto}
               </label>
             ))}
           </div>
         </fieldset>
       )}
 
-      {otro && (
+      {destino && (
         <>
-          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-            <FichaCajero c={yo} etiqueta="Tú" />
-            <span
-              aria-hidden="true"
-              className="self-center text-2xl text-chocolate-600 max-sm:rotate-90"
-            >
-              ⇄
-            </span>
-            <FichaCajero c={otro} etiqueta="Se cambia contigo" />
-          </div>
-          <p className="rounded-xl bg-crema-300/50 px-4 py-3 text-sm">
-            Tú pasas a <strong>{otro.caja}</strong> y {nombreCorto(otro.nombre)}{" "}
-            a <strong>{yo.caja}</strong>. Lo que cada uno ya cobró se queda en
-            la caja donde lo cobró.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo
-              etiqueta={`Tú llevas a ${otro.caja}`}
-              nombre="llevo"
-              sufijo="USD"
-              inputMode="decimal"
-              placeholder="0,00"
-              estado={estado}
-            />
-            <Campo
-              etiqueta={`${nombreCorto(otro.nombre)} lleva a ${yo.caja}`}
-              nombre="trae"
-              sufijo="USD"
-              inputMode="decimal"
-              placeholder="0,00"
-              estado={estado}
-            />
-          </div>
-          <p className="-mt-2 text-sm text-chocolate-600">
-            Déjalo vacío si el efectivo se queda en su cajón (lo recomendable).
-            Si alguien se lleva dinero, se anota como traslado y el cierre de
-            las dos cajas cuadra.
-          </p>
+          {otro ? (
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+              <FichaCajero c={yo} etiqueta="Tú" />
+              <span
+                aria-hidden="true"
+                className="self-center text-2xl text-chocolate-600 max-sm:rotate-90"
+              >
+                ⇄
+              </span>
+              <FichaCajero c={otro} etiqueta="Se cambia contigo" />
+            </div>
+          ) : (
+            <FichaCajero c={yo} etiqueta={`Tú, hacia ${destino.caja}`} />
+          )}
+
+          {otro && (
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold">
+                ¿Qué pasa con el dinero?
+              </legend>
+              <div className="grid gap-1 rounded-2xl bg-crema-300/60 p-1 sm:grid-cols-2">
+                <label className={claseOpcion}>
+                  <input
+                    type="radio"
+                    name="modo"
+                    value="todo"
+                    checked={modo === "todo"}
+                    onChange={() => setModo("todo")}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-semibold">
+                    Cada quien con su cajón
+                  </span>
+                  <span className="block text-xs">
+                    Dinero, ventas y movimientos van con cada uno
+                  </span>
+                </label>
+                <label className={claseOpcion}>
+                  <input
+                    type="radio"
+                    name="modo"
+                    value="puesto"
+                    checked={modo === "puesto"}
+                    onChange={() => setModo("puesto")}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-semibold">
+                    Solo nos cambiamos
+                  </span>
+                  <span className="block text-xs">
+                    El dinero se queda en cada caja
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+          )}
+          {!otro && <input type="hidden" name="modo" value="todo" />}
+
+          {modoEfectivo === "todo" ? (
+            <p className="rounded-xl bg-crema-300/50 px-4 py-3 text-sm">
+              {otro ? (
+                <>
+                  Tu cajón (fondo, ventas y efectivo de {yo.caja}) pasa a{" "}
+                  <strong>{otro.caja}</strong> contigo, y el de{" "}
+                  {nombreCorto(otro.nombre)} pasa a <strong>{yo.caja}</strong>.
+                  Cada uno cierra y cuadra lo suyo, como si no se hubieran
+                  movido.
+                </>
+              ) : (
+                <>
+                  Tu cajón (fondo, ventas y efectivo) pasa de {yo.caja} a{" "}
+                  <strong>{destino.caja}</strong> contigo, y {yo.caja} queda
+                  libre. Las facturas anteriores siguen diciendo {yo.caja}.
+                </>
+              )}
+            </p>
+          ) : (
+            otro && (
+              <>
+                <p className="rounded-xl bg-crema-300/50 px-4 py-3 text-sm">
+                  Tú pasas a <strong>{otro.caja}</strong> y{" "}
+                  {nombreCorto(otro.nombre)} a <strong>{yo.caja}</strong>. Lo
+                  cobrado se queda en la caja donde se cobró, y cada factura
+                  dice quién la cobró.
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Campo
+                    etiqueta={`Tú llevas a ${otro.caja}`}
+                    nombre="llevo"
+                    sufijo="USD"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    estado={estado}
+                  />
+                  <Campo
+                    etiqueta={`${nombreCorto(otro.nombre)} lleva a ${yo.caja}`}
+                    nombre="trae"
+                    sufijo="USD"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    estado={estado}
+                  />
+                </div>
+                <p className="-mt-2 text-sm text-chocolate-600">
+                  Déjalo vacío si nadie se lleva efectivo. Si alguien lo hace,
+                  se anota como traslado y el cierre de las dos cajas cuadra.
+                </p>
+              </>
+            )
+          )}
           <Aviso estado={estado} />
           <button
             type="submit"
@@ -145,8 +244,10 @@ export function Intercambio({
             className="h-12 w-full rounded-full bg-fucsia-700 px-6 font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
           >
             {enviando
-              ? "Intercambiando…"
-              : `Intercambiar con ${nombreCorto(otro.nombre)}`}
+              ? "Cambiando…"
+              : otro
+                ? `Intercambiar con ${nombreCorto(otro.nombre)}`
+                : `Pasarme a ${destino.caja}`}
           </button>
         </>
       )}

@@ -113,9 +113,15 @@ export default async function PaginaFactura({
               <dd className="inline">{f.clienteIdentificacion}</dd>
             </div>
             <div>
-              <dt className="inline text-chocolate-600">Atendió: </dt>
+              <dt className="inline text-chocolate-600">Cobró: </dt>
               <dd className="inline">{f.venta.usuario.name}</dd>
             </div>
+            {f.venta.caja && (
+              <div>
+                <dt className="inline text-chocolate-600">Caja: </dt>
+                <dd className="inline">{f.venta.caja.nombre}</dd>
+              </div>
+            )}
             {f.mesa && (
               <div>
                 <dt className="inline text-chocolate-600">Mesa: </dt>

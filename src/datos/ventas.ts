@@ -635,6 +635,7 @@ export async function facturaCompleta(db: DbOTx, facturaId: number) {
           detalle: true,
           pagos: { where: eq(pago.estado, "aprobado") },
           usuario: { columns: { name: true } },
+          caja: { columns: { nombre: true } },
           cliente: true,
         },
       },

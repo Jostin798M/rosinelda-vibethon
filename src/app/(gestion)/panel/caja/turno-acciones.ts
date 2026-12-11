@@ -8,6 +8,8 @@ import {
   entrarATurno,
   esquemaMovimiento,
   intercambiarCajas,
+  mudarTurno,
+  puestoDe,
   registrarMovimiento,
   trasladarEfectivo,
   turnoAbierto,
@@ -161,33 +163,64 @@ export async function cerrarCajaAccion(
 }
 
 /**
- * Intercambio con otro cajero: cada uno pasa a la caja del otro. Si se
- * llevan efectivo, queda como traslado entre las dos cajas.
+ * Pasarse a otra caja. «destino» es «u:<id>» (alguien en otra caja) o
+ * «c:<id>» (una caja libre). Modo «todo»: el cajón (turno con su dinero
+ * y ventas) va con cada quien. Modo «puesto»: solo cambian las personas;
+ * si alguien se lleva efectivo, se anota como traslado.
  */
 export async function intercambiarAccion(
-  conUsuarioId: string,
+  destino: string,
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("venta:crear");
   const valores = textos(formData);
-  const llevo = monto(valores.llevo ?? "", "llevo", valores);
-  if (llevo.error) return llevo.error;
-  const trae = monto(valores.trae ?? "", "trae", valores);
-  if (trae.error) return trae.error;
-  let r: Awaited<ReturnType<typeof intercambiarCajas>>;
+  const [tipo, id = ""] = destino.split(":");
+  const modo = tipo === "c" || valores.modo !== "puesto" ? "todo" : "puesto";
   try {
-    r = await intercambiarCajas(db, {
+    if (modo === "todo") {
+      let haciaCajaId = Number(id);
+      let con = "";
+      if (tipo === "u") {
+        const otro = await puestoDe(db, id);
+        if (!otro)
+          throw new ErrorDeNegocio(
+            "La otra persona ya no está en una caja abierta.",
+          );
+        haciaCajaId = otro.cajaId;
+        con = (await nombreDe(id)) ?? "";
+      }
+      const r = await mudarTurno(db, { usuarioId: user.id, haciaCajaId });
+      revalidatePath("/panel", "layout");
+      return exito(
+        r.intercambio
+          ? `Listo: tu cajón está en ${r.hacia}${con ? ` y el de ${con.split(" ")[0]} en ${r.desde}` : ""}. Cada uno cuadra lo suyo.`
+          : `Listo: tu cajón pasó de ${r.desde} a ${r.hacia}.`,
+      );
+    }
+    const llevo = monto(valores.llevo ?? "", "llevo", valores);
+    if (llevo.error) return llevo.error;
+    const trae = monto(valores.trae ?? "", "trae", valores);
+    if (trae.error) return trae.error;
+    const r = await intercambiarCajas(db, {
       usuarioId: user.id,
-      conUsuarioId,
+      conUsuarioId: id,
       llevoCentavos: llevo.centavos,
       traeCentavos: trae.centavos,
     });
+    revalidatePath("/panel", "layout");
+    return exito(
+      `Listo: ahora estás en ${r.yoAhora} y ${r.otroNombre} en ${r.otroAhora}.`,
+    );
   } catch (error) {
     return fallo(error, valores);
   }
-  revalidatePath("/panel", "layout");
-  return exito(
-    `Listo: ahora estás en ${r.yoAhora} y ${r.otroNombre} en ${r.otroAhora}.`,
-  );
+}
+
+async function nombreDe(id: string) {
+  const u = await db.query.usuario.findFirst({
+    where: (u, { eq }) => eq(u.id, id),
+    columns: { name: true },
+  });
+  return u?.name;
 }

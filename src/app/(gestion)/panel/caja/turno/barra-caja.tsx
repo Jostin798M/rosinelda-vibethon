@@ -98,13 +98,16 @@ export function BarraCaja({
       <Dialogo
         ref={intercambio}
         titulo="Intercambiar de caja"
-        ayuda="Te cambias de caja con otro cajero. Cada caja se sigue cuadrando por separado."
+        ayuda="Pasas a otra caja: con tu cajón (dinero y ventas) o solo tú."
       >
         {vezIntercambio > 0 && (
           <Intercambio
             key={vezIntercambio}
             yo={companeros?.yo ?? null}
             otros={companeros?.otros ?? []}
+            libres={cajas
+              .filter((c) => !c.turno && c.id !== caja.id)
+              .map((c) => ({ id: c.id, nombre: c.nombre }))}
             alTerminar={() => intercambio.current?.close()}
           />
         )}

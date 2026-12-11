@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { entrarACaja, ingresar } from "./ayudas";
 
 test.describe("intercambio de caja", () => {
-  test("dos cajeros se cambian de caja y uno se lleva efectivo @al-final", async ({
+  test("dos cajeros se cambian solo de puesto, luego con todo el cajón @al-final", async ({
     browser,
   }, info) => {
     // Mueve a Mayra de caja: corre al final, cuando ya no cobra nadie.
@@ -20,6 +20,10 @@ test.describe("intercambio de caja", () => {
     const dialogo = mayra.getByRole("dialog", { name: "Intercambiar de caja" });
     await expect(dialogo.getByText("Luis Cevallos")).toBeVisible();
     await expect(dialogo.getByText("Mayra Andrade")).toBeVisible();
+    // Solo de puesto: el dinero se queda, salvo lo que se lleva.
+    const aLuis = dialogo.getByRole("radio", { name: /^Luis Cevallos/ });
+    if (await aLuis.count()) await aLuis.check({ force: true });
+    await dialogo.getByText("Solo nos cambiamos").click();
     await dialogo.getByLabel("Tú llevas a Caja 2").fill("1");
     await dialogo
       .getByRole("button", { name: "Intercambiar con Luis" })
@@ -49,6 +53,34 @@ test.describe("intercambio de caja", () => {
       luis
         .getByText(/Traslado a Caja 2: intercambio, Mayra Andrade se lo lleva/)
         .first(),
+    ).toBeVisible();
+
+    // Con todo: el cajón de cada uno viaja con su dueño de turno.
+    await mayra.reload();
+    await mayra.getByRole("button", { name: "Intercambiar" }).click();
+    // Si hay más gente en otras cajas, se elige a Luis.
+    const conLuis = dialogo.getByRole("radio", { name: /^Luis Cevallos/ });
+    if (await conLuis.count()) await conLuis.check({ force: true });
+    await expect(dialogo.getByText("Cada quien con su cajón")).toBeVisible();
+    await expect(dialogo.getByLabel("Tú llevas a Caja 1")).toHaveCount(0);
+    await dialogo
+      .getByRole("button", { name: "Intercambiar con Luis" })
+      .click();
+    await expect(dialogo).toBeHidden();
+    await expect(
+      mayra.getByText("Estás en Caja 1", { exact: true }),
+    ).toBeAttached();
+    await luis.goto("/panel/caja");
+    await expect(
+      luis.getByText("Estás en Caja 2", { exact: true }),
+    ).toBeAttached();
+    await luis.goto("/panel/cierres");
+    await luis
+      .getByRole("link", { name: /^Caja 2, .*Abierta$/ })
+      .first()
+      .click();
+    await expect(
+      luis.getByRole("heading", { name: "El cajón cambió de caja" }),
     ).toBeVisible();
   });
 });

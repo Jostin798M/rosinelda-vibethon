@@ -94,6 +94,10 @@ export const ventaRelaciones = relations(venta, ({ one, many }) => ({
   pagos: many(pago),
   factura: one(factura),
   movimientos: many(movimientoInventario),
+  caja: one(caja, {
+    fields: [venta.cajaId],
+    references: [caja.id],
+  }),
   turno: one(turnoCaja, {
     fields: [venta.turnoId],
     references: [turnoCaja.id],

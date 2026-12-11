@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
-import { resumenDeTurno } from "@/datos/cajas";
+import { resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { db } from "@/db";
 import { cuadreDe, DENOMINACIONES } from "@/lib/cajas";
@@ -26,6 +26,7 @@ export default async function Cierre({
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
   });
+  const traslados = await trasladosDeTurno(db, id);
   const nuevo = (await searchParams).nuevo === "1";
   const cuadre =
     r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
@@ -196,6 +197,28 @@ export default async function Cierre({
                   ))}
                 </ul>
               )}
+            </section>
+          )}
+
+          {traslados.length > 0 && (
+            <section aria-labelledby="t-traslados">
+              <h2 id="t-traslados" className="mb-2 font-titulo text-xl">
+                El cajón cambió de caja
+              </h2>
+              <ul className="text-sm text-chocolate-600">
+                {traslados.map((t) => (
+                  <li key={t.id} className="flex gap-3 py-1">
+                    <span className="shrink-0 whitespace-nowrap tabular-nums">
+                      {soloHora.format(t.creadoEn)}
+                    </span>
+                    <span>
+                      De {t.desde} a {t.hacia}
+                      {t.intercambio ? ", intercambiando cajones" : ""} (lo hizo{" "}
+                      {t.quien}). El dinero y las ventas vinieron con él.
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
