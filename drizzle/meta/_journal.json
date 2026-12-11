@@ -64,6 +64,13 @@
       "when": 1797022133895,
       "tag": "0008_promociones_en_caja",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797023237346,
+      "tag": "0009_cajas_y_turnos",
+      "breakpoints": true
     }
   ]
 }

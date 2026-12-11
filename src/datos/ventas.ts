@@ -25,6 +25,7 @@ import {
   receta,
   secuencia,
   type TIPOS_IDENTIFICACION,
+  turnoCaja,
   usuario,
   venta,
   ventaDetalle,
@@ -125,6 +126,8 @@ export type PedidoACobrar = {
   nota?: string | null;
   /** Si es la cuenta de una mesa, se marca cobrada en la misma transacción. */
   pedidoMesaId?: number;
+  /** Turno de la caja donde se cobra (debe estar abierto). */
+  turnoId?: number;
 };
 
 export type ResultadoCobro =
@@ -403,6 +406,16 @@ export async function cobrarPedido(
           "Los precios cambiaron mientras cobrabas. Revisa el total y vuelve a cobrar.",
         );
       }
+      if (pedido.turnoId !== undefined) {
+        const [t] = await tx
+          .select({ estado: turnoCaja.estado })
+          .from(turnoCaja)
+          .where(eq(turnoCaja.id, pedido.turnoId));
+        if (t?.estado !== "abierto")
+          throw new ErrorDeNegocio(
+            "Esta caja se cerró. Ábrela de nuevo para cobrar.",
+          );
+      }
       const c = await idCliente(tx, pedido.cliente);
 
       const [v] = await tx
@@ -411,6 +424,7 @@ export async function cobrarPedido(
           pedidoRef: pedido.pedidoRef,
           usuarioId: pedido.usuarioId,
           clienteId: c.id,
+          turnoId: pedido.turnoId ?? null,
           subtotalCentavos: t.subtotalCentavos,
           descuentoPorcentajeBp:
             pedido.descuento?.tipo === "porcentaje"

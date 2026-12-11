@@ -907,6 +907,9 @@ export const PUBLICACIONES = [
  * Cuentas para transferencias. Números inventados: administración pone
  * las reales desde Ajustes.
  */
+/** Puntos de cobro del local (administración puede agregar o quitar). */
+export const CAJAS = ["Caja 1", "Caja 2"];
+
 export const CUENTAS_BANCARIAS = [
   {
     banco: "pichincha",

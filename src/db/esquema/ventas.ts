@@ -24,6 +24,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { usuario } from "./auth";
+import { turnoCaja } from "./cajas";
 import { producto } from "./catalogo";
 import { fecha, soloValores } from "./comun";
 
@@ -87,10 +88,15 @@ export const venta = sqliteTable(
     totalCentavos: integer().notNull(),
     /** Notas del pedido y de cada producto (sin crema, para llevar…). */
     notas: text(),
+    /** Turno de la caja donde se cobró (las ventas antiguas no tienen). */
+    turnoId: integer().references(() => turnoCaja.id, {
+      onDelete: "restrict",
+    }),
     creadoEn: fecha().notNull(),
   },
   (t) => [
     index("venta_fecha_idx").on(t.creadoEn),
+    index("venta_turno_idx").on(t.turnoId),
     index("venta_usuario_idx").on(t.usuarioId),
     soloValores("venta_estado_valido", t.estado, ESTADOS_VENTA),
     check(

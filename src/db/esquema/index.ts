@@ -5,6 +5,7 @@
  */
 import { relations } from "drizzle-orm";
 import { cuenta, sesion, usuario } from "./auth";
+import { caja, movimientoCaja, turnoCaja } from "./cajas";
 import { categoria, producto, receta } from "./catalogo";
 import { insumo, movimientoInventario } from "./inventario";
 import { mesa, pedidoMesa, pedidoMesaItem } from "./mesas";
@@ -12,6 +13,7 @@ import { promocion } from "./sitio";
 import { cliente, factura, pago, venta, ventaDetalle } from "./ventas";
 
 export * from "./auth";
+export * from "./cajas";
 export * from "./catalogo";
 export * from "./inventario";
 export * from "./mesas";
@@ -92,7 +94,31 @@ export const ventaRelaciones = relations(venta, ({ one, many }) => ({
   pagos: many(pago),
   factura: one(factura),
   movimientos: many(movimientoInventario),
+  turno: one(turnoCaja, {
+    fields: [venta.turnoId],
+    references: [turnoCaja.id],
+  }),
 }));
+
+export const cajaRelaciones = relations(caja, ({ many }) => ({
+  turnos: many(turnoCaja),
+}));
+
+export const turnoCajaRelaciones = relations(turnoCaja, ({ one, many }) => ({
+  caja: one(caja, { fields: [turnoCaja.cajaId], references: [caja.id] }),
+  ventas: many(venta),
+  movimientos: many(movimientoCaja),
+}));
+
+export const movimientoCajaRelaciones = relations(
+  movimientoCaja,
+  ({ one }) => ({
+    turno: one(turnoCaja, {
+      fields: [movimientoCaja.turnoId],
+      references: [turnoCaja.id],
+    }),
+  }),
+);
 
 export const ventaDetalleRelaciones = relations(ventaDetalle, ({ one }) => ({
   venta: one(venta, { fields: [ventaDetalle.ventaId], references: [venta.id] }),

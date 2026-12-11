@@ -12,6 +12,7 @@ import * as t from "../esquema";
 import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
 import {
   AJUSTES,
+  CAJAS,
   CATEGORIAS,
   CLIENTES,
   CUENTAS_BANCARIAS,
@@ -82,6 +83,9 @@ const TABLAS_EN_ORDEN_DE_BORRADO = [
   t.factura,
   t.ventaDetalle,
   t.venta,
+  t.movimientoCaja,
+  t.turnoCaja,
+  t.caja,
   t.receta,
   t.promocion,
   t.producto,
@@ -140,6 +144,9 @@ export async function cargarSemilla(
       .values(
         CUENTAS_BANCARIAS.map((c, orden) => ({ ...c, orden: orden + 1 })),
       );
+    await tx
+      .insert(t.caja)
+      .values(CAJAS.map((nombre, orden) => ({ nombre, orden: orden + 1 })));
     await tx.insert(t.secuencia).values({ nombre: "factura", valor: 0 });
     await tx.insert(t.mesa).values(MESAS.map((m, orden) => ({ ...m, orden })));
 
