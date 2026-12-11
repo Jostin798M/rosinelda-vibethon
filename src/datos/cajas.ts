@@ -400,6 +400,7 @@ export async function cajerosParaIntercambio(db: DbOTx, usuarioId: string) {
     .select({
       usuarioId: puestoCaja.usuarioId,
       nombre: usuario.name,
+      avatar: usuario.image,
       turnoId: turnoCaja.id,
       caja: caja.nombre,
       desde: puestoCaja.desde,

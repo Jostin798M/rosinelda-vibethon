@@ -1,58 +1,26 @@
-import { asc } from "drizzle-orm";
 import { Escena } from "@/components/movimiento/escena";
-import { paso } from "@/components/movimiento/paso";
-import { NOMBRE_ROL } from "@/components/panel/navegacion";
+import { listarUsuarios } from "@/datos/usuarios";
 import { db } from "@/db";
-import { usuario } from "@/db/esquema";
 import { exigirPermiso } from "@/lib/sesion";
+import { Usuarios } from "./usuarios";
 
 export const metadata = { title: "Usuarios" };
 
-async function ListaUsuarios() {
-  await exigirPermiso("usuarios:gestionar");
-  const usuarios = await db
-    .select({
-      id: usuario.id,
-      nombre: usuario.name,
-      correo: usuario.email,
-      rol: usuario.role,
-    })
-    .from(usuario)
-    .orderBy(asc(usuario.role), asc(usuario.name));
-
-  return (
-    <ul className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
-      {usuarios.map((u, i) => (
-        <li
-          key={u.id}
-          style={paso(i + 2)}
-          className="entrada flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4"
-        >
-          <div>
-            <p className="font-semibold">{u.nombre}</p>
-            <p className="text-sm text-chocolate-600">{u.correo}</p>
-          </div>
-          <span className="rounded-full bg-crema-200 px-3 py-1 text-sm">
-            {NOMBRE_ROL[u.rol]}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export default function Usuarios() {
+export default async function PaginaUsuarios() {
+  const { user } = await exigirPermiso("usuarios:gestionar");
+  const usuarios = await listarUsuarios(db);
   return (
     <Escena>
-      <section className="max-w-3xl">
-        <div className="entrada">
+      <section className="max-w-6xl">
+        <div className="entrada mb-8">
           <h1 className="text-4xl">Usuarios</h1>
-          <p className="mt-2 mb-8 text-chocolate-600">
-            Personas con acceso al panel y su rol.
+          <p className="mt-2 max-w-2xl text-chocolate-600">
+            Quién puede entrar al panel y con qué rol. Cada persona elige su
+            dibujo de la heladería como foto de perfil.
           </p>
         </div>
         <div className="entrada [--paso:1]">
-          <ListaUsuarios />
+          <Usuarios usuarios={usuarios} yoId={user.id} />
         </div>
       </section>
     </Escena>

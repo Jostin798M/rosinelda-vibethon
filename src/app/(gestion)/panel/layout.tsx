@@ -10,6 +10,7 @@ import { MenuMovil } from "@/components/panel/menu-movil";
 import { MenuPanel } from "@/components/panel/menu-panel";
 import { NOMBRE_ROL, SECCIONES } from "@/components/panel/navegacion";
 import { BotonTema } from "@/components/tema/boton-tema";
+import { Avatar } from "@/components/usuarios/avatar";
 import { urlMedio } from "@/lib/medios";
 import { puede } from "@/lib/permisos";
 import { exigirSesion } from "@/lib/sesion";
@@ -18,15 +19,6 @@ export const metadata: Metadata = {
   title: { default: "Panel · Rosinelda", template: "%s · Panel Rosinelda" },
   robots: { index: false, follow: false },
 };
-
-function iniciales(nombre: string) {
-  return nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-}
 
 /** Menú y datos de quien está en sesión: dependen de la petición. */
 async function Usuario() {
@@ -50,7 +42,7 @@ async function Usuario() {
           enlaces={enlaces}
           nombre={user.name}
           rol={NOMBRE_ROL[user.role ?? ""] ?? user.role ?? ""}
-          iniciales={iniciales(user.name)}
+          avatar={user.image}
         />
       </div>
       <div
@@ -58,12 +50,7 @@ async function Usuario() {
         style={paso(enlaces.length + 1)}
       >
         <div className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-fucsia font-semibold text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]"
-          >
-            {iniciales(user.name)}
-          </span>
+          <Avatar avatar={user.image} nombre={user.name} />
           <div className="min-w-0">
             <p className="truncate font-semibold">{user.name}</p>
             <p className="text-sm text-leche/60">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { Avatar } from "@/components/usuarios/avatar";
 import { BotonSalir } from "./boton-salir";
 import { IconoSeccion, type NombreIcono } from "./iconos";
 
@@ -23,12 +24,12 @@ export function MenuMovil({
   enlaces,
   nombre,
   rol,
-  iniciales,
+  avatar,
 }: {
   enlaces: Enlace[];
   nombre: string;
   rol: string;
-  iniciales: string;
+  avatar: string | null | undefined;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [cerrando, setCerrando] = useState(false);
@@ -129,12 +130,11 @@ export function MenuMovil({
             style={{ "--i": enlaces.length } as React.CSSProperties}
           >
             <div className="flex items-center gap-3">
-              <span
-                aria-hidden
-                className="grid size-11 shrink-0 place-items-center rounded-full bg-fucsia font-semibold text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]"
-              >
-                {iniciales}
-              </span>
+              <Avatar
+                avatar={avatar}
+                nombre={nombre}
+                className="size-11 text-base"
+              />
               <div className="min-w-0">
                 <p className="truncate font-semibold">{nombre}</p>
                 <p className="text-sm text-leche/60">{rol}</p>

@@ -98,14 +98,22 @@
      color del chocolate con transparencia; en modo oscuro se aclaran
      solas porque el chocolate se vuelve crema. */
   :root {
-    scrollbar-color: color-mix(in oklab, var(--color-chocolate) 26%, transparent)
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--color-chocolate) 26%,
+        transparent
+      )
       transparent;
   }
   * {
     scrollbar-width: thin;
   }
   *:hover {
-    scrollbar-color: color-mix(in oklab, var(--color-chocolate) 42%, transparent)
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--color-chocolate) 42%,
+        transparent
+      )
       transparent;
   }
 

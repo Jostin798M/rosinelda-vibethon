@@ -2,19 +2,12 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Aviso, Campo } from "@/components/ui/formulario";
+import { Avatar } from "@/components/usuarios/avatar";
 import type { CajeroEnCaja } from "@/datos/cajas";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import { intercambiarAccion } from "../turno-acciones";
 import { horaCorta } from "./elegir-caja";
-
-function iniciales(nombre: string) {
-  return nombre
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 /** Ficha de un cajero: quién es, en qué caja está y lo que lleva vendido. */
 function FichaCajero({ c, etiqueta }: { c: CajeroEnCaja; etiqueta: string }) {
@@ -24,12 +17,7 @@ function FichaCajero({ c, etiqueta }: { c: CajeroEnCaja; etiqueta: string }) {
         {etiqueta}
       </p>
       <div className="mt-2 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-fucsia-700 text-sm font-bold text-white"
-        >
-          {iniciales(c.nombre)}
-        </span>
+        <Avatar avatar={c.avatar} nombre={c.nombre} />
         <span className="min-w-0">
           <span className="block truncate font-semibold">{c.nombre}</span>
           <span className="block text-sm text-chocolate-600">
