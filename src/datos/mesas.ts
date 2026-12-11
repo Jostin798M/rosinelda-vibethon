@@ -259,9 +259,12 @@ export async function cobrarMesa(
     .select({
       productoId: pedidoMesaItem.productoId,
       cantidad: pedidoMesaItem.cantidad,
+      nota: pedidoMesaItem.nota,
+      grupo: pedidoMesaItem.grupo,
     })
     .from(pedidoMesaItem)
-    .where(eq(pedidoMesaItem.pedidoId, pedidoId));
+    .where(eq(pedidoMesaItem.pedidoId, pedidoId))
+    .orderBy(asc(pedidoMesaItem.id));
   if (items.length === 0) throw new ErrorDeNegocio("La cuenta está vacía.");
   return cobrarPedido(db, { ...datos, lineas: items, pedidoMesaId: pedidoId });
 }

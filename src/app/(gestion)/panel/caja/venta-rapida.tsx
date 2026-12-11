@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Cobro } from "@/components/caja/cobro";
 import {
+  CampoNota,
   CatalogoCaja,
   contarUnidades,
   ListaPedido,
@@ -25,6 +26,7 @@ export function VentaRapida({
   const [verPedido, setVerPedido] = useState(false);
   // Una referencia por pedido: si se reintenta o se hace doble clic, no se cobra dos veces.
   const [pedidoRef, setPedidoRef] = useState(() => crypto.randomUUID());
+  const [nota, setNota] = useState("");
 
   const porId = new Map(productos.map((p) => [p.id, p]));
   const lineas = pedido.lineas.flatMap((l) => {
@@ -48,6 +50,7 @@ export function VentaRapida({
             type="button"
             onClick={() => {
               pedido.vaciar();
+              setNota("");
               setPedidoRef(crypto.randomUUID());
             }}
             className="text-sm font-semibold text-chocolate-600 underline-offset-4 hover:underline"
@@ -62,7 +65,19 @@ export function VentaRapida({
           lineas={pedido.lineas}
           alCambiar={pedido.cambiar}
           alQuitarGrupo={pedido.quitarGrupo}
+          alNotaDeGrupo={pedido.notaDeGrupo}
         />
+        {pedido.lineas.length > 0 && (
+          <div className="border-t border-chocolate/10 py-3">
+            <CampoNota
+              valor={nota}
+              etiqueta="Nota para todo el pedido"
+              texto="+ Nota para todo el pedido"
+              placeholder="Para llevar, es para la mesa del fondo…"
+              alCambiar={setNota}
+            />
+          </div>
+        )}
       </div>
       <dl className="space-y-1 border-t border-chocolate/10 pt-3 text-sm tabular-nums">
         <div className="flex justify-between">
@@ -134,11 +149,14 @@ export function VentaRapida({
         pedidoRef={pedidoRef}
         campos={{
           lineas: JSON.stringify(
-            pedido.lineas.map(({ productoId, cantidad }) => ({
+            pedido.lineas.map(({ productoId, cantidad, nota: n, grupo }) => ({
               productoId,
               cantidad,
+              nota: n || null,
+              grupo: grupo ?? null,
             })),
           ),
+          nota,
         }}
         abierto={cobrando}
         alCerrar={() => setCobrando(false)}

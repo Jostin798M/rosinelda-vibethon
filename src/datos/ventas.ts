@@ -44,7 +44,50 @@ import { autorizarTarjeta, erroresDeTarjeta } from "@/lib/pago-simulado";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
 
-export type LineaPedido = { productoId: number; cantidad: number };
+export type LineaPedido = {
+  productoId: number;
+  cantidad: number;
+  /** Nota para cocina: sin crema, para llevar… */
+  nota?: string | null;
+  /** Las partes de un helado armado comparten grupo. */
+  grupo?: string | null;
+};
+
+const MAXIMO_NOTAS = 1000;
+
+/**
+ * Junta en un solo texto las notas del pedido: las de cada producto, la
+ * de cada helado armado (con sus partes) y la general.
+ * «Copa Tropical: sin crema · Helado (Cono, Bola de fresa): para llevar».
+ */
+export function componerNotas(
+  lineas: readonly LineaPedido[],
+  nombres: ReadonlyMap<number, string>,
+  general?: string | null,
+) {
+  const notas: string[] = [];
+  const grupos = new Set<string>();
+  for (const l of lineas) {
+    if (l.grupo) {
+      if (grupos.has(l.grupo)) continue;
+      grupos.add(l.grupo);
+      const partes = lineas.filter((x) => x.grupo === l.grupo);
+      const nota = partes.map((x) => x.nota?.trim()).find(Boolean);
+      if (!nota) continue;
+      const que = partes.map((x) => {
+        const n = nombres.get(x.productoId) ?? "";
+        return x.cantidad > 1 ? `${n} ×${x.cantidad}` : n;
+      });
+      notas.push(`Helado (${que.join(", ")}): ${nota}`);
+    } else if (l.nota?.trim()) {
+      notas.push(
+        `${nombres.get(l.productoId) ?? "Producto"}: ${l.nota.trim()}`,
+      );
+    }
+  }
+  if (general?.trim()) notas.push(`Pedido: ${general.trim()}`);
+  return notas.length ? notas.join(" · ").slice(0, MAXIMO_NOTAS) : null;
+}
 
 export type ClienteFactura =
   | { tipo: "consumidor_final" }
@@ -70,6 +113,8 @@ export type PedidoACobrar = {
   cliente: ClienteFactura;
   pago: PagoPedido;
   descuento?: Descuento | null;
+  /** Nota para todo el pedido. */
+  nota?: string | null;
   /** Si es la cuenta de una mesa, se marca cobrada en la misma transacción. */
   pedidoMesaId?: number;
 };
@@ -360,6 +405,11 @@ export async function cobrarPedido(
           ivaBp: t.ivaBp,
           ivaCentavos: t.ivaCentavos,
           totalCentavos: t.totalCentavos,
+          notas: componerNotas(
+            pedido.lineas,
+            new Map(detalle.map((d) => [d.productoId, d.nombre])),
+            pedido.nota,
+          ),
         })
         .returning({ id: venta.id });
 

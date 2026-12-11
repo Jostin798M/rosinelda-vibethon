@@ -139,6 +139,7 @@ export async function cobrarVentaRapida(
       lineas: leerLineas(formData),
       cliente,
       pago,
+      nota: String(formData.get("nota") ?? "").slice(0, 200) || null,
     });
   } catch (error) {
     return fallo(error, valores);

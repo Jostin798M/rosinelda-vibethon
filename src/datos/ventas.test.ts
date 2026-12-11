@@ -5,7 +5,12 @@ import * as t from "@/db/esquema";
 import { crearDbDePrueba } from "@/db/prueba";
 import { cargarSemilla } from "@/db/semilla/cargar";
 import { TARJETAS_DE_PRUEBA } from "@/lib/pago-simulado";
-import { anularVenta, cobrarPedido, numeroDeFactura } from "./ventas";
+import {
+  anularVenta,
+  cobrarPedido,
+  componerNotas,
+  numeroDeFactura,
+} from "./ventas";
 
 let db: Db;
 let cerrar: () => void;
@@ -232,4 +237,32 @@ describe("anular una venta", () => {
 
 it("número de factura con establecimiento y punto de emisión", () => {
   expect(numeroDeFactura("001", "002", 123)).toBe("001-002-000000123");
+});
+
+describe("componerNotas", () => {
+  const nombres = new Map([
+    [1, "Copa Tropical"],
+    [2, "Cono"],
+    [3, "Bola de fresa"],
+  ]);
+  it("junta notas de productos, de helados armados y la general", () => {
+    expect(
+      componerNotas(
+        [
+          { productoId: 1, cantidad: 2, nota: " sin crema " },
+          { productoId: 2, cantidad: 1, grupo: "a", nota: "para llevar" },
+          { productoId: 3, cantidad: 2, grupo: "a" },
+        ],
+        nombres,
+        "mesa del fondo",
+      ),
+    ).toBe(
+      "Copa Tropical: sin crema · Helado (Cono, Bola de fresa ×2): para llevar · Pedido: mesa del fondo",
+    );
+  });
+  it("sin notas devuelve null", () => {
+    expect(
+      componerNotas([{ productoId: 1, cantidad: 1, nota: "  " }], nombres, ""),
+    ).toBeNull();
+  });
 });

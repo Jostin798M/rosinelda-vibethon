@@ -86,8 +86,22 @@ export function usePedido() {
     );
   const quitarGrupo = (grupo: string) =>
     setLineas((ls) => ls.filter((l) => l.grupo !== grupo));
+  /** La nota de un helado armado va en su primera parte. */
+  const notaDeGrupo = (grupo: string, nota: string) =>
+    setLineas((ls) => {
+      const primera = ls.findIndex((l) => l.grupo === grupo);
+      return ls.map((l, i) => (i === primera ? { ...l, nota } : l));
+    });
   const vaciar = () => setLineas([]);
-  return { lineas, agregar, agregarHelado, cambiar, quitarGrupo, vaciar };
+  return {
+    lineas,
+    agregar,
+    agregarHelado,
+    cambiar,
+    quitarGrupo,
+    notaDeGrupo,
+    vaciar,
+  };
 }
 
 const chip =
@@ -277,13 +291,13 @@ export function ListaPedido({
   lineas,
   alCambiar,
   alQuitarGrupo,
-  conNotas = false,
+  alNotaDeGrupo,
 }: {
   productos: ProductoCaja[];
   lineas: Linea[];
   alCambiar: (id: number, cambio: Partial<Linea>) => void;
   alQuitarGrupo: (grupo: string) => void;
-  conNotas?: boolean;
+  alNotaDeGrupo: (grupo: string, nota: string) => void;
 }) {
   const porId = new Map(productos.map((p) => [p.id, p]));
   if (lineas.length === 0) {
@@ -311,27 +325,34 @@ export function ListaPedido({
           return l.cantidad > 1 ? `${n} ×${l.cantidad}` : n;
         });
         return (
-          <li key={g} className="flex items-center gap-3 py-3">
-            <HeladoMini partes={partes} productos={porId} />
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">
-                Helado armado{helados.length > 1 ? ` ${i + 1}` : ""}
+          <li key={g} className="space-y-2 py-3">
+            <div className="flex items-center gap-3">
+              <HeladoMini partes={partes} productos={porId} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  Helado armado{helados.length > 1 ? ` ${i + 1}` : ""}
+                </span>
+                <span className="block text-sm text-chocolate-600">
+                  {nombres.join(" · ")}
+                </span>
+                <span className="text-sm text-chocolate-600 tabular-nums">
+                  {formatearDolares(precio)}
+                </span>
               </span>
-              <span className="block text-sm text-chocolate-600">
-                {nombres.join(" · ")}
-              </span>
-              <span className="text-sm text-chocolate-600 tabular-nums">
-                {formatearDolares(precio)}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => alQuitarGrupo(g)}
-              aria-label={`Quitar helado armado ${i + 1}`}
-              className="grid size-9 place-items-center rounded-full border border-chocolate/15 hover:border-chocolate"
-            >
-              ×
-            </button>
+              <button
+                type="button"
+                onClick={() => alQuitarGrupo(g)}
+                aria-label={`Quitar helado armado ${i + 1}`}
+                className="grid size-9 place-items-center rounded-full border border-chocolate/15 hover:border-chocolate"
+              >
+                ×
+              </button>
+            </div>
+            <CampoNota
+              valor={partes[0]?.nota ?? ""}
+              etiqueta={`Nota para helado armado ${i + 1}`}
+              alCambiar={(nota) => alNotaDeGrupo(g, nota)}
+            />
           </li>
         );
       })}
@@ -378,22 +399,60 @@ export function ListaPedido({
                   </button>
                 </span>
               </div>
-              {conNotas && (
-                <input
-                  value={l.nota}
-                  onChange={(e) =>
-                    alCambiar(l.productoId, { nota: e.target.value })
-                  }
-                  placeholder="Nota: sin crema, para llevar…"
-                  aria-label={`Nota para ${p.nombre}`}
-                  maxLength={120}
-                  className="h-9 w-full rounded-lg border border-chocolate/10 bg-crema-200/50 px-3 text-sm outline-none focus:border-fucsia-700"
-                />
-              )}
+              <CampoNota
+                valor={l.nota}
+                etiqueta={`Nota para ${p.nombre}`}
+                alCambiar={(nota) => alCambiar(l.productoId, { nota })}
+              />
             </li>
           );
         })}
     </ul>
+  );
+}
+
+/**
+ * Nota opcional. Cerrada es solo «+ Nota», para que el pedido no se llene
+ * de campos vacíos; se abre al tocarla y queda abierta si tiene texto.
+ */
+export function CampoNota({
+  valor,
+  etiqueta,
+  alCambiar,
+  texto = "+ Nota",
+  placeholder = "Sin crema, para llevar…",
+}: {
+  valor: string;
+  etiqueta: string;
+  alCambiar: (nota: string) => void;
+  texto?: string;
+  placeholder?: string;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  if (!abierta && !valor) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierta(true)}
+        aria-label={etiqueta}
+        className="text-sm font-semibold text-fucsia-700 underline-offset-4 hover:underline"
+      >
+        {texto}
+      </button>
+    );
+  }
+  return (
+    <input
+      // biome-ignore lint/a11y/noAutofocus: se abre al tocar «+ Nota» para escribir de una vez.
+      autoFocus={abierta && !valor}
+      value={valor}
+      onChange={(e) => alCambiar(e.target.value)}
+      onBlur={() => setAbierta(false)}
+      placeholder={placeholder}
+      aria-label={etiqueta}
+      maxLength={120}
+      className="h-9 w-full rounded-lg border border-chocolate/10 bg-crema-200/50 px-3 text-sm outline-none focus:border-fucsia-700"
+    />
   );
 }
 

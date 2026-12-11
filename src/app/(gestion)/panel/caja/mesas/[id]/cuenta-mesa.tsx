@@ -112,7 +112,7 @@ export function CuentaMesa({
             lineas={ronda.lineas}
             alCambiar={ronda.cambiar}
             alQuitarGrupo={ronda.quitarGrupo}
-            conNotas
+            alNotaDeGrupo={ronda.notaDeGrupo}
           />
           <form action={enviar} className="space-y-3">
             <input
@@ -184,6 +184,11 @@ export function CuentaMesa({
                                 )
                                 .join(" · ")}
                             </span>
+                            {partes.find((it) => it.nota)?.nota && (
+                              <span className="block text-chocolate-600 italic">
+                                {partes.find((it) => it.nota)?.nota}
+                              </span>
+                            )}
                           </span>
                           <span className="tabular-nums">
                             {formatearDolares(precio)}

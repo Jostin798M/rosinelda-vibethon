@@ -85,6 +85,8 @@ export const venta = sqliteTable(
     ivaBp: integer().notNull(),
     ivaCentavos: integer().notNull(),
     totalCentavos: integer().notNull(),
+    /** Notas del pedido y de cada producto (sin crema, para llevar…). */
+    notas: text(),
     creadoEn: fecha().notNull(),
   },
   (t) => [

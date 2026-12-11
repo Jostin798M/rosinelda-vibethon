@@ -139,6 +139,16 @@ export default async function PaginaFactura({
               ))}
             </tbody>
           </table>
+          {f.venta.notas && (
+            <div className="mt-4 rounded-2xl bg-crema-200/60 px-4 py-3 text-sm print:bg-transparent print:px-0">
+              <p className="font-semibold">Notas</p>
+              <ul className="mt-1 space-y-0.5 text-chocolate-700">
+                {f.venta.notas.split(" · ").map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <dl className="mt-4 ml-auto max-w-xs space-y-1 border-t border-chocolate/10 pt-4 text-sm tabular-nums">
             <div className="flex justify-between">

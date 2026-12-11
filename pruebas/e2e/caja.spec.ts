@@ -82,7 +82,8 @@ test.describe("caja", () => {
     const panel = page.getByRole("complementary", { name: "Ronda y cuenta" });
     await page.getByLabel("Buscar producto").fill("copa mix");
     await page.getByRole("button", { name: "Agregar Copa Mix" }).click();
-    await panel.getByLabel("Nota para Copa Mix").fill("sin crema");
+    await panel.getByRole("button", { name: "Nota para Copa Mix" }).click();
+    await panel.getByRole("textbox", { name: "Nota para Copa Mix" }).fill("sin crema");
     await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
     await expect(panel.getByText("Ronda agregada a la cuenta.")).toBeVisible();
     await expect(panel.getByText("sin crema")).toBeVisible();
@@ -226,6 +227,18 @@ test.describe("caja", () => {
         "Cono · Bola de fresa · Bola de chocolate · Salsa de mora",
       ),
     ).toBeVisible();
+    await pedido
+      .getByRole("button", { name: "Nota para helado armado 1" })
+      .click();
+    await pedido
+      .getByRole("textbox", { name: "Nota para helado armado 1" })
+      .fill("sin salsa encima");
+    await pedido
+      .getByRole("button", { name: "Nota para todo el pedido" })
+      .click();
+    await pedido
+      .getByRole("textbox", { name: "Nota para todo el pedido" })
+      .fill("para llevar");
     await pedido.getByRole("button", { name: "Cobrar" }).click();
     const cobro = page.getByRole("dialog", { name: "Cobrar" });
     await cobro.getByRole("button", { name: "Efectivo" }).click();
@@ -234,6 +247,12 @@ test.describe("caja", () => {
 
     await page.waitForURL(/\/panel\/facturas\/\d+/);
     const factura = page.getByRole("article");
+    await expect(
+      factura.getByText(
+        "Helado (Cono, Bola de fresa, Bola de chocolate, Salsa de mora): sin salsa encima",
+      ),
+    ).toBeVisible();
+    await expect(factura.getByText("Pedido: para llevar")).toBeVisible();
     for (const nombre of [
       "Cono",
       "Bola de fresa",

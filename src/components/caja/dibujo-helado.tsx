@@ -161,6 +161,13 @@ export function DibujoHelado({
     .map((_, i) => ({ x: 100 + DESVIO[i], y: primera - i * PASO }));
   const tope = centros.at(-1) ?? { x: 100, y: BOCA + 6 };
   const arriba = bolas.length > 0 ? tope.y - R + 4 : tope.y - 6;
+  // El dibujo grande deja lugar fijo para 4 bolas y lo de encima (no salta
+  // mientras se arma). El pequeño se encuadra a lo que realmente hay.
+  const cima =
+    arriba - (encima.includes("Barquillos") ? 70 : encima.length ? 38 : 8);
+  const encuadre = animar
+    ? "0 -60 200 320"
+    : `10 ${Math.min(cima, 120)} 180 ${262 - Math.min(cima, 120)}`;
   const galleta = `url(#galleta-${id})`;
   const brillo = `url(#brillo-${id})`;
   const costado = `url(#costado-${id})`;
@@ -215,7 +222,7 @@ export function DibujoHelado({
 
   return (
     <svg
-      viewBox="0 -60 200 320"
+      viewBox={encuadre}
       className="h-full w-full"
       role="img"
       aria-label={descripcion(base, bolas, encima)}
