@@ -39,3 +39,38 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# --- Rosinelda: lo que nunca debe subirse ---
+
+# Claves y tokens: viven en Vercel y en .env.local. Solo se sube la plantilla.
+!.env.example
+
+# Base de datos local de desarrollo (turso dev / libSQL)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Fotos, videos y fuentes de la marca: se suben a Vercel Blob desde la
+# carpeta ../../marca, nunca al repositorio.
+*.mp4
+*.mov
+*.webm
+*.psd
+*.ai
+*.otf
+*.ttf
+/marca/
+
+# Resultados de pruebas
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Editores y sistema
+.idea/
+.vscode/*
+!.vscode/extensions.json
+._*
+Thumbs.db
