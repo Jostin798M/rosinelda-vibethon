@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
-import { BotonTema } from "@/components/tema/boton-tema";
 import { BotonSalir } from "./boton-salir";
 
 type Enlace = { href: string; titulo: string };
@@ -139,7 +138,6 @@ export function MenuMovil({
                 <p className="text-sm text-leche/60">{rol}</p>
               </div>
             </div>
-            <BotonTema />
             <BotonSalir />
           </div>
         </div>

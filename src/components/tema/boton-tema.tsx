@@ -49,19 +49,33 @@ export function BotonTema({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={oscuro}
       onClick={cambiarTema}
-      className={`group flex items-center gap-3 text-sm font-semibold ${className}`}
+      aria-pressed={oscuro}
+      aria-label="Modo oscuro"
+      title={oscuro ? "Pasar a modo claro" : "Pasar a modo oscuro"}
+      className={`group size-11 shrink-0 place-items-center overflow-hidden rounded-full transition-[translate,background-color] active:translate-y-px ${className}`}
     >
-      {/* Interruptor: la bolita es una bola de helado, vainilla o chocolate. */}
-      <span
-        aria-hidden
-        className="relative h-7 w-12 shrink-0 rounded-full bg-white/15 shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] transition-colors group-aria-checked:bg-fucsia"
+      {/* Luna en claro, sol en oscuro: uno sale girando y el otro entra. */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="absolute size-5 transition-[rotate,scale,opacity] duration-500 ease-[var(--ease-rebote)] group-aria-pressed:scale-50 group-aria-pressed:-rotate-90 group-aria-pressed:opacity-0"
       >
-        <span className="absolute top-1 left-1 size-5 rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff_0,#f7e8bd_45%,#e9d39a_100%)] shadow-[0_2px_4px_rgb(0_0_0/0.3)] transition-[translate,background] duration-500 ease-[var(--ease-rebote)] group-aria-checked:translate-x-5 group-aria-checked:bg-[radial-gradient(circle_at_35%_30%,#a06a4c_0,#6b3a22_50%,#4a2615_100%)]" />
-      </span>
-      Modo oscuro
+        <path
+          d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"
+          fill="currentColor"
+        />
+      </svg>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="absolute size-5 scale-50 rotate-90 opacity-0 transition-[rotate,scale,opacity] duration-500 ease-[var(--ease-rebote)] group-aria-pressed:scale-100 group-aria-pressed:rotate-0 group-aria-pressed:opacity-100"
+      >
+        <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+        <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+        </g>
+      </svg>
     </button>
   );
 }

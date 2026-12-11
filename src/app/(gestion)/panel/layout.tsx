@@ -42,8 +42,9 @@ async function Usuario() {
       <div className="hidden lg:block">
         <MenuPanel enlaces={enlaces} />
       </div>
-      <div className="lg:hidden">
-        {/* Celular: botón «Menú» arriba a la derecha que abre el cajón. */}
+      <div className="flex items-center gap-2 lg:hidden">
+        {/* Celular: modo oscuro y «Menú» arriba a la derecha. */}
+        <BotonTema className="relative grid bg-white/10 text-leche" />
         <MenuMovil
           enlaces={enlaces}
           nombre={user.name}
@@ -70,7 +71,6 @@ async function Usuario() {
           </div>
         </div>
         <div className="mt-5 space-y-4">
-          <BotonTema />
           <BotonSalir />
         </div>
       </div>
@@ -129,7 +129,9 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
             <Usuario />
           </Suspense>
         </aside>
-        <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        <main className="relative px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          {/* Computador: modo oscuro arriba a la derecha. */}
+          <BotonTema className="absolute top-6 right-6 z-10 hidden bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.12),inset_0_-2px_0_rgb(61_28_12/0.08)] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.35)] print:hidden lg:grid" />
           {/*
            * Un solo límite de carga para todas las páginas del panel. Como ya
            * está en pantalla, al navegar React deja la página anterior hasta
