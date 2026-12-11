@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
 import {
-  Aviso,
-  BotonGuardar,
-  Campo,
-  claseCampo,
-} from "@/components/ui/formulario";
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Aviso, Campo, claseCampo } from "@/components/ui/formulario";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import { TARJETAS_DE_PRUEBA } from "@/lib/pago-simulado";
@@ -50,7 +51,10 @@ export function Cobro({
   alCerrar: () => void;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
-  const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  const [estado, enviar, cobrandoAhora] = useActionState(
+    accion,
+    ESTADO_INICIAL,
+  );
   const [metodo, setMetodo] = useState<Metodo>("efectivo");
   const [recibido, setRecibido] = useState("");
   const [conDatos, setConDatos] = useState(false);
@@ -75,7 +79,20 @@ export function Cobro({
       aria-labelledby="titulo-cobro"
       className="m-auto max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-none bg-crema p-0 text-chocolate backdrop:bg-chocolate/50 backdrop:backdrop-blur-sm open:animate-[aparecer_0.25s_var(--ease-suave)] sm:max-h-[92dvh] sm:rounded-3xl"
     >
-      <form action={enviar} noValidate className="space-y-5 p-5 sm:p-7">
+      {/*
+        Se envía a mano (no con action={…}) para que React NO reinicie el
+        formulario si el cobro falla: así no se pierden lo escrito ni la
+        casilla «Factura con datos» al corregir y reintentar.
+      */}
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const datos = new FormData(e.currentTarget);
+          startTransition(() => enviar(datos));
+        }}
+        className="space-y-5 p-5 sm:p-7"
+      >
         <input type="hidden" name="pedidoRef" value={pedidoRef} />
         <input type="hidden" name="metodo" value={metodo} />
         {Object.entries(campos ?? {}).map(([k, v]) => (
@@ -241,7 +258,7 @@ export function Cobro({
                   </select>
                 </div>
                 <Campo
-                  etiqueta="Número"
+                  etiqueta="Número de identificación"
                   nombre="identificacion"
                   estado={estado}
                   inputMode="numeric"
@@ -264,9 +281,17 @@ export function Cobro({
 
         <Aviso estado={estado} />
         <div className="sticky bottom-0 -mx-5 bg-crema px-5 pt-2 pb-1 sm:-mx-7 sm:px-7">
-          <BotonGuardar enviando="Cobrando…">
-            Cobrar {formatearDolares(totalCentavos)}
-          </BotonGuardar>
+          <button
+            type="submit"
+            disabled={cobrandoAhora}
+            className="h-12 w-full rounded-full bg-fucsia-700 px-8 font-semibold text-white transition-[transform,background-color] hover:bg-fucsia active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+          >
+            {cobrandoAhora ? (
+              "Cobrando…"
+            ) : (
+              <>Cobrar {formatearDolares(totalCentavos)}</>
+            )}
+          </button>
         </div>
       </form>
     </dialog>
