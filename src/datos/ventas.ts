@@ -17,6 +17,7 @@ import {
   cliente,
   factura,
   IDENTIFICACION_CONSUMIDOR_FINAL,
+  mesa,
   movimientoInventario,
   pago,
   pedidoMesa,
@@ -538,4 +539,42 @@ export function numeroDeFactura(
   numero: number,
 ) {
   return `${establecimiento}-${puntoEmision}-${String(numero).padStart(9, "0")}`;
+}
+
+/** Todo lo que se imprime en una factura: local, cliente, detalle y pago. */
+export async function facturaCompleta(db: DbOTx, facturaId: number) {
+  const f = await db.query.factura.findFirst({
+    where: eq(factura.id, facturaId),
+    with: {
+      venta: {
+        with: {
+          detalle: true,
+          pagos: { where: eq(pago.estado, "aprobado") },
+          usuario: { columns: { name: true } },
+          cliente: true,
+        },
+      },
+    },
+  });
+  if (!f) return null;
+  const local = await db.query.ajusteLocal.findFirst({
+    where: eq(ajusteLocal.id, 1),
+  });
+  if (!local) throw new ErrorDeNegocio("Faltan los ajustes del local.");
+  const mesaCobrada = await db
+    .select({ nombre: mesa.nombre })
+    .from(pedidoMesa)
+    .innerJoin(mesa, eq(mesa.id, pedidoMesa.mesaId))
+    .where(eq(pedidoMesa.ventaId, f.ventaId));
+  return {
+    ...f,
+    numeroCompleto: numeroDeFactura(
+      local.establecimiento,
+      local.puntoEmision,
+      f.numero,
+    ),
+    local,
+    mesa: mesaCobrada[0]?.nombre ?? null,
+    pago: f.venta.pagos[0] ?? null,
+  };
 }
