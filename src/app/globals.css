@@ -178,6 +178,12 @@ html[data-historial="avanzar"] {
     filter: blur(2px);
   }
 }
+/* Las gotas del helado armado crecen despacio, como si se derritiera. */
+@keyframes gotear {
+  from {
+    scale: 1 0;
+  }
+}
 /* Cada capa del helado armado cae a su lugar. */
 @keyframes caer {
   from {
