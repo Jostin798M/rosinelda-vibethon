@@ -25,13 +25,27 @@ export type Medios = {
   imagen(slug: string): string | null;
   video(slug: string): string | null;
   arteRedes(slug: string): string | null;
+  /** Elementos gráficos de la marca (fruta, logo) en la carpeta sitio/. */
+  elemento(slug: string): string | null;
 };
 
 export const SIN_MEDIOS: Medios = {
   imagen: () => null,
   video: () => null,
   arteRedes: () => null,
+  elemento: () => null,
 };
+
+/**
+ * Capacidad de bodega cuando la semilla no la indica: lo que haya o
+ * cuatro veces el mínimo, lo que sea mayor, redondeado a un número
+ * cómodo de leer (múltiplo de 50 o de 500).
+ */
+export function capacidadSugerida(stock: number, minimo: number) {
+  const base = Math.max(stock * 1.25, minimo * 4, 1);
+  const paso = base >= 2000 ? 500 : 50;
+  return Math.ceil(base / paso) * paso;
+}
 
 export type ResumenSemilla = {
   categorias: number;
@@ -126,8 +140,11 @@ export async function cargarSemilla(
         .values({
           nombre: i.nombre,
           unidad: i.unidad,
+          tipo: i.tipo,
           stockActual: i.stock,
           stockMinimo: i.minimo,
+          capacidad: i.capacidad ?? capacidadSugerida(i.stock, i.minimo),
+          imagenUrl: i.elemento ? medios.elemento(i.elemento) : null,
         })
         .returning({ id: t.insumo.id });
       insumoPorNombre.set(i.nombre, fila.id);

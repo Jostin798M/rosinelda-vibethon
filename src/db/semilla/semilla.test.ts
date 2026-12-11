@@ -1,5 +1,5 @@
 import { verifyPassword } from "better-auth/crypto";
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../conexion";
 import * as t from "../esquema";
@@ -11,6 +11,7 @@ const mediosFalsos: Medios = {
   imagen: (s) => `https://blob.test/productos/${s}.webp`,
   video: (s) => `https://blob.test/videos/${s}.mp4`,
   arteRedes: (s) => `https://blob.test/redes/${s}.webp`,
+  elemento: (s) => `https://blob.test/sitio/${s}.webp`,
 };
 
 let db: Db;
@@ -130,5 +131,26 @@ describe("semilla de demostración", () => {
     await cargarSemilla(db, mediosFalsos);
     expect(await db.$count(t.producto)).toBe(antes);
     expect(await db.$count(t.usuario)).toBe(USUARIOS.length);
+  });
+
+  it("cada insumo tiene tipo y una capacidad que cubre su mínimo", async () => {
+    const insumos = await db.select().from(t.insumo);
+    for (const i of insumos) {
+      if (i.nombre !== "Hielo") expect(i.tipo, i.nombre).not.toBe("otro");
+      expect(i.capacidad, i.nombre).toBeGreaterThanOrEqual(i.stockMinimo);
+    }
+    const tipos = new Set(insumos.map((i) => i.tipo));
+    for (const tipo of ["helado", "fruta", "lacteo", "empaque", "preparado"])
+      expect(tipos).toContain(tipo);
+  });
+
+  it("la fresa usa la foto real de la marca y el resto no inventa imágenes", async () => {
+    const conFoto = await db
+      .select({ nombre: t.insumo.nombre, url: t.insumo.imagenUrl })
+      .from(t.insumo)
+      .where(isNotNull(t.insumo.imagenUrl));
+    expect(conFoto).toEqual([
+      { nombre: "Fresa", url: "https://blob.test/sitio/fresa.webp" },
+    ]);
   });
 });

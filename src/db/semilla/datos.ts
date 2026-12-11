@@ -6,9 +6,19 @@
  * recetas y el stock son supuestos razonables para la demo: el negocio
  * no publica precios.
  */
-import type { Unidad } from "../esquema";
+import type { TipoInsumo, Unidad } from "../esquema";
 
-type Insumo = { nombre: string; unidad: Unidad; stock: number; minimo: number };
+type Insumo = {
+  nombre: string;
+  unidad: Unidad;
+  tipo: TipoInsumo;
+  stock: number;
+  minimo: number;
+  /** Lo que cabe en bodega llena; si no se indica, se calcula. */
+  capacidad?: number;
+  /** Elemento gráfico real de la marca (carpeta sitio/ en Blob), si lo hay. */
+  elemento?: string;
+};
 
 /** [nombre del insumo, cantidad en su unidad] */
 type Receta = [string, number][];
@@ -74,46 +84,193 @@ export const INSUMOS: Insumo[] = [
     return {
       nombre,
       unidad: "g" as const,
+      tipo: "helado" as const,
       stock: BAJO_MINIMO.has(nombre) ? 700 : 5000,
       minimo: 1000,
+      capacidad: 8000,
     };
   }),
-  { nombre: "Fresa", unidad: "g", stock: 4000, minimo: 1000 },
-  { nombre: "Durazno en almíbar", unidad: "g", stock: 3000, minimo: 800 },
-  { nombre: "Banano", unidad: "g", stock: 600, minimo: 800 },
-  { nombre: "Piña", unidad: "g", stock: 3000, minimo: 800 },
-  { nombre: "Papaya", unidad: "g", stock: 3000, minimo: 800 },
-  { nombre: "Mango", unidad: "g", stock: 2500, minimo: 600 },
-  { nombre: "Mora", unidad: "g", stock: 2000, minimo: 500 },
-  { nombre: "Crema chantilly", unidad: "g", stock: 3000, minimo: 800 },
-  { nombre: "Leche", unidad: "ml", stock: 10000, minimo: 3000 },
-  { nombre: "Queso rallado", unidad: "g", stock: 2500, minimo: 600 },
-  { nombre: "Queso en lonchas", unidad: "g", stock: 2000, minimo: 500 },
-  { nombre: "Salsa de mora", unidad: "ml", stock: 2000, minimo: 500 },
-  { nombre: "Salsa de chocolate", unidad: "ml", stock: 2000, minimo: 500 },
-  { nombre: "Nutella", unidad: "g", stock: 1000, minimo: 300 },
-  { nombre: "Grageas", unidad: "g", stock: 800, minimo: 200 },
-  { nombre: "Jarabe para granizado", unidad: "ml", stock: 3000, minimo: 800 },
-  { nombre: "Hielo", unidad: "g", stock: 20000, minimo: 5000 },
-  { nombre: "Café en grano", unidad: "g", stock: 2000, minimo: 500 },
-  { nombre: "Chocolate en polvo", unidad: "g", stock: 1000, minimo: 300 },
-  { nombre: "Barquillos", unidad: "unidad", stock: 40, minimo: 50 },
-  { nombre: "Conos", unidad: "unidad", stock: 300, minimo: 80 },
-  { nombre: "Canastas de galleta", unidad: "unidad", stock: 100, minimo: 30 },
-  { nombre: "Vasos", unidad: "unidad", stock: 500, minimo: 100 },
-  { nombre: "Paletas de fruta", unidad: "unidad", stock: 120, minimo: 30 },
-  { nombre: "Mezcla para crepes", unidad: "ml", stock: 3000, minimo: 800 },
-  { nombre: "Mezcla para waffles", unidad: "ml", stock: 3000, minimo: 800 },
-  { nombre: "Pan de molde", unidad: "unidad", stock: 120, minimo: 30 },
-  { nombre: "Jamón", unidad: "g", stock: 2000, minimo: 500 },
-  { nombre: "Huevos", unidad: "unidad", stock: 90, minimo: 30 },
-  { nombre: "Nachos", unidad: "g", stock: 1500, minimo: 400 },
-  { nombre: "Aceitunas", unidad: "unidad", stock: 100, minimo: 30 },
-  { nombre: "Humitas", unidad: "unidad", stock: 40, minimo: 10 },
-  { nombre: "Quimbolitos", unidad: "unidad", stock: 40, minimo: 10 },
-  { nombre: "Tamales lojanos", unidad: "unidad", stock: 30, minimo: 10 },
-  { nombre: "Arepas", unidad: "unidad", stock: 30, minimo: 10 },
-  { nombre: "Quesadillas", unidad: "unidad", stock: 30, minimo: 10 },
+  {
+    nombre: "Fresa",
+    tipo: "fruta",
+    elemento: "fresa",
+    unidad: "g",
+    stock: 4000,
+    minimo: 1000,
+  },
+  {
+    nombre: "Durazno en almíbar",
+    tipo: "fruta",
+    unidad: "g",
+    stock: 3000,
+    minimo: 800,
+  },
+  { nombre: "Banano", tipo: "fruta", unidad: "g", stock: 600, minimo: 800 },
+  { nombre: "Piña", tipo: "fruta", unidad: "g", stock: 3000, minimo: 800 },
+  { nombre: "Papaya", tipo: "fruta", unidad: "g", stock: 3000, minimo: 800 },
+  { nombre: "Mango", tipo: "fruta", unidad: "g", stock: 2500, minimo: 600 },
+  { nombre: "Mora", tipo: "fruta", unidad: "g", stock: 2000, minimo: 500 },
+  {
+    nombre: "Crema chantilly",
+    tipo: "lacteo",
+    unidad: "g",
+    stock: 3000,
+    minimo: 800,
+  },
+  { nombre: "Leche", tipo: "lacteo", unidad: "ml", stock: 10000, minimo: 3000 },
+  {
+    nombre: "Queso rallado",
+    tipo: "lacteo",
+    unidad: "g",
+    stock: 2500,
+    minimo: 600,
+  },
+  {
+    nombre: "Queso en lonchas",
+    tipo: "lacteo",
+    unidad: "g",
+    stock: 2000,
+    minimo: 500,
+  },
+  {
+    nombre: "Salsa de mora",
+    tipo: "topping",
+    unidad: "ml",
+    stock: 2000,
+    minimo: 500,
+  },
+  {
+    nombre: "Salsa de chocolate",
+    tipo: "topping",
+    unidad: "ml",
+    stock: 2000,
+    minimo: 500,
+  },
+  { nombre: "Nutella", tipo: "topping", unidad: "g", stock: 1000, minimo: 300 },
+  { nombre: "Grageas", tipo: "topping", unidad: "g", stock: 800, minimo: 200 },
+  {
+    nombre: "Jarabe para granizado",
+    tipo: "topping",
+    unidad: "ml",
+    stock: 3000,
+    minimo: 800,
+  },
+  { nombre: "Hielo", tipo: "otro", unidad: "g", stock: 20000, minimo: 5000 },
+  {
+    nombre: "Café en grano",
+    tipo: "cafeteria",
+    unidad: "g",
+    stock: 2000,
+    minimo: 500,
+  },
+  {
+    nombre: "Chocolate en polvo",
+    tipo: "cafeteria",
+    unidad: "g",
+    stock: 1000,
+    minimo: 300,
+  },
+  {
+    nombre: "Barquillos",
+    tipo: "empaque",
+    unidad: "unidad",
+    stock: 40,
+    minimo: 50,
+  },
+  {
+    nombre: "Conos",
+    tipo: "empaque",
+    unidad: "unidad",
+    stock: 300,
+    minimo: 80,
+  },
+  {
+    nombre: "Canastas de galleta",
+    tipo: "empaque",
+    unidad: "unidad",
+    stock: 100,
+    minimo: 30,
+  },
+  {
+    nombre: "Vasos",
+    tipo: "empaque",
+    unidad: "unidad",
+    stock: 500,
+    minimo: 100,
+  },
+  {
+    nombre: "Paletas de fruta",
+    tipo: "preparado",
+    unidad: "unidad",
+    stock: 120,
+    minimo: 30,
+  },
+  {
+    nombre: "Mezcla para crepes",
+    tipo: "cocina",
+    unidad: "ml",
+    stock: 3000,
+    minimo: 800,
+  },
+  {
+    nombre: "Mezcla para waffles",
+    tipo: "cocina",
+    unidad: "ml",
+    stock: 3000,
+    minimo: 800,
+  },
+  {
+    nombre: "Pan de molde",
+    tipo: "cocina",
+    unidad: "unidad",
+    stock: 120,
+    minimo: 30,
+  },
+  { nombre: "Jamón", tipo: "cocina", unidad: "g", stock: 2000, minimo: 500 },
+  { nombre: "Huevos", tipo: "cocina", unidad: "unidad", stock: 90, minimo: 30 },
+  { nombre: "Nachos", tipo: "cocina", unidad: "g", stock: 1500, minimo: 400 },
+  {
+    nombre: "Aceitunas",
+    tipo: "cocina",
+    unidad: "unidad",
+    stock: 100,
+    minimo: 30,
+  },
+  {
+    nombre: "Humitas",
+    tipo: "preparado",
+    unidad: "unidad",
+    stock: 40,
+    minimo: 10,
+  },
+  {
+    nombre: "Quimbolitos",
+    tipo: "preparado",
+    unidad: "unidad",
+    stock: 40,
+    minimo: 10,
+  },
+  {
+    nombre: "Tamales lojanos",
+    tipo: "preparado",
+    unidad: "unidad",
+    stock: 30,
+    minimo: 10,
+  },
+  {
+    nombre: "Arepas",
+    tipo: "preparado",
+    unidad: "unidad",
+    stock: 30,
+    minimo: 10,
+  },
+  {
+    nombre: "Quesadillas",
+    tipo: "preparado",
+    unidad: "unidad",
+    stock: 30,
+    minimo: 10,
+  },
 ];
 
 // --- Catálogo --------------------------------------------------------------
