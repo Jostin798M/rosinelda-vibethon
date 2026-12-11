@@ -8,14 +8,53 @@ import {
   claseCampo,
   Interruptor,
 } from "@/components/ui/formulario";
-import type { Unidad } from "@/db/esquema";
+import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
-import { NOMBRE_UNIDAD, sufijoUnidad } from "@/lib/cantidades";
+import {
+  formatearCantidad,
+  NOMBRE_TIPO,
+  NOMBRE_UNIDAD,
+  sufijoUnidad,
+} from "@/lib/cantidades";
 
 type Accion = (
   previo: EstadoAccion,
   formData: FormData,
 ) => Promise<EstadoAccion>;
+
+function SelectorTipo({
+  estado,
+  valor,
+}: {
+  estado: EstadoAccion;
+  valor: TipoInsumo;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor="tipo" className="block text-sm font-semibold">
+        Tipo
+      </label>
+      <select
+        // React restablece el formulario tras cada envío y un <select> no
+        // toma el nuevo defaultValue: la key lo vuelve a crear con lo elegido.
+        key={estado.vez ?? 0}
+        id="tipo"
+        name="tipo"
+        defaultValue={estado.valores?.tipo ?? valor}
+        className={claseCampo}
+      >
+        {TIPOS_INSUMO.map((t) => (
+          <option key={t} value={t}>
+            {NOMBRE_TIPO[t]}
+          </option>
+        ))}
+      </select>
+      {estado.errores?.tipo && (
+        <p className="text-sm text-fucsia-700">{estado.errores.tipo}</p>
+      )}
+    </div>
+  );
+}
 
 const tarjeta = "space-y-4 rounded-2xl border border-chocolate/10 bg-white p-5";
 
@@ -76,7 +115,7 @@ export function FormularioAjuste({
         estado={estado}
         inputMode="numeric"
         sufijo={sufijoUnidad(unidad)}
-        defaultValue={String(actual)}
+        ayuda={`Según el sistema: ${formatearCantidad(actual, unidad)}.`}
         required
       />
       <Campo
@@ -98,7 +137,13 @@ export function FormularioEdicion({
   unidad,
 }: {
   accion: Accion;
-  valores: { nombre: string; stockMinimo: number; activo: boolean };
+  valores: {
+    nombre: string;
+    tipo: TipoInsumo;
+    stockMinimo: number;
+    capacidad: number | null;
+    activo: boolean;
+  };
   unidad: Unidad;
 }) {
   const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
@@ -122,6 +167,16 @@ export function FormularioEdicion({
         ayuda="Por debajo de esto aparece la alerta."
         required
       />
+      <Campo
+        etiqueta="Capacidad de bodega"
+        nombre="capacidad"
+        estado={estado}
+        inputMode="numeric"
+        sufijo={sufijoUnidad(unidad)}
+        defaultValue={valores.capacidad ? String(valores.capacidad) : ""}
+        ayuda="Lo que cabe con la bodega llena. Opcional."
+      />
+      <SelectorTipo estado={estado} valor={valores.tipo} />
       <p className="text-sm text-chocolate-600">
         Unidad: {NOMBRE_UNIDAD[unidad]}. No se cambia porque las recetas y el
         historial están en esa unidad.
@@ -154,6 +209,7 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
           Unidad
         </label>
         <select
+          key={estado.vez ?? 0}
           id="unidad"
           name="unidad"
           defaultValue={estado.valores?.unidad ?? "g"}
@@ -185,6 +241,14 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
           required
         />
       </div>
+      <Campo
+        etiqueta="Capacidad de bodega"
+        nombre="capacidad"
+        estado={estado}
+        inputMode="numeric"
+        ayuda="Lo que cabe con la bodega llena, en la misma unidad. Opcional."
+      />
+      <SelectorTipo estado={estado} valor="otro" />
       <Aviso estado={estado} />
       <BotonGuardar>Crear insumo</BotonGuardar>
     </form>

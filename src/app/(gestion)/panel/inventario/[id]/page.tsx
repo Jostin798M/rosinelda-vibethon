@@ -6,7 +6,7 @@ import { VOLVER } from "@/components/movimiento/tipos";
 import { historialDeInsumo, obtenerInsumo } from "@/datos/inventario";
 import { db } from "@/db";
 import type { TipoMovimiento } from "@/db/esquema";
-import { formatearCantidad } from "@/lib/cantidades";
+import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { ajusteAccion, editarInsumoAccion, ingresoAccion } from "../acciones";
@@ -35,7 +35,7 @@ const fecha = new Intl.DateTimeFormat("es-EC", {
 });
 
 async function Detalle({ params }: { params: Promise<{ id: string }> }) {
-  const { user } = await exigirPermiso("inventario:consultar");
+  const { user } = await exigirPermiso("insumos:consultar");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const [insumo, movimientos] = await Promise.all([
@@ -50,12 +50,26 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
     <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-8">
         <header className="entrada">
+          <p className="text-sm font-semibold text-chocolate-600">
+            {NOMBRE_TIPO[insumo.tipo]}
+          </p>
           <h1 className="text-4xl">{insumo.nombre}</h1>
           <p className="mt-4 font-titulo text-5xl tabular-nums">
             {formatearCantidad(insumo.stockActual, insumo.unidad)}
+            {insumo.capacidad && (
+              <span className="font-sans text-lg text-chocolate-600">
+                {" "}
+                de {formatearCantidad(insumo.capacidad, insumo.unidad)}
+              </span>
+            )}
           </p>
           <div className="mt-3 max-w-sm">
-            <Nivel actual={insumo.stockActual} minimo={insumo.stockMinimo} />
+            <Nivel
+              actual={insumo.stockActual}
+              minimo={insumo.stockMinimo}
+              capacidad={insumo.capacidad}
+              grueso
+            />
           </div>
           <p className="mt-2 text-sm text-chocolate-600">
             Mínimo {formatearCantidad(insumo.stockMinimo, insumo.unidad)}
@@ -126,7 +140,9 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
             unidad={insumo.unidad}
             valores={{
               nombre: insumo.nombre,
+              tipo: insumo.tipo,
               stockMinimo: insumo.stockMinimo,
+              capacidad: insumo.capacidad,
               activo: insumo.activo,
             }}
           />
@@ -143,11 +159,11 @@ export default function PaginaInsumo({
     <Escena>
       <section className="max-w-6xl">
         <Link
-          href="/panel/inventario"
+          href="/panel/inventario/materia-prima"
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
-          ← Inventario
+          ← Materia prima
         </Link>
         <Suspense
           fallback={

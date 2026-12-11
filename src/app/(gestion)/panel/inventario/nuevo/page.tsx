@@ -18,11 +18,11 @@ export default function NuevoInsumo() {
     <Escena>
       <section className="max-w-4xl">
         <Link
-          href="/panel/inventario"
+          href="/panel/inventario/materia-prima"
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
-          ← Inventario
+          ← Materia prima
         </Link>
         <h1 className="entrada mb-8 text-4xl [--paso:1]">Nuevo insumo</h1>
         <div className="entrada [--paso:2]">
