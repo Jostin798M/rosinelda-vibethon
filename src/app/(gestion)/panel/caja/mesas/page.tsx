@@ -48,7 +48,7 @@ export default async function PaginaMesas() {
               className={`tarjeta-viva flex h-full flex-col rounded-[1.25rem] p-1.5 active:scale-[0.97] ${
                 m.cuenta
                   ? "bg-fucsia-700 text-white"
-                  : "bg-white shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
+                  : "bg-papel shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
               }`}
             >
               <span

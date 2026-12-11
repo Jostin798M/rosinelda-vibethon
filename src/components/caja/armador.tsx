@@ -347,7 +347,7 @@ export function ArmadorHelado({
                 <h3 id="paso-listo" className="text-2xl">
                   Así queda
                 </h3>
-                <ul className="mt-4 divide-y divide-dashed divide-chocolate/15 rounded-2xl bg-white px-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
+                <ul className="mt-4 divide-y divide-dashed divide-chocolate/15 rounded-2xl bg-papel px-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
                   {[...new Set(partes)].map((id) => {
                     const n = partes.filter((x) => x === id).length;
                     const p = porId.get(id);

@@ -11,7 +11,9 @@ export function DibujoMesa({
   ocupada: boolean;
 }) {
   const mesa = ocupada ? "var(--color-crema)" : "var(--color-crema-300)";
-  const silla = ocupada ? "rgb(255 255 255 / 0.55)" : "rgb(61 28 12 / 0.18)";
+  const silla = ocupada
+    ? "rgb(255 255 255 / 0.55)"
+    : "color-mix(in srgb, var(--color-chocolate) 22%, transparent)";
   const sillas: { x: number; y: number; w: number; h: number }[] = [];
   const cx = 80;
   const cy = 50;

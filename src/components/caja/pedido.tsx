@@ -107,7 +107,7 @@ export function usePedido() {
 const PARTES_DE_HELADO = ["conos", "sabores", "toppings"];
 
 const chip =
-  "h-10 shrink-0 rounded-full bg-white px-4 text-sm font-semibold shadow-[0_0_0_1px_rgb(61_28_12/0.12)] transition-[background-color,box-shadow] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.4)] aria-pressed:bg-chocolate aria-pressed:text-crema aria-pressed:shadow-[inset_0_-2px_0_rgb(0_0_0/0.3)]";
+  "h-10 shrink-0 rounded-full bg-papel px-4 text-sm font-semibold shadow-[0_0_0_1px_rgb(61_28_12/0.12)] transition-[background-color,box-shadow] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.4)] aria-pressed:bg-chocolate aria-pressed:text-crema aria-pressed:shadow-[inset_0_-2px_0_rgb(0_0_0/0.3)]";
 
 /** Tarjeta del catálogo: la foto va adentro, con su propio borde redondeado. */
 const claseTarjeta =
@@ -292,7 +292,7 @@ function TarjetaCaja({
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
         aria-label={`Agregar ${p.nombre}`}
-        className={`${claseTarjeta} bg-white disabled:cursor-not-allowed disabled:opacity-55`}
+        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed disabled:opacity-55`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
           {p.imagenUrl && (
@@ -313,7 +313,7 @@ function TarjetaCaja({
             </span>
           )}
           {p.estado !== "disponible" && (
-            <span className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-chocolate">
+            <span className="absolute bottom-2 left-2 rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
               {p.estado === "agotado" ? "Agotado" : `Quedan ${p.porciones}`}
             </span>
           )}

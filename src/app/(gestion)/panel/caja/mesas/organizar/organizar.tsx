@@ -30,7 +30,7 @@ export function NuevaMesa() {
     <form
       action={enviar}
       key={estado.ok ? estado.vez : "nueva"}
-      className="space-y-3 rounded-3xl border border-chocolate/10 bg-white p-5"
+      className="space-y-3 rounded-3xl border border-chocolate/10 bg-papel p-5"
     >
       <h2 className="text-xl">Nueva mesa</h2>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
@@ -63,7 +63,7 @@ export function FilaMesa({ mesa: m }: { mesa: MesaEnUso }) {
     ESTADO_INICIAL,
   );
   return (
-    <li className="rounded-3xl border border-chocolate/10 bg-white p-4">
+    <li className="rounded-3xl border border-chocolate/10 bg-papel p-4">
       <form action={enviar} className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {m.ocupada && (

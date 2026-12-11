@@ -130,7 +130,7 @@ export function VentaRapida({
       <div className="ticket-sombra max-lg:contents lg:sticky lg:top-6 lg:self-start">
         <aside
           aria-label="Pedido"
-          className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:static lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:bg-white lg:p-6 lg:shadow-none lg:flex lg:flex-col ticket`}
+          className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:static lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:bg-papel lg:p-6 lg:shadow-none lg:flex lg:flex-col ticket`}
         >
           {resumen}
         </aside>

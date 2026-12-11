@@ -33,7 +33,7 @@ const ETIQUETA: Record<EstadoDisponibilidad, string> = {
 function Insignia({ p }: { p: ProductoDisponible }) {
   if (!p.activo) {
     return (
-      <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-chocolate-600">
+      <span className="rounded-full bg-papel/90 px-3 py-1 text-xs font-semibold text-chocolate-600">
         No está a la venta
       </span>
     );
@@ -53,7 +53,7 @@ function Insignia({ p }: { p: ProductoDisponible }) {
     );
   }
   return (
-    <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-verde">
+    <span className="rounded-full bg-papel px-3 py-1 text-xs font-semibold text-verde">
       {p.porciones > 99 ? "+99" : p.porciones} porciones
     </span>
   );
@@ -105,7 +105,7 @@ export function ProductosDisponibles({
             type="button"
             aria-pressed={estado === e}
             onClick={() => setEstado(estado === e ? null : e)}
-            className="rounded-2xl border border-chocolate/10 bg-white px-3 py-3 text-left transition-colors hover:border-chocolate/30 aria-pressed:border-chocolate aria-pressed:ring-1 aria-pressed:ring-chocolate"
+            className="rounded-2xl border border-chocolate/10 bg-papel px-3 py-3 text-left transition-colors hover:border-chocolate/30 aria-pressed:border-chocolate aria-pressed:ring-1 aria-pressed:ring-chocolate"
           >
             <span className="block font-titulo text-3xl tabular-nums">
               {cuenta(e)}
@@ -154,7 +154,7 @@ export function ProductosDisponibles({
               <Link
                 href={`/panel/inventario/producto/${p.id}`}
                 transitionTypes={AVANZAR}
-                className="tarjeta-viva group block h-full overflow-hidden rounded-2xl border border-chocolate/10 bg-white transition-colors hover:border-chocolate/30"
+                className="tarjeta-viva group block h-full overflow-hidden rounded-2xl border border-chocolate/10 bg-papel transition-colors hover:border-chocolate/30"
               >
                 <div className="relative">
                   <Retrato

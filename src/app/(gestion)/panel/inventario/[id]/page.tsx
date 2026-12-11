@@ -47,7 +47,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
     <div
       className={`grid gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
     >
-      <header className="entrada grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-white p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
+      <header className="entrada grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
         <div className="overflow-hidden rounded-2xl">
           <Retrato
             nombre={insumo.nombre}
@@ -109,7 +109,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         {movimientos.length === 0 ? (
           <p className="text-chocolate-600">Todavía no hay movimientos.</p>
         ) : (
-          <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-white">
+          <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
             {movimientos.map((m) => (
               <li
                 key={m.id}

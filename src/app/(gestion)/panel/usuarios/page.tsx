@@ -21,7 +21,7 @@ async function ListaUsuarios() {
     .orderBy(asc(usuario.role), asc(usuario.name));
 
   return (
-    <ul className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-white">
+    <ul className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
       {usuarios.map((u, i) => (
         <li
           key={u.id}

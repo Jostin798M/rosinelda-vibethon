@@ -128,7 +128,7 @@ export function Cobro({
               type="button"
               aria-pressed={metodo === x.valor}
               onClick={() => setMetodo(x.valor)}
-              className="rounded-xl px-2 py-3 text-sm font-semibold text-chocolate-600 transition-colors aria-pressed:bg-white aria-pressed:text-chocolate aria-pressed:shadow-sm"
+              className="rounded-xl px-2 py-3 text-sm font-semibold text-chocolate-600 transition-colors aria-pressed:bg-papel aria-pressed:text-chocolate aria-pressed:shadow-sm"
             >
               {x.titulo}
             </button>

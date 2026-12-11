@@ -23,11 +23,40 @@
   --color-amarillo: #f5ce3e;
   --color-verde: #1f7a4d; /* solo estados de éxito en el panel */
 
+  /* Superficies de tarjetas y campos (blanco en claro, café en oscuro). */
+  --color-papel: #ffffff;
+  /* El menú lateral es oscuro en los dos modos: usa colores fijos. */
+  --color-cacao: #3d1c0c;
+  --color-leche: #fff7ec;
+
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--font-fraunces), ui-serif, Georgia, serif;
 
   --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/*
+ * Modo oscuro: los mismos nombres de color con otros valores. El crema
+ * pasa a ser el fondo café y el chocolate la letra clara, así que casi
+ * toda la app cambia sola. Solo en pantalla: al imprimir una factura,
+ * siempre sale en papel claro.
+ */
+@media screen {
+  :root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --color-crema: #1a0e08;
+    --color-crema-200: #231309;
+    --color-crema-300: #3a2618;
+    --color-chocolate: #f6e9d8;
+    --color-chocolate-700: #e3cdb4;
+    --color-chocolate-600: #c4aa92;
+    --color-papel: #2a180e;
+    --color-fucsia-700: #de3480;
+    --color-fucsia-50: #3d1529;
+    --color-verde: #5fcf98;
+    --color-cacao: #0f0703;
+  }
 }
 
 @layer base {
@@ -299,7 +328,7 @@ html[data-historial="avanzar"] {
   }
 
   .boton-suave {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border border-chocolate/15 bg-white px-5 font-semibold text-chocolate select-none;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border border-chocolate/15 bg-papel px-5 font-semibold text-chocolate select-none;
     box-shadow: inset 0 -2px 0 rgb(61 28 12 / 0.08);
     transition:
       translate 120ms var(--ease-suave),
@@ -318,7 +347,7 @@ html[data-historial="avanzar"] {
 
   /* Opción que se elige (base, sabor, topping). */
   .opcion {
-    @apply relative rounded-2xl border-2 border-transparent bg-white text-left font-semibold select-none;
+    @apply relative rounded-2xl border-2 border-transparent bg-papel text-left font-semibold select-none;
     box-shadow:
       0 1px 0 rgb(61 28 12 / 0.06),
       0 0 0 1px rgb(61 28 12 / 0.1);
@@ -375,5 +404,85 @@ html[data-historial="avanzar"] {
   .ticket-sombra {
     filter: drop-shadow(0 10px 18px rgb(61 28 12 / 0.12))
       drop-shadow(0 1px 1px rgb(61 28 12 / 0.1));
+  }
+}
+
+/*
+ * Cambio de tema «derretido»: la vista nueva baja desde arriba con un
+ * borde que chorrea, como helado o chocolate que se derrite. La máscara
+ * mide 3 pantallas de alto: arriba es sólida, luego vienen las gotas y
+ * abajo es transparente; se desliza de abajo hacia arriba.
+ */
+html.derritiendo::view-transition-old(root) {
+  animation: none;
+}
+html.derritiendo::view-transition-new(root) {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V104C97 104 96 110 95 116C94 122 90 122 89 116C88 108 86 103 82 103C78 103 77 120 75 128C73 136 68 136 67 128C66 118 64 104 60 104C55 104 54 112 52 118C50 124 46 124 45 118C44 110 41 103 37 103C33 103 32 124 30 132C28 140 23 140 22 132C21 122 19 104 15 104C11 104 10 112 8 117C6 122 2 122 1 117C0.5 112 0 106 0 104Z'/%3E%3C/svg%3E")
+    0 100% / 100% 300% no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V104C97 104 96 110 95 116C94 122 90 122 89 116C88 108 86 103 82 103C78 103 77 120 75 128C73 136 68 136 67 128C66 118 64 104 60 104C55 104 54 112 52 118C50 124 46 124 45 118C44 110 41 103 37 103C33 103 32 124 30 132C28 140 23 140 22 132C21 122 19 104 15 104C11 104 10 112 8 117C6 122 2 122 1 117C0.5 112 0 106 0 104Z'/%3E%3C/svg%3E")
+    0 100% / 100% 300% no-repeat;
+  animation: derretir 1100ms cubic-bezier(0.55, 0, 0.25, 1) both;
+}
+@keyframes derretir {
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+
+/*
+ * Menú lateral del celular. El cajón entra desde la izquierda con un
+ * pequeño rebote; su borde derecho es ondulado como chocolate que
+ * chorrea; las secciones llegan una tras otra.
+ */
+.cajon::backdrop {
+  background: rgb(15 7 3 / 0.55);
+  animation: aparecer-fondo 300ms ease-out both;
+}
+.cajon[open] {
+  animation: cajon-entra 480ms var(--ease-rebote) both;
+}
+.cajon[data-cerrando] {
+  animation: cajon-sale 260ms var(--ease-suave) both;
+}
+.cajon[data-cerrando]::backdrop {
+  animation: aparecer-fondo 260ms ease-in reverse both;
+}
+.cajon-papel {
+  /* Borde derecho ondulado. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) left / calc(100% - 14px) 100% no-repeat,
+    radial-gradient(circle at 0 50%, #000 13px, transparent 13.5px) right / 14px
+    34px repeat-y;
+  mask:
+    linear-gradient(#000 0 0) left / calc(100% - 14px) 100% no-repeat,
+    radial-gradient(circle at 0 50%, #000 13px, transparent 13.5px) right / 14px
+    34px repeat-y;
+}
+.cajon[open]:not([data-cerrando]) .cajon-item {
+  animation: cajon-item 420ms var(--ease-suave) both;
+  animation-delay: calc(120ms + var(--i) * 55ms);
+}
+@keyframes cajon-entra {
+  from {
+    translate: -105% 0;
+  }
+}
+@keyframes cajon-sale {
+  to {
+    translate: -105% 0;
+  }
+}
+@keyframes cajon-item {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+}
+@keyframes aparecer-fondo {
+  from {
+    opacity: 0;
   }
 }

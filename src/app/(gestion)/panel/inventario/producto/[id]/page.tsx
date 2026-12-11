@@ -115,7 +115,7 @@ export default async function PaginaProducto({
                 Para cuántas porciones alcanza cada ingrediente. Manda el que
                 alcanza para menos.
               </p>
-              <ul className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-white">
+              <ul className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
                 {p.receta.map((l, n) => {
                   const limita = l.nombre === p.limitante;
                   return (

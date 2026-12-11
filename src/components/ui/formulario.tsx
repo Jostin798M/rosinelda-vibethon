@@ -8,7 +8,7 @@ import { useFormStatus } from "react-dom";
 import type { EstadoAccion } from "@/lib/acciones";
 
 export const claseCampo =
-  "h-12 w-full rounded-xl border border-chocolate/20 bg-white px-4 text-base outline-none transition-colors focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20 aria-[invalid=true]:border-fucsia-700 disabled:bg-crema-200 disabled:text-chocolate-600";
+  "h-12 w-full rounded-xl border border-chocolate/20 bg-papel px-4 text-base outline-none transition-colors focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20 aria-[invalid=true]:border-fucsia-700 disabled:bg-crema-200 disabled:text-chocolate-600";
 
 type PropsCampo = {
   etiqueta: string;
@@ -101,7 +101,7 @@ export function Interruptor({
         aria-hidden
         className="relative mt-0.5 h-7 w-12 shrink-0 rounded-full bg-chocolate/20 transition-colors peer-checked:bg-verde peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-fucsia-700 peer-checked:[&>span]:translate-x-5"
       >
-        <span className="absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform duration-200" />
+        <span className="absolute top-1 left-1 size-5 rounded-full bg-papel shadow transition-transform duration-200" />
       </span>
     </label>
   );

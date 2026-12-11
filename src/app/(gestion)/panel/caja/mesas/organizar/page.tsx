@@ -62,7 +62,7 @@ export default async function PaginaOrganizarMesas() {
           {quitadas.length > 0 && (
             <section
               aria-labelledby="titulo-quitadas"
-              className="rounded-3xl border border-chocolate/10 bg-white p-5"
+              className="rounded-3xl border border-chocolate/10 bg-papel p-5"
             >
               <h3 id="titulo-quitadas" className="text-xl">
                 Quitadas

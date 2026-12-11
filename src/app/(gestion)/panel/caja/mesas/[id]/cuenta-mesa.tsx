@@ -298,7 +298,7 @@ export function CuentaMesa({
       */}
       <aside
         aria-label="Ronda y cuenta"
-        className={`${verPanel ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:rounded-3xl lg:border lg:border-chocolate/10 lg:bg-white lg:p-5 lg:shadow-none lg:block lg:overflow-y-auto`}
+        className={`${verPanel ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:rounded-3xl lg:border lg:border-chocolate/10 lg:bg-papel lg:p-5 lg:shadow-none lg:block lg:overflow-y-auto`}
       >
         {panel}
       </aside>

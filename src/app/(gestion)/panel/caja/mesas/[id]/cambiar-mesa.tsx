@@ -42,7 +42,7 @@ export function CambiarMesa({
       className={`flex flex-col items-start rounded-2xl border p-3 text-left transition-[transform,border-color] active:scale-[0.97] disabled:opacity-50 ${
         m.cuenta
           ? "border-fucsia-700/30 bg-fucsia-50 hover:border-fucsia-700"
-          : "border-chocolate/10 bg-white hover:border-chocolate/40"
+          : "border-chocolate/10 bg-papel hover:border-chocolate/40"
       }`}
     >
       <span className="font-semibold">{m.nombre}</span>

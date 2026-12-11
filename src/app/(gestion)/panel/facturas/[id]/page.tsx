@@ -65,7 +65,7 @@ export default async function PaginaFactura({
 
         <article
           aria-label={`Factura ${f.numeroCompleto}`}
-          className="entrada relative overflow-hidden rounded-3xl border border-chocolate/10 bg-white p-6 [--paso:1] sm:p-8 print:rounded-none print:border-0 print:p-0"
+          className="entrada relative overflow-hidden rounded-3xl border border-chocolate/10 bg-papel p-6 [--paso:1] sm:p-8 print:rounded-none print:border-0 print:p-0"
         >
           {anulada && (
             <p

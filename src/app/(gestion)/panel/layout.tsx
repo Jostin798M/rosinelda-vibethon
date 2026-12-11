@@ -6,8 +6,10 @@ import { Compartido } from "@/components/movimiento/compartido";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { BotonSalir } from "@/components/panel/boton-salir";
+import { MenuMovil } from "@/components/panel/menu-movil";
 import { MenuPanel } from "@/components/panel/menu-panel";
 import { NOMBRE_ROL, SECCIONES } from "@/components/panel/navegacion";
+import { BotonTema } from "@/components/tema/boton-tema";
 import { urlMedio } from "@/lib/medios";
 import { puede } from "@/lib/permisos";
 import { exigirSesion } from "@/lib/sesion";
@@ -36,8 +38,19 @@ async function Usuario() {
     }),
   );
   return (
-    <>
-      <MenuPanel enlaces={enlaces} />
+    <div className="contents lg:flex lg:flex-1 lg:flex-col">
+      <div className="hidden lg:block">
+        <MenuPanel enlaces={enlaces} />
+      </div>
+      <div className="lg:hidden">
+        {/* Celular: botón «Menú» arriba a la derecha que abre el cajón. */}
+        <MenuMovil
+          enlaces={enlaces}
+          nombre={user.name}
+          rol={NOMBRE_ROL[user.role ?? ""] ?? user.role ?? ""}
+          iniciales={iniciales(user.name)}
+        />
+      </div>
       <div
         className="entrada hidden border-t border-white/10 pt-5 lg:mt-auto lg:block"
         style={paso(enlaces.length + 1)}
@@ -51,16 +64,17 @@ async function Usuario() {
           </span>
           <div className="min-w-0">
             <p className="truncate font-semibold">{user.name}</p>
-            <p className="text-sm text-crema/60">
+            <p className="text-sm text-leche/60">
               {NOMBRE_ROL[user.role ?? ""] ?? user.role}
             </p>
           </div>
         </div>
-        <div className="mt-4">
+        <div className="mt-5 space-y-4">
+          <BotonTema />
           <BotonSalir />
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -70,7 +84,7 @@ function UsuarioCargando() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="h-9 w-24 animate-pulse rounded-full bg-white/10 lg:w-full"
+          className={`h-9 w-24 animate-pulse rounded-full bg-white/10 lg:block lg:w-full ${i > 1 ? "hidden" : ""}`}
         />
       ))}
     </div>
@@ -91,7 +105,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <Escena>
       <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr] print:block">
-        <aside className="sticky top-0 z-10 flex flex-col gap-3 bg-chocolate px-4 pt-3 pb-2 text-crema print:hidden lg:h-dvh lg:gap-8 lg:px-5 lg:py-7">
+        <aside className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:py-7">
           <div className="flex items-center justify-between">
             <Link href="/panel" className="flex items-center gap-2.5">
               <Compartido nombre="logo-rosinelda">
@@ -100,19 +114,16 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
                   alt=""
                   width={40}
                   height={40}
-                  className="rounded-full ring-2 ring-crema/20"
+                  className="rounded-full ring-2 ring-leche/20"
                 />
               </Compartido>
               <span className="leading-tight">
                 <span className="block font-titulo text-xl">Rosinelda</span>
-                <span className="hidden text-xs text-crema/60 lg:block">
+                <span className="hidden text-xs text-leche/60 lg:block">
                   Heladería · Ibarra
                 </span>
               </span>
             </Link>
-            <div className="lg:hidden">
-              <BotonSalir />
-            </div>
           </div>
           <Suspense fallback={<UsuarioCargando />}>
             <Usuario />

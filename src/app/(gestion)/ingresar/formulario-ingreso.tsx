@@ -76,7 +76,7 @@ export function FormularioIngreso() {
           inputMode="email"
           autoComplete="username"
           required
-          className="h-12 w-full rounded-xl border border-chocolate/20 bg-white px-4 text-base transition-colors outline-none focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20"
+          className="h-12 w-full rounded-xl border border-chocolate/20 bg-papel px-4 text-base transition-colors outline-none focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20"
         />
       </div>
 
@@ -100,7 +100,7 @@ export function FormularioIngreso() {
           type={mostrar ? "text" : "password"}
           autoComplete="current-password"
           required
-          className="h-12 w-full rounded-xl border border-chocolate/20 bg-white px-4 text-base transition-colors outline-none focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20"
+          className="h-12 w-full rounded-xl border border-chocolate/20 bg-papel px-4 text-base transition-colors outline-none focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20"
         />
       </div>
 

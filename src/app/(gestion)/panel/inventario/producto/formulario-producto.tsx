@@ -169,7 +169,7 @@ export function FormularioProducto({
     <form
       action={enviar}
       noValidate
-      className="space-y-5 rounded-2xl border border-chocolate/10 bg-white p-5"
+      className="space-y-5 rounded-2xl border border-chocolate/10 bg-papel p-5"
     >
       <h2 className="text-xl">Editar producto</h2>
       <Campo
