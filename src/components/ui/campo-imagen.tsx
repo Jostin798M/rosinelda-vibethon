@@ -34,11 +34,14 @@ async function reducir(original: File): Promise<File> {
 export function CampoImagen({
   actual,
   etiqueta = "Foto",
+  nombre = "imagen",
   ayuda,
   error,
 }: {
   actual: string | null;
   etiqueta?: string;
+  /** Nombre del campo en el formulario. */
+  nombre?: string;
   ayuda?: string;
   error?: string;
 }) {
@@ -122,7 +125,7 @@ export function CampoImagen({
       <input
         ref={entrada}
         id={id}
-        name="imagen"
+        name={nombre}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/avif"
         onChange={alElegir}

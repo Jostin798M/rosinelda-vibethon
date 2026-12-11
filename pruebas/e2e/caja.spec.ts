@@ -29,14 +29,17 @@ test.describe("caja", () => {
     await pedido.getByRole("button", { name: "Cobrar" }).click();
 
     const cobro = page.getByRole("dialog", { name: "Cobrar" });
+    // Tarjeta: no se escribe ningún dato, se cobra en el datáfono.
     await cobro.getByRole("button", { name: "Tarjeta" }).click();
-    await cobro.getByLabel("Número de tarjeta").fill("4000 0000 0000 0002");
-    await cobro.getByLabel("Vence").fill("12/30");
-    await cobro.getByLabel("CVV").fill("123");
-    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+    await expect(cobro.getByLabel(/tarjeta/i)).toHaveCount(0);
+    await cobro.getByRole("button", { name: "Sin fondos" }).click();
+    await cobro.getByRole("button", { name: /Cobrar en el datáfono/ }).click();
     await expect(cobro.getByRole("alert")).toContainText(
       "Fondos insuficientes",
     );
+    await expect(
+      cobro.getByText("Rechazada.", { exact: false }),
+    ).toBeAttached();
 
     await cobro.getByRole("button", { name: "Efectivo" }).click();
     await cobro.getByLabel("Recibido").fill("20");
@@ -113,21 +116,27 @@ test.describe("caja", () => {
 
     await panel.getByRole("button", { name: "Cobrar cuenta" }).click();
     const cobro = page.getByRole("dialog", { name: "Cobrar" });
+    // Transferencia sin la foto del comprobante: no deja cobrar.
     await cobro.getByRole("button", { name: "Transferencia" }).click();
-    await cobro.getByLabel("Número de transferencia").fill("TRX-2026-1");
+    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+    await expect(cobro.getByText("Sube la foto del comprobante")).toBeVisible();
+    // Se cobra con tarjeta (aprobada).
+    await cobro.getByRole("button", { name: "Tarjeta" }).click();
     await cobro.getByLabel("Factura con datos").check();
     await cobro.getByLabel("Número de identificación").fill("1710034066");
     await cobro.getByLabel("Nombre o razón social").fill("Ana Pérez");
-    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+    await cobro.getByRole("button", { name: /Cobrar en el datáfono/ }).click();
     await expect(cobro.getByRole("alert")).toContainText("cédula no es válido");
     await cobro.getByLabel("Número de identificación").fill("1710034065");
-    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+    await cobro.getByRole("button", { name: /Cobrar en el datáfono/ }).click();
 
     await page.waitForURL(/\/panel\/facturas\/\d+/);
     const factura = page.getByRole("article");
     await expect(factura.getByText("Ana Pérez")).toBeVisible();
     await expect(factura.getByText(nombre, { exact: true })).toBeVisible();
-    await expect(factura.getByText(/Ref\. TRX-2026-1/)).toBeVisible();
+    await expect(
+      factura.getByText(/Datáfono, autorización \d{6}/),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Anular factura" }).click();
     await page.getByLabel("Motivo de la anulación").fill("Prueba automática");

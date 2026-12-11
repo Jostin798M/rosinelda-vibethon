@@ -496,3 +496,28 @@ html.derritiendo::view-transition-new(root) {
     opacity: 0;
   }
 }
+
+/* Datáfono simulado: la tarjeta se acerca a la pantalla y vuelve. */
+.tarjeta-datafono {
+  rotate: -12deg;
+  transition:
+    translate 700ms var(--ease-rebote),
+    rotate 700ms var(--ease-rebote);
+}
+.tarjeta-datafono:is([data-fase="leyendo"], [data-fase="procesando"]) {
+  translate: -104px -14px;
+  rotate: 0deg;
+}
+.tarjeta-datafono[data-fase="rechazada"] {
+  animation: sacudir 450ms ease-in-out;
+}
+@keyframes onda-datafono {
+  from {
+    scale: 0.6;
+    opacity: 1;
+  }
+  to {
+    scale: 1.5;
+    opacity: 0;
+  }
+}

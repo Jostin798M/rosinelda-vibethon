@@ -40,7 +40,10 @@ import {
   esPasaporteValido,
   esRucValido,
 } from "@/lib/identificacion";
-import { autorizarTarjeta, erroresDeTarjeta } from "@/lib/pago-simulado";
+import {
+  autorizarEnDatafono,
+  type ResultadoDatafono,
+} from "@/lib/pago-simulado";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
 
@@ -102,8 +105,10 @@ export type ClienteFactura =
 
 export type PagoPedido =
   | { metodo: "efectivo"; recibidoCentavos: number }
-  | { metodo: "tarjeta"; numero: string; vencimiento: string; cvv: string }
-  | { metodo: "transferencia"; referencia: string };
+  /** Datáfono simulado: no se recibe ningún dato de la tarjeta. */
+  | { metodo: "tarjeta"; resultado: ResultadoDatafono }
+  /** Foto del comprobante, ya subida (URL). */
+  | { metodo: "transferencia"; comprobanteUrl: string };
 
 export type PedidoACobrar = {
   /** Lo genera el punto de venta; repetirlo no duplica la venta. */
@@ -345,14 +350,7 @@ export async function cobrarPedido(
       throw error;
     }
   } else if (p.metodo === "tarjeta") {
-    const errores = erroresDeTarjeta(p);
-    const primero = Object.values(errores)[0];
-    if (primero) throw new ErrorDeNegocio(primero);
-    const autorizacion = autorizarTarjeta(p.numero);
-    datosPago = {
-      tarjetaMarca: autorizacion.marca,
-      tarjetaUltimos4: autorizacion.ultimos4,
-    };
+    const autorizacion = autorizarEnDatafono(p.resultado);
     if (!autorizacion.aprobada) {
       await db.insert(pago).values({
         pedidoRef: pedido.pedidoRef,
@@ -361,18 +359,17 @@ export async function cobrarPedido(
         montoCentavos: totales.totalCentavos,
         motivoRechazo: autorizacion.motivo,
         usuarioId: pedido.usuarioId,
-        ...datosPago,
       });
       return { aprobado: false, motivo: autorizacion.motivo };
     }
+    datosPago = { referencia: autorizacion.codigo };
   } else {
-    const referencia = p.referencia.trim();
-    if (!/^[A-Za-z0-9-]{4,30}$/.test(referencia)) {
+    if (!/^https:\/\/\S+$/.test(p.comprobanteUrl)) {
       throw new ErrorDeNegocio(
-        "Escribe el número de la transferencia (4 a 30 letras o números).",
+        "Sube la foto del comprobante de la transferencia.",
       );
     }
-    datosPago = { referencia };
+    datosPago = { comprobanteUrl: p.comprobanteUrl };
   }
 
   // 2. Todo lo demás, en una sola transacción.

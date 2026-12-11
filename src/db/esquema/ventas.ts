@@ -144,11 +144,16 @@ export const pago = sqliteTable(
     /** Solo efectivo: lo que entregó el cliente y el vuelto. */
     recibidoCentavos: integer(),
     vueltoCentavos: integer(),
-    /** Solo tarjeta: nunca se guarda el número completo. */
+    /**
+     * Tarjeta: ya no se guarda ningún dato de la tarjeta (se cobra en el
+     * datáfono). Estas dos columnas quedan solo por los pagos antiguos.
+     */
     tarjetaUltimos4: text(),
     tarjetaMarca: text(),
-    /** Solo transferencia. */
+    /** Tarjeta: código de autorización del datáfono. */
     referencia: text(),
+    /** Transferencia: foto del comprobante que mostró el cliente. */
+    comprobanteUrl: text(),
     motivoRechazo: text(),
     usuarioId: text()
       .notNull()

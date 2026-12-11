@@ -61,7 +61,7 @@ export function validarImagen(archivo: File) {
 /** Sube la foto y devuelve su URL pública. */
 export async function subirImagen(
   archivo: File,
-  carpeta: "insumos" | "productos",
+  carpeta: "insumos" | "productos" | "comprobantes",
   nombre: string,
 ) {
   validarImagen(archivo);
@@ -70,7 +70,9 @@ export async function subirImagen(
   const { url } = await put(ruta, archivo, {
     access: "public",
     contentType: archivo.type,
-    addRandomSuffix: false,
+    // Los comprobantes son del cliente: un sufijo al azar hace que su
+    // dirección no se pueda adivinar.
+    addRandomSuffix: carpeta === "comprobantes",
   });
   return url;
 }

@@ -43,6 +43,13 @@
       "when": 1797011213471,
       "tag": "0005_notas_de_venta",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797019624312,
+      "tag": "0006_comprobante_de_transferencia",
+      "breakpoints": true
     }
   ]
 }

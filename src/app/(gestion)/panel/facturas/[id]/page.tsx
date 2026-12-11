@@ -175,10 +175,29 @@ export default async function PaginaFactura({
             Forma de pago: {FORMA_PAGO[f.formaPago]}
             {f.pago?.tarjetaUltimos4 &&
               ` · ${f.pago.tarjetaMarca} terminada en ${f.pago.tarjetaUltimos4}`}
-            {f.pago?.referencia && ` · Ref. ${f.pago.referencia}`}
+            {f.pago?.referencia &&
+              (f.formaPago === "tarjeta"
+                ? ` · Datáfono, autorización ${f.pago.referencia}`
+                : ` · Ref. ${f.pago.referencia}`)}
             {f.pago?.recibidoCentavos != null &&
               ` · Recibido ${formatearDolares(f.pago.recibidoCentavos)}, vuelto ${formatearDolares(f.pago.vueltoCentavos ?? 0)}`}
           </p>
+          {f.pago?.comprobanteUrl && (
+            <a
+              href={f.pago.comprobanteUrl}
+              target="_blank"
+              rel="noopener"
+              className="mt-3 inline-flex items-center gap-3 rounded-2xl border border-chocolate/15 p-2 pr-4 text-sm font-semibold hover:border-chocolate print:hidden"
+            >
+              {/* biome-ignore lint/performance/noImgElement: miniatura del comprobante subido, sin optimizar */}
+              <img
+                src={f.pago.comprobanteUrl}
+                alt=""
+                className="size-14 rounded-xl object-cover object-top"
+              />
+              Ver comprobante de la transferencia
+            </a>
+          )}
           {anulada && (
             <p className="mt-3 rounded-xl bg-fucsia-50 px-4 py-3 text-sm text-fucsia-700">
               Anulada: {f.motivoAnulacion}

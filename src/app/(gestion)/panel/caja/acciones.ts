@@ -5,6 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { ErrorDeNegocio } from "@/datos/errores";
 import {
+  imagenDelFormulario,
+  subirImagen,
+  validarImagen,
+} from "@/datos/medios";
+import {
   abrirCuenta,
   agregarRonda,
   cambiarDeMesa,
@@ -22,6 +27,7 @@ import {
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
 import { aCentavos } from "@/lib/dinero";
+import { RESULTADOS_DATAFONO } from "@/lib/pago-simulado";
 import { exigirPermiso } from "@/lib/sesion";
 
 const lineas = z.array(
@@ -42,11 +48,11 @@ function leerLineas(formData: FormData) {
 }
 
 /** Lee forma de pago y cliente. Los errores van al campo que corresponde. */
-function leerCobro(formData: FormData): {
+async function leerCobro(formData: FormData): Promise<{
   errores?: Record<string, string>;
   pago?: PagoPedido;
   cliente?: ClienteFactura;
-} {
+}> {
   const v = textos(formData);
   const errores: Record<string, string> = {};
   let pago: PagoPedido | undefined;
@@ -61,14 +67,19 @@ function leerCobro(formData: FormData): {
         "Escribe cuánto entregó el cliente, por ejemplo 10 o 7,50.";
     }
   } else if (v.metodo === "tarjeta") {
-    pago = {
-      metodo: "tarjeta",
-      numero: v.numero ?? "",
-      vencimiento: v.vencimiento ?? "",
-      cvv: v.cvv ?? "",
-    };
+    const resultado = RESULTADOS_DATAFONO.find((r) => r === v.resultado);
+    pago = { metodo: "tarjeta", resultado: resultado ?? "aprobada" };
   } else if (v.metodo === "transferencia") {
-    pago = { metodo: "transferencia", referencia: v.referencia ?? "" };
+    const foto = imagenDelFormulario(formData, "comprobante");
+    if (!foto) {
+      errores.comprobante = "Sube la foto del comprobante de la transferencia.";
+    } else {
+      try {
+        validarImagen(foto);
+      } catch (error) {
+        errores.comprobante = (error as Error).message;
+      }
+    }
   } else {
     errores.metodo = "Elige la forma de pago.";
   }
@@ -94,7 +105,19 @@ function leerCobro(formData: FormData): {
       };
     }
   }
-  return Object.keys(errores).length ? { errores } : { pago, cliente };
+  if (Object.keys(errores).length) return { errores };
+  // Todo bien: recién ahora se sube el comprobante (si no, quedarían fotos
+  // de cobros que nunca se hicieron).
+  const foto = imagenDelFormulario(formData, "comprobante");
+  if (v.metodo === "transferencia" && foto) {
+    const comprobanteUrl = await subirImagen(
+      foto,
+      "comprobantes",
+      "transferencia",
+    );
+    pago = { metodo: "transferencia", comprobanteUrl };
+  }
+  return { pago, cliente };
 }
 
 function despuesDeCobrar(
@@ -121,7 +144,7 @@ export async function cobrarVentaRapida(
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("venta:crear");
   const valores = textos(formData);
-  const { errores, pago, cliente } = leerCobro(formData);
+  const { errores, pago, cliente } = await leerCobro(formData);
   if (errores || !pago || !cliente) {
     return {
       ok: false,
@@ -154,7 +177,7 @@ export async function cobrarMesaAccion(
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("venta:crear");
   const valores = textos(formData);
-  const { errores, pago, cliente } = leerCobro(formData);
+  const { errores, pago, cliente } = await leerCobro(formData);
   if (errores || !pago || !cliente) {
     return {
       ok: false,

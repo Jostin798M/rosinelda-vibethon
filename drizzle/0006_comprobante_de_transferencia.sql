@@ -1,0 +1,1 @@
+ALTER TABLE `pago` ADD `comprobante_url` text;

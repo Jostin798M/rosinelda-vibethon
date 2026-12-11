@@ -4,7 +4,6 @@ import type { Db } from "@/db/conexion";
 import * as t from "@/db/esquema";
 import { crearDbDePrueba } from "@/db/prueba";
 import { cargarSemilla } from "@/db/semilla/cargar";
-import { TARJETAS_DE_PRUEBA } from "@/lib/pago-simulado";
 import {
   anularVenta,
   cobrarPedido,
@@ -116,33 +115,31 @@ describe("cobrar un pedido", () => {
     const antes = await contar();
     const r = await cobrarPedido(db, {
       ...pedido,
-      pago: {
-        metodo: "tarjeta",
-        numero: TARJETAS_DE_PRUEBA.fondos,
-        vencimiento: "12/30",
-        cvv: "123",
-      },
+      pago: { metodo: "tarjeta", resultado: "fondos" },
     });
     expect(r).toEqual({ aprobado: false, motivo: "Fondos insuficientes." });
     expect(await contar()).toEqual(antes);
 
     const ok = await cobrarPedido(db, {
       ...pedido,
-      pago: {
-        metodo: "tarjeta",
-        numero: TARJETAS_DE_PRUEBA.aprobada,
-        vencimiento: "12/30",
-        cvv: "123",
-      },
+      pago: { metodo: "tarjeta", resultado: "aprobada" },
     });
     if (!ok.aprobado) throw new Error(ok.motivo);
     const pagos = await db
       .select()
       .from(t.pago)
       .where(eq(t.pago.pedidoRef, pedido.pedidoRef));
-    expect(pagos.map((p) => [p.estado, p.ventaId, p.tarjetaUltimos4])).toEqual([
-      ["rechazado", ok.ventaId, "0002"],
-      ["aprobado", ok.ventaId, "1111"],
+    // No se guarda ningún dato de la tarjeta: solo la autorización.
+    expect(
+      pagos.map((p) => [
+        p.estado,
+        p.ventaId,
+        p.tarjetaUltimos4,
+        /^\d{6}$/.test(p.referencia ?? ""),
+      ]),
+    ).toEqual([
+      ["rechazado", ok.ventaId, null, false],
+      ["aprobado", ok.ventaId, null, true],
     ]);
   });
 
@@ -153,7 +150,10 @@ describe("cobrar un pedido", () => {
       cobrarPedido(db, {
         ...base(),
         lineas: [{ productoId: copa, cantidad: 500 }],
-        pago: { metodo: "transferencia", referencia: "TRX-1234" },
+        pago: {
+          metodo: "transferencia",
+          comprobanteUrl: "https://blob.test/c1.webp",
+        },
       }),
     ).rejects.toThrow(/No hay suficiente/);
     expect(await contar()).toEqual(antes);
@@ -192,7 +192,10 @@ describe("cobrar un pedido", () => {
         correo: "ana@correo.test",
       },
       lineas: [{ productoId: copa, cantidad: 1 }],
-      pago: { metodo: "transferencia", referencia: "TRX-5678" },
+      pago: {
+        metodo: "transferencia",
+        comprobanteUrl: "https://blob.test/c2.webp",
+      },
     });
     if (!r.aprobado) throw new Error(r.motivo);
     const f = await db.query.factura.findFirst({

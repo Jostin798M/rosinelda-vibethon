@@ -7,10 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { CampoImagen } from "@/components/ui/campo-imagen";
 import { Aviso, Campo, claseCampo } from "@/components/ui/formulario";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
-import { TARJETAS_DE_PRUEBA } from "@/lib/pago-simulado";
+import {
+  NOMBRE_RESULTADO,
+  RESULTADOS_DATAFONO,
+  type ResultadoDatafono,
+} from "@/lib/pago-simulado";
+import { Datafono, type FaseDatafono } from "./datafono";
 
 type Accion = (p: EstadoAccion, f: FormData) => Promise<EstadoAccion>;
 type Metodo = "efectivo" | "tarjeta" | "transferencia";
@@ -58,6 +64,23 @@ export function Cobro({
   const [metodo, setMetodo] = useState<Metodo>("efectivo");
   const [recibido, setRecibido] = useState("");
   const [conDatos, setConDatos] = useState(false);
+  const [resultado, setResultado] = useState<ResultadoDatafono>("aprobada");
+  // La tarjeta se acerca al datáfono antes de enviar el cobro.
+  const [leyendo, setLeyendo] = useState(false);
+  // El último rechazo que mostró el datáfono (se borra al reintentar).
+  const [rechazoVisto, setRechazoVisto] = useState(0);
+  const rechazada =
+    metodo === "tarjeta" &&
+    !estado.ok &&
+    estado.mensaje?.startsWith("Pago rechazado") === true &&
+    estado.vez !== rechazoVisto;
+  const fase: FaseDatafono = leyendo
+    ? "leyendo"
+    : cobrandoAhora && metodo === "tarjeta"
+      ? "procesando"
+      : rechazada
+        ? "rechazada"
+        : "espera";
 
   useEffect(() => {
     const d = dialogo.current;
@@ -89,12 +112,28 @@ export function Cobro({
         onSubmit={(e) => {
           e.preventDefault();
           const datos = new FormData(e.currentTarget);
-          startTransition(() => enviar(datos));
+          if (metodo !== "tarjeta") {
+            startTransition(() => enviar(datos));
+            return;
+          }
+          // Tarjeta: se ve cómo se acerca al datáfono y luego se cobra.
+          setRechazoVisto(estado.vez ?? 0);
+          setLeyendo(true);
+          const espera = matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? 0
+            : 1400;
+          setTimeout(() => {
+            setLeyendo(false);
+            startTransition(() => enviar(datos));
+          }, espera);
         }}
         className="space-y-5 p-5 sm:p-7"
       >
         <input type="hidden" name="pedidoRef" value={pedidoRef} />
         <input type="hidden" name="metodo" value={metodo} />
+        {metodo === "tarjeta" && (
+          <input type="hidden" name="resultado" value={resultado} />
+        )}
         {Object.entries(campos ?? {}).map(([k, v]) => (
           <input key={k} type="hidden" name={k} value={v} />
         ))}
@@ -176,45 +215,48 @@ export function Cobro({
         )}
 
         {metodo === "tarjeta" && (
-          <div className="space-y-3">
-            <Campo
-              etiqueta="Número de tarjeta"
-              nombre="numero"
-              estado={estado}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="4111 1111 1111 1111"
+          <div className="space-y-4">
+            <Datafono
+              totalCentavos={totalCentavos}
+              fase={fase}
+              motivo={estado.mensaje}
             />
-            <div className="grid grid-cols-2 gap-3">
-              <Campo
-                etiqueta="Vence"
-                nombre="vencimiento"
-                estado={estado}
-                placeholder="MM/AA"
-                inputMode="numeric"
-                autoComplete="off"
-              />
-              <Campo
-                etiqueta="CVV"
-                nombre="cvv"
-                estado={estado}
-                inputMode="numeric"
-                autoComplete="off"
-              />
-            </div>
-            <p className="text-xs text-chocolate-600">
-              Pago simulado. Prueba: {TARJETAS_DE_PRUEBA.aprobada} (aprobada) o{" "}
-              {TARJETAS_DE_PRUEBA.fondos} (rechazada).
+            <p className="text-sm text-chocolate-600">
+              El cliente inserta o acerca su tarjeta al datáfono. La app no ve
+              ni guarda ningún dato de la tarjeta: solo el código de
+              autorización.
             </p>
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-semibold tracking-wide text-chocolate-600 uppercase">
+                Respuesta del banco (simulada)
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {RESULTADOS_DATAFONO.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={resultado === r}
+                    onClick={() => {
+                      setResultado(r);
+                      setRechazoVisto(estado.vez ?? 0);
+                    }}
+                    className="rounded-full border border-chocolate/20 px-3 py-1.5 text-sm font-semibold text-chocolate-600 transition-colors hover:border-chocolate aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema"
+                  >
+                    {NOMBRE_RESULTADO[r]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           </div>
         )}
 
         {metodo === "transferencia" && (
-          <Campo
-            etiqueta="Número de transferencia"
-            nombre="referencia"
-            estado={estado}
-            ayuda="El que aparece en el comprobante del cliente."
+          <CampoImagen
+            actual={null}
+            nombre="comprobante"
+            etiqueta="Comprobante de la transferencia"
+            ayuda="Una foto o captura del comprobante que muestra el cliente."
+            error={estado.errores?.comprobante}
           />
         )}
 
@@ -283,11 +325,17 @@ export function Cobro({
         <div className="sticky bottom-0 -mx-5 bg-crema px-5 pt-2 pb-1 sm:-mx-7 sm:px-7">
           <button
             type="submit"
-            disabled={cobrandoAhora}
+            disabled={cobrandoAhora || leyendo}
             className="h-12 w-full rounded-full bg-fucsia-700 px-8 font-semibold text-white transition-[transform,background-color] hover:bg-fucsia active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:w-auto"
           >
-            {cobrandoAhora ? (
-              "Cobrando…"
+            {cobrandoAhora || leyendo ? (
+              metodo === "tarjeta" ? (
+                "Esperando al datáfono…"
+              ) : (
+                "Cobrando…"
+              )
+            ) : metodo === "tarjeta" ? (
+              <>Cobrar en el datáfono {formatearDolares(totalCentavos)}</>
             ) : (
               <>Cobrar {formatearDolares(totalCentavos)}</>
             )}
