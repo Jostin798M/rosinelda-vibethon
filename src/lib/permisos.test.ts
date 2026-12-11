@@ -24,6 +24,7 @@ describe("permisos", () => {
   it("el cajero no edita catálogo, precios, inventario ni nada administrativo", () => {
     for (const p of [
       "catalogo:editar",
+      "insumos:consultar",
       "inventario:editar",
       "factura:anular",
       "sitio:editar",

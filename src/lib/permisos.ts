@@ -16,7 +16,13 @@ export const PERMISOS = {
   "factura:anular": ["admin"],
   "catalogo:consultar": ["admin", "cajero"],
   "catalogo:editar": ["admin"],
+  /** Disponibilidad de productos: qué se puede ofrecer y qué está agotado. */
   "inventario:consultar": ["admin", "cajero"],
+  /**
+   * Materia prima (bodega): stock, capacidad, historial. Caja y meseros no
+   * la necesitan para atender; basta con saber qué producto está agotado.
+   */
+  "insumos:consultar": ["admin"],
   "inventario:editar": ["admin"],
   "sitio:editar": ["admin"],
   "usuarios:gestionar": ["admin"],
