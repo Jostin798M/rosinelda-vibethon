@@ -53,7 +53,9 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   rateLimit: {
-    enabled: true,
+    // Solo en producción: en desarrollo las pruebas inician sesión muchas
+    // veces seguidas desde la misma máquina.
+    enabled: process.env.NODE_ENV === "production",
     // Frena a quien prueba contraseñas: 5 intentos por minuto.
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },

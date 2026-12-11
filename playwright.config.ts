@@ -9,6 +9,8 @@ const PUERTO = 3210; // el mismo de «pnpm dev»
 
 export default defineConfig({
   testDir: "pruebas/e2e",
+  // En desarrollo la primera visita a cada página la compila: damos margen.
+  expect: { timeout: 15_000 },
   fullyParallel: false,
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
