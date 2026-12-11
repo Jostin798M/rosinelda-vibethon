@@ -48,6 +48,25 @@ export function MenuMovil({
     setCerrando(true);
   };
 
+  // Red de seguridad: si la animación de salida no termina (por ejemplo,
+  // porque Next ya escondió esta pantalla), se cierra igual. Un diálogo
+  // modal que se queda abierto deja inerte todo lo demás.
+  useEffect(() => {
+    if (!cerrando) return;
+    const t = setTimeout(() => {
+      setCerrando(false);
+      dialogo.current?.close();
+    }, 600);
+    return () => clearTimeout(t);
+  }, [cerrando]);
+
+  // Si el panel se desmonta o Next lo guarda oculto (al cerrar sesión, al
+  // ir al login), el menú se cierra en el acto.
+  useEffect(() => {
+    const d = dialogo.current;
+    return () => d?.close();
+  }, []);
+
   // Al cambiar de página, el menú se guarda.
   // biome-ignore lint/correctness/useExhaustiveDependencies: debe correr cada vez que cambia la ruta.
   useEffect(() => {
