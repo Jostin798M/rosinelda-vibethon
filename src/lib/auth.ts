@@ -13,7 +13,13 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
 import { db } from "@/db";
-import { cuenta, sesion, usuario, verificacion } from "@/db/esquema";
+import {
+  cuenta,
+  limiteIntentos,
+  sesion,
+  usuario,
+  verificacion,
+} from "@/db/esquema";
 
 const enVercel = Boolean(process.env.VERCEL);
 
@@ -37,6 +43,7 @@ export const auth = betterAuth({
       session: sesion,
       account: cuenta,
       verification: verificacion,
+      rateLimit: limiteIntentos,
     },
   }),
   emailAndPassword: {
@@ -56,6 +63,8 @@ export const auth = betterAuth({
     // Solo en producción: en desarrollo las pruebas inician sesión muchas
     // veces seguidas desde la misma máquina.
     enabled: process.env.NODE_ENV === "production",
+    // Compartido entre todas las instancias de Vercel.
+    storage: "database",
     // Frena a quien prueba contraseñas: 5 intentos por minuto.
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },
