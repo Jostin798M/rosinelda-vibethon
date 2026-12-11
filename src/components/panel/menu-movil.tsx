@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { Avatar } from "@/components/usuarios/avatar";
 import { BotonSalir } from "./boton-salir";
 import { IconoSeccion, type NombreIcono } from "./iconos";
@@ -117,9 +118,7 @@ export function MenuMovil({
                   >
                     <IconoSeccion nombre={icono} className="size-6" />
                     <span className="flex-1">{titulo}</span>
-                    <span aria-hidden className="text-base opacity-50">
-                      →
-                    </span>
+                    <Flecha className="text-base opacity-50" />
                   </Link>
                 </li>
               ))}

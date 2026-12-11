@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { AVANZAR } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { listarCajas } from "@/datos/cajas";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
@@ -61,9 +62,7 @@ export default async function Ajustes() {
                   {resumen[s.slug]}
                 </span>
               </span>
-              <span aria-hidden="true" className="text-chocolate-600">
-                →
-              </span>
+              <Flecha className="text-chocolate-600" />
             </Link>
           </li>
         ))}

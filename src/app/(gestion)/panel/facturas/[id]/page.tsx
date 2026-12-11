@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { facturaCompleta } from "@/datos/ventas";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
@@ -49,7 +50,8 @@ export default async function PaginaFactura({
             transitionTypes={VOLVER}
             className="entrada inline-flex items-center gap-1 text-sm font-semibold text-chocolate-600 hover:text-fucsia-700 print:hidden"
           >
-            ← Todas las facturas
+            <Flecha direccion="izquierda" className="mr-1" />
+            Todas las facturas
           </Link>
         )}
         {recienCobrada && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { historialDeInsumo, obtenerInsumo } from "@/datos/inventario";
 import { db } from "@/db";
 import type { TipoMovimiento } from "@/db/esquema";
@@ -175,7 +176,8 @@ export default function PaginaInsumo({
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
-          ← Materia prima
+          <Flecha direccion="izquierda" className="mr-1" />
+          Materia prima
         </Link>
         <Detalle params={params} />
       </section>

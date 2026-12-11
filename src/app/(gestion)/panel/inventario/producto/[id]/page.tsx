@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { listarCategorias } from "@/datos/catalogo";
 import { detalleDeProducto } from "@/datos/disponibilidad";
 import { listarInsumos } from "@/datos/inventario";
@@ -53,7 +54,8 @@ export default async function PaginaProducto({
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
-          ← Productos
+          <Flecha direccion="izquierda" className="mr-1" />
+          Productos
         </Link>
         <div
           className={`grid gap-8 ${editable ? "lg:grid-cols-[1fr_26rem]" : ""}`}

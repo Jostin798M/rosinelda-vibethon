@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
@@ -41,7 +42,8 @@ export default async function PaginaMesa({
           transitionTypes={VOLVER}
           className="text-sm font-semibold text-chocolate-600 underline-offset-4 hover:underline"
         >
-          ← Mesas
+          <Flecha direccion="izquierda" className="mr-1" />
+          Mesas
         </Link>
         <h2 className="text-3xl">{datos.mesa.nombre}</h2>
         <span className="text-chocolate-600">

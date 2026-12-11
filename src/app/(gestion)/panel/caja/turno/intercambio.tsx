@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { Flecha } from "@/components/ui/flecha";
 import { Aviso, Campo } from "@/components/ui/formulario";
 import { Avatar } from "@/components/usuarios/avatar";
 import type { CajeroEnCaja } from "@/datos/cajas";
@@ -90,7 +91,8 @@ export function Intercambio({
     return (
       <p className="rounded-2xl bg-papel p-5 text-chocolate-600">
         No hay otra caja a la que pasarte: todas están ocupadas por ti o
-        pausadas. Puedes crear otra en Ajustes → Cajas.
+        pausadas. Puedes crear otra en Ajustes <Flecha className="mx-0.5" />{" "}
+        Cajas.
       </p>
     );
   }
@@ -130,12 +132,10 @@ export function Intercambio({
           {otro ? (
             <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
               <FichaCajero c={yo} etiqueta="Tú" />
-              <span
-                aria-hidden="true"
+              <Flecha
+                direccion="intercambio"
                 className="self-center text-2xl text-chocolate-600 max-sm:rotate-90"
-              >
-                ⇄
-              </span>
+              />
               <FichaCajero c={otro} etiqueta="Se cambia contigo" />
             </div>
           ) : (

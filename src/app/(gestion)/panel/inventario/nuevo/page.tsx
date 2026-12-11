@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
+import { Flecha } from "@/components/ui/flecha";
 import { exigirPermiso } from "@/lib/sesion";
 import { crearInsumoAccion } from "../acciones";
 import { FormularioNuevo } from "../formularios-insumo";
@@ -21,7 +22,8 @@ export default function NuevoInsumo() {
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
-          ← Materia prima
+          <Flecha direccion="izquierda" className="mr-1" />
+          Materia prima
         </Link>
         <h1 className="entrada mb-8 text-4xl [--paso:1]">Nuevo insumo</h1>
         <div className="entrada [--paso:2]">
