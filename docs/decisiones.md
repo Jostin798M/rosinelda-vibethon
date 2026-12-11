@@ -52,3 +52,26 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 ### D11 · Fuentes libres en lugar de Myriad Pro
 
 - **Por qué:** Myriad Pro es de Adobe y su licencia no permite publicarla en un repositorio público. Se usará una alternativa libre de Google Fonts, por definir en la fase de diseño.
+
+### D12 · Publicaciones de redes guardadas en nuestra base
+
+- **Pedido:** mostrar en el sitio publicaciones que el local hizo en Instagram, Facebook o TikTok.
+- **Decisión:** el administrador registra cada publicación desde el panel (enlace original, imagen y texto). La imagen se sube a Vercel Blob y todo se guarda en Turso. En el sitio se ve como una galería y cada tarjeta abre la publicación original.
+- **Por qué:** las bases dicen que «la aplicación no consume APIs externas; todos los datos provienen del backend propio». Incrustar los widgets de Instagram o Facebook rompería esa regla. Además, sus API exigen cuentas de desarrollador y tokens que caducan. Con este diseño el contenido nunca se cae aunque cambie la red social.
+
+### D13 · Mapa con Google Maps sin clave de API
+
+- **Decisión:** un `iframe` de Google Maps con la búsqueda guardada en `ajuste_local.mapa_consulta`, y un botón «Cómo llegar» con el enlace oficial de rutas (`google.com/maps/dir/?api=1&destination=…`). Las dos opciones son gratuitas y no necesitan clave.
+- **Por qué:** es un mapa que el navegador muestra, no un dato que la app consulte; la dirección sale de nuestra base y el administrador puede corregirla. Si la búsqueda no ubica bien el local, se guardan la latitud y la longitud exactas (ya existen las columnas).
+- **Descartado:** la API de Google Maps con clave, porque requiere tarjeta de crédito para activarse.
+
+### D14 · Logo oficial en PNG
+
+- **Decisión del negocio:** se usa el logo de los recursos de marca, no un SVG. La paleta es la del manual de marca.
+- **Versiones generadas** (fuera del repo, en Blob `sitio/`): `logo-insignia.png` (el logo circular con su fondo fucsia, recortado en círculo; es la versión principal), `logo-blanco.png` (fondo transparente, para usar sobre fucsia o café) y `logo-fondo-rosa.png` (original).
+- El fucsia medido en el logo es `#EA1974`; el manual dice `#E81F76`. Se usará el del manual como color de la interfaz.
+
+### D15 · Bases separadas para producción y vistas previas
+
+- **Decisión:** dos bases en Turso, `rosinelda` (producción) y `rosinelda-preview` (vistas previas de cada rama en Vercel). En la computadora se usa un archivo local (`file:local.db`).
+- **Por qué:** probar una rama nunca debe tocar los datos que verá el jurado.

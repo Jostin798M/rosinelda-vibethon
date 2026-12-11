@@ -1,0 +1,109 @@
+/**
+ * Contenido del sitio público que se administra desde el panel:
+ * promociones, publicaciones de redes sociales y datos del local.
+ *
+ * Las publicaciones de redes se guardan en nuestra base (imagen en Vercel
+ * Blob, texto y enlace a la publicación original). El sitio no consulta
+ * las APIs de Instagram o Facebook: las bases piden que todos los datos
+ * salgan del backend propio.
+ */
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
+import { producto } from "./catalogo";
+import { fecha, marcasDeTiempo, soloValores } from "./comun";
+
+export const promocion = sqliteTable(
+  "promocion",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    titulo: text().notNull(),
+    descripcion: text(),
+    /** Texto corto que destaca la promoción: «2x1», «-20 %». */
+    etiqueta: text(),
+    productoId: integer().references(() => producto.id, {
+      onDelete: "set null",
+    }),
+    precioPromoCentavos: integer(),
+    imagenUrl: text(),
+    iniciaEn: integer({ mode: "timestamp_ms" }).notNull(),
+    /** Vacío = sin fecha de fin. */
+    terminaEn: integer({ mode: "timestamp_ms" }),
+    activa: integer({ mode: "boolean" }).notNull().default(true),
+    orden: integer().notNull().default(0),
+    ...marcasDeTiempo(),
+  },
+  (t) => [
+    index("promocion_vigencia_idx").on(t.activa, t.iniciaEn),
+    check(
+      "promocion_fechas_validas",
+      sql`${t.terminaEn} is null or ${t.terminaEn} > ${t.iniciaEn}`,
+    ),
+  ],
+);
+
+export const REDES = ["instagram", "facebook", "tiktok"] as const;
+export type Red = (typeof REDES)[number];
+
+export const publicacionRed = sqliteTable(
+  "publicacion_red",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    red: text({ enum: REDES }).notNull(),
+    /** Enlace a la publicación original. */
+    url: text().notNull(),
+    imagenUrl: text().notNull(),
+    texto: text(),
+    publicadaEn: integer({ mode: "timestamp_ms" }).notNull(),
+    activa: integer({ mode: "boolean" }).notNull().default(true),
+    orden: integer().notNull().default(0),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [
+    index("publicacion_activa_idx").on(t.activa, t.publicadaEn),
+    soloValores("publicacion_red_valida", t.red, REDES),
+  ],
+);
+
+/** Datos del local y parámetros. Siempre una sola fila (id = 1). */
+export const ajusteLocal = sqliteTable(
+  "ajuste_local",
+  {
+    id: integer().primaryKey().default(1),
+    nombre: text().notNull(),
+    eslogan: text(),
+    direccion: text().notNull(),
+    referencia: text(),
+    ciudad: text().notNull(),
+    telefono: text(),
+    whatsapp: text(),
+    correo: text(),
+    /** Ej.: «Lunes a domingo, 09:00 a 19:45». */
+    horario: text(),
+    /** Texto que se busca en el mapa (nombre del local + dirección). */
+    mapaConsulta: text(),
+    latitud: real(),
+    longitud: real(),
+    facebookUrl: text(),
+    instagramUrl: text(),
+    tiktokUrl: text(),
+    /** Tarifa de IVA en puntos básicos: 1500 = 15 %. Configurable. */
+    ivaBp: integer().notNull().default(1500),
+    /** Datos de facturación de demostración (ficticios). */
+    razonSocial: text().notNull(),
+    ruc: text().notNull(),
+    establecimiento: text().notNull().default("001"),
+    puntoEmision: text().notNull().default("001"),
+    ...marcasDeTiempo(),
+  },
+  (t) => [
+    check("ajuste_una_fila", sql`${t.id} = 1`),
+    check("ajuste_iva_valido", sql`${t.ivaBp} between 0 and 10000`),
+  ],
+);

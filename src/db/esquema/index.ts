@@ -1,0 +1,120 @@
+/**
+ * Esquema completo de la base. Las relaciones de abajo no crean nada en
+ * SQL: solo le dicen a Drizzle cómo unir tablas en las consultas
+ * (por ejemplo, una venta con su detalle, su pago y su factura).
+ */
+import { relations } from "drizzle-orm";
+import { cuenta, sesion, usuario } from "./auth";
+import { categoria, producto, receta } from "./catalogo";
+import { insumo, movimientoInventario } from "./inventario";
+import { promocion } from "./sitio";
+import { cliente, factura, pago, venta, ventaDetalle } from "./ventas";
+
+export * from "./auth";
+export * from "./catalogo";
+export * from "./inventario";
+export * from "./sitio";
+export * from "./ventas";
+
+export const usuarioRelaciones = relations(usuario, ({ many }) => ({
+  sesiones: many(sesion),
+  cuentas: many(cuenta),
+  ventas: many(venta),
+}));
+
+export const sesionRelaciones = relations(sesion, ({ one }) => ({
+  usuario: one(usuario, { fields: [sesion.userId], references: [usuario.id] }),
+}));
+
+export const cuentaRelaciones = relations(cuenta, ({ one }) => ({
+  usuario: one(usuario, { fields: [cuenta.userId], references: [usuario.id] }),
+}));
+
+export const categoriaRelaciones = relations(categoria, ({ many }) => ({
+  productos: many(producto),
+}));
+
+export const productoRelaciones = relations(producto, ({ one, many }) => ({
+  categoria: one(categoria, {
+    fields: [producto.categoriaId],
+    references: [categoria.id],
+  }),
+  receta: many(receta),
+}));
+
+export const recetaRelaciones = relations(receta, ({ one }) => ({
+  producto: one(producto, {
+    fields: [receta.productoId],
+    references: [producto.id],
+  }),
+  insumo: one(insumo, { fields: [receta.insumoId], references: [insumo.id] }),
+}));
+
+export const insumoRelaciones = relations(insumo, ({ many }) => ({
+  recetas: many(receta),
+  movimientos: many(movimientoInventario),
+}));
+
+export const movimientoRelaciones = relations(
+  movimientoInventario,
+  ({ one }) => ({
+    insumo: one(insumo, {
+      fields: [movimientoInventario.insumoId],
+      references: [insumo.id],
+    }),
+    venta: one(venta, {
+      fields: [movimientoInventario.ventaId],
+      references: [venta.id],
+    }),
+    usuario: one(usuario, {
+      fields: [movimientoInventario.usuarioId],
+      references: [usuario.id],
+    }),
+  }),
+);
+
+export const clienteRelaciones = relations(cliente, ({ many }) => ({
+  ventas: many(venta),
+}));
+
+export const ventaRelaciones = relations(venta, ({ one, many }) => ({
+  usuario: one(usuario, {
+    fields: [venta.usuarioId],
+    references: [usuario.id],
+  }),
+  cliente: one(cliente, {
+    fields: [venta.clienteId],
+    references: [cliente.id],
+  }),
+  detalle: many(ventaDetalle),
+  pagos: many(pago),
+  factura: one(factura),
+  movimientos: many(movimientoInventario),
+}));
+
+export const ventaDetalleRelaciones = relations(ventaDetalle, ({ one }) => ({
+  venta: one(venta, { fields: [ventaDetalle.ventaId], references: [venta.id] }),
+  producto: one(producto, {
+    fields: [ventaDetalle.productoId],
+    references: [producto.id],
+  }),
+}));
+
+export const pagoRelaciones = relations(pago, ({ one }) => ({
+  venta: one(venta, { fields: [pago.ventaId], references: [venta.id] }),
+}));
+
+export const facturaRelaciones = relations(factura, ({ one }) => ({
+  venta: one(venta, { fields: [factura.ventaId], references: [venta.id] }),
+  cliente: one(cliente, {
+    fields: [factura.clienteId],
+    references: [cliente.id],
+  }),
+}));
+
+export const promocionRelaciones = relations(promocion, ({ one }) => ({
+  producto: one(producto, {
+    fields: [promocion.productoId],
+    references: [producto.id],
+  }),
+}));
