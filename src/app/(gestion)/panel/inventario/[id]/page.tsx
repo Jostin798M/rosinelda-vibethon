@@ -9,12 +9,9 @@ import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { ajusteAccion, editarInsumoAccion, ingresoAccion } from "../acciones";
-import {
-  FormularioAjuste,
-  FormularioEdicion,
-  FormularioIngreso,
-} from "../formularios-insumo";
+import { FormularioEdicion, TarjetaMovimiento } from "../formularios-insumo";
 import { estadoStock, Nivel } from "../nivel";
+import { Retrato } from "../retrato";
 
 export const metadata = { title: "Insumo" };
 
@@ -46,14 +43,27 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const estado = estadoStock(insumo.stockActual, insumo.stockMinimo);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-      <div className="space-y-8">
-        <header className="entrada">
+    // Dos filas parejas: ficha | mover stock, y historial | datos.
+    <div
+      className={`grid gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
+    >
+      <header className="entrada grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-white p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
+        <div className="overflow-hidden rounded-2xl">
+          <Retrato
+            nombre={insumo.nombre}
+            imagenUrl={insumo.imagenUrl}
+            ajuste={
+              insumo.imagenUrl?.includes("/sitio/") ? "contener" : "cubrir"
+            }
+            apagado={!insumo.activo}
+          />
+        </div>
+        <div>
           <p className="text-sm font-semibold text-chocolate-600">
             {NOMBRE_TIPO[insumo.tipo]}
           </p>
-          <h1 className="text-4xl">{insumo.nombre}</h1>
-          <p className="mt-4 font-titulo text-5xl tabular-nums">
+          <h1 className="text-3xl sm:text-4xl">{insumo.nombre}</h1>
+          <p className="mt-3 font-titulo text-4xl tabular-nums sm:text-5xl">
             {formatearCantidad(insumo.stockActual, insumo.unidad)}
             {insumo.capacidad && (
               <span className="font-sans text-lg text-chocolate-600">
@@ -80,60 +90,62 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
             )}
             {!insumo.activo && " · Inactivo"}
           </p>
-        </header>
-
-        <section className="entrada [--paso:1]">
-          <h2 className="mb-3 text-2xl">Historial</h2>
-          {movimientos.length === 0 ? (
-            <p className="text-chocolate-600">Todavía no hay movimientos.</p>
-          ) : (
-            <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-white">
-              {movimientos.map((m) => (
-                <li
-                  key={m.id}
-                  className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-5 py-3"
-                >
-                  <span className="font-semibold">
-                    {TIPO[m.tipo]}
-                    {m.ventaId && (
-                      <span className="font-normal text-chocolate-600">
-                        {" "}
-                        · venta #{m.ventaId}
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    className={`text-right font-semibold tabular-nums ${m.cantidad > 0 ? "text-verde" : "text-fucsia-700"}`}
-                  >
-                    {m.cantidad > 0 ? "+" : ""}
-                    {formatearCantidad(m.cantidad, insumo.unidad)}
-                  </span>
-                  <span className="text-sm text-chocolate-600">
-                    {fecha.format(m.creadoEn)}
-                    {m.usuario && ` · ${m.usuario}`}
-                    {m.nota && ` · ${m.nota}`}
-                  </span>
-                  <span className="text-right text-sm text-chocolate-600 tabular-nums">
-                    quedó {formatearCantidad(m.stockResultante, insumo.unidad)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-      </div>
+        </div>
+      </header>
 
       {editable && (
-        <aside className="entrada space-y-4 [--paso:2]">
-          <FormularioIngreso
-            accion={ingresoAccion.bind(null, id)}
-            unidad={insumo.unidad}
-          />
-          <FormularioAjuste
-            accion={ajusteAccion.bind(null, id)}
+        <div className="entrada [--paso:1]">
+          <TarjetaMovimiento
+            ingreso={ingresoAccion.bind(null, id)}
+            ajuste={ajusteAccion.bind(null, id)}
             unidad={insumo.unidad}
             actual={insumo.stockActual}
           />
+        </div>
+      )}
+
+      <section className="entrada [--paso:2]">
+        <h2 className="mb-3 text-2xl">Historial</h2>
+        {movimientos.length === 0 ? (
+          <p className="text-chocolate-600">Todavía no hay movimientos.</p>
+        ) : (
+          <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-white">
+            {movimientos.map((m) => (
+              <li
+                key={m.id}
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-5 py-3"
+              >
+                <span className="font-semibold">
+                  {TIPO[m.tipo]}
+                  {m.ventaId && (
+                    <span className="font-normal text-chocolate-600">
+                      {" "}
+                      · venta #{m.ventaId}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`text-right font-semibold tabular-nums ${m.cantidad > 0 ? "text-verde" : "text-fucsia-700"}`}
+                >
+                  {m.cantidad > 0 ? "+" : ""}
+                  {formatearCantidad(m.cantidad, insumo.unidad)}
+                </span>
+                <span className="text-sm text-chocolate-600">
+                  {fecha.format(m.creadoEn)}
+                  {m.usuario && ` · ${m.usuario}`}
+                  {m.nota && ` · ${m.nota}`}
+                </span>
+                <span className="text-right text-sm text-chocolate-600 tabular-nums">
+                  quedó {formatearCantidad(m.stockResultante, insumo.unidad)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {editable && (
+        <div className="entrada [--paso:3] lg:mt-11">
           <FormularioEdicion
             accion={editarInsumoAccion.bind(null, id)}
             unidad={insumo.unidad}
@@ -146,7 +158,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               imagenUrl: insumo.imagenUrl,
             }}
           />
-        </aside>
+        </div>
       )}
     </div>
   );

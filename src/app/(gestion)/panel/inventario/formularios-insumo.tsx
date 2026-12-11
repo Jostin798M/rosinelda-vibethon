@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CampoImagen } from "@/components/ui/campo-imagen";
 import {
   Aviso,
@@ -68,8 +68,7 @@ export function FormularioIngreso({
 }) {
   const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
   return (
-    <form action={enviar} noValidate className={tarjeta}>
-      <h2 className="text-xl">Registrar ingreso</h2>
+    <form action={enviar} noValidate className="space-y-4">
       <p className="text-sm text-chocolate-600">
         Cuando llega mercadería. Se suma al stock.
       </p>
@@ -104,8 +103,7 @@ export function FormularioAjuste({
 }) {
   const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
   return (
-    <form action={enviar} noValidate className={tarjeta}>
-      <h2 className="text-xl">Conteo físico</h2>
+    <form action={enviar} noValidate className="space-y-4">
       <p className="text-sm text-chocolate-600">
         Escribe lo que hay de verdad. Se registra la diferencia con lo que dice
         el sistema.
@@ -129,6 +127,65 @@ export function FormularioAjuste({
       <Aviso estado={estado} />
       <BotonGuardar enviando="Registrando…">Registrar ajuste</BotonGuardar>
     </form>
+  );
+}
+
+/**
+ * Ingreso y conteo físico en una sola tarjeta con pestañas: son las dos
+ * formas de mover el stock a mano y casi nunca se usan a la vez.
+ */
+export function TarjetaMovimiento({
+  ingreso,
+  ajuste,
+  unidad,
+  actual,
+}: {
+  ingreso: Accion;
+  ajuste: Accion;
+  unidad: Unidad;
+  actual: number;
+}) {
+  const [vista, setVista] = useState<"ingreso" | "conteo">("ingreso");
+  return (
+    <section aria-labelledby="titulo-movimiento" className={tarjeta}>
+      <h2 id="titulo-movimiento" className="text-xl">
+        Mover stock
+      </h2>
+      <div
+        role="tablist"
+        aria-label="Tipo de movimiento"
+        className="grid grid-cols-2 gap-1 rounded-2xl bg-crema-300/60 p-1"
+      >
+        {(
+          [
+            ["ingreso", "Ingreso"],
+            ["conteo", "Conteo físico"],
+          ] as const
+        ).map(([valor, titulo]) => (
+          <button
+            key={valor}
+            type="button"
+            role="tab"
+            aria-selected={vista === valor}
+            onClick={() => setVista(valor)}
+            className="rounded-xl px-3 py-2.5 text-sm font-semibold text-chocolate-600 transition-colors aria-selected:bg-white aria-selected:text-chocolate aria-selected:shadow-sm"
+          >
+            {titulo}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        key={vista}
+        className="animate-[aparecer_0.2s_var(--ease-suave)]"
+      >
+        {vista === "ingreso" ? (
+          <FormularioIngreso accion={ingreso} unidad={unidad} />
+        ) : (
+          <FormularioAjuste accion={ajuste} unidad={unidad} actual={actual} />
+        )}
+      </div>
+    </section>
   );
 }
 

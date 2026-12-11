@@ -40,6 +40,7 @@ test.describe("inventario: materia prima (administración)", () => {
     await expect(page.getByText("Ingreso registrado.")).toBeVisible();
     await expect(page.getByText("4 L").first()).toBeVisible();
 
+    await page.getByRole("tab", { name: "Conteo físico" }).click();
     await page.getByLabel("Stock contado").fill("3800");
     await page.getByRole("button", { name: "Registrar ajuste" }).click();
     await expect(page.getByText("Escribe el motivo del ajuste.")).toBeVisible();
