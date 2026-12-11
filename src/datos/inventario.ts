@@ -11,7 +11,6 @@ import type { DbOTx, Tx } from "@/db/conexion";
 import {
   insumo,
   movimientoInventario,
-  receta,
   type TipoMovimiento,
   type Unidad,
   usuario,
@@ -195,7 +194,7 @@ export async function listarInsumos(db: DbOTx) {
       stockActual: insumo.stockActual,
       stockMinimo: insumo.stockMinimo,
       activo: insumo.activo,
-      productosQueLoUsan: sql<number>`(select count(*) from ${receta} where ${receta.insumoId} = ${insumo.id})`,
+      productosQueLoUsan: sql<number>`(select count(*) from receta r where r.insumo_id = "insumo"."id")`,
     })
     .from(insumo)
     .orderBy(asc(insumo.nombre));
