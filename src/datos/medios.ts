@@ -18,6 +18,22 @@ export const TIPOS_IMAGEN = [
 ] as const;
 export const MAXIMO_IMAGEN = 3 * 1024 * 1024;
 
+/**
+ * Todo lo que se sube desde la app va bajo esta carpeta. Las fotos del
+ * seed (productos/, sitio/) están en el mismo almacenamiento y las usa
+ * también producción: nunca se borran desde aquí.
+ */
+const CARPETA_SUBIDAS = "subidas";
+
+/** ¿Es una foto subida desde la app (y por tanto se puede borrar)? */
+export function esSubida(url: string) {
+  try {
+    return new URL(url).pathname.startsWith(`/${CARPETA_SUBIDAS}/`);
+  } catch {
+    return false;
+  }
+}
+
 const EXTENSION: Record<(typeof TIPOS_IMAGEN)[number], string> = {
   "image/webp": "webp",
   "image/jpeg": "jpg",
@@ -50,7 +66,7 @@ export async function subirImagen(
 ) {
   validarImagen(archivo);
   const extension = EXTENSION[archivo.type as keyof typeof EXTENSION];
-  const ruta = `${carpeta}/${aSlug(nombre) || "foto"}-${Date.now().toString(36)}.${extension}`;
+  const ruta = `${CARPETA_SUBIDAS}/${carpeta}/${aSlug(nombre) || "foto"}-${Date.now().toString(36)}.${extension}`;
   const { url } = await put(ruta, archivo, {
     access: "public",
     contentType: archivo.type,
@@ -60,11 +76,12 @@ export async function subirImagen(
 }
 
 /**
- * Borra una foto que se reemplazó. Si falla no se interrumpe nada: lo
- * importante ya se guardó y una foto huérfana no afecta a la app.
+ * Borra una foto que se reemplazó, solo si se subió desde la app. Si
+ * falla no se interrumpe nada: lo importante ya se guardó y una foto
+ * huérfana no afecta a la app.
  */
 export async function borrarImagen(url: string | null) {
-  if (!url) return;
+  if (!url || !esSubida(url)) return;
   try {
     await del(url);
   } catch {

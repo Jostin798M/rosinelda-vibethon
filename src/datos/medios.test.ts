@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@vercel/blob", () => ({ put: vi.fn(), del: vi.fn() }));
 
-const { imagenDelFormulario, validarImagen } = await import("./medios");
+const { borrarImagen, esSubida, imagenDelFormulario, validarImagen } =
+  await import("./medios");
+const { del } = await import("@vercel/blob");
 
 const archivo = (tipo: string, bytes: number) =>
   new File([new Uint8Array(bytes)], "foto", { type: tipo });
@@ -29,5 +31,17 @@ describe("fotos subidas", () => {
     expect(imagenDelFormulario(f)).toBeNull();
     f.set("imagen", archivo("image/png", 5));
     expect(imagenDelFormulario(f)).toBeInstanceOf(File);
+  });
+
+  it("solo borra fotos subidas desde la app, nunca las del seed", async () => {
+    const base = "https://abc.public.blob.vercel-storage.com";
+    expect(esSubida(`${base}/subidas/insumos/mora-x.webp`)).toBe(true);
+    expect(esSubida(`${base}/productos/copa-rosinelda.jpg`)).toBe(false);
+    expect(esSubida("no es una url")).toBe(false);
+    await borrarImagen(`${base}/sitio/fresa.png`);
+    await borrarImagen(null);
+    expect(del).not.toHaveBeenCalled();
+    await borrarImagen(`${base}/subidas/productos/copa-x.webp`);
+    expect(del).toHaveBeenCalledOnce();
   });
 });
