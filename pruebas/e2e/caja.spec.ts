@@ -83,7 +83,9 @@ test.describe("caja", () => {
     await page.getByLabel("Buscar producto").fill("copa mix");
     await page.getByRole("button", { name: "Agregar Copa Mix" }).click();
     await panel.getByRole("button", { name: "Nota para Copa Mix" }).click();
-    await panel.getByRole("textbox", { name: "Nota para Copa Mix" }).fill("sin crema");
+    await panel
+      .getByRole("textbox", { name: "Nota para Copa Mix" })
+      .fill("sin crema");
     await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
     await expect(panel.getByText("Ronda agregada a la cuenta.")).toBeVisible();
     await expect(panel.getByText("sin crema")).toBeVisible();
@@ -203,22 +205,23 @@ test.describe("caja", () => {
     await ingresar(page, "cajero");
     await page.goto("/panel/caja");
 
-    await page.getByRole("button", { name: /Armar helado/ }).click();
+    await page.getByRole("button", { name: /^Armar helado/ }).click();
     const armador = page.getByRole("dialog", { name: "Armar helado" });
-    await expect(
-      armador.getByRole("button", { name: "Elige la base" }),
-    ).toBeDisabled();
     await armador.getByRole("button", { name: /^Cono/ }).click();
     await armador.getByRole("button", { name: "Bola de fresa" }).click();
     await armador.getByRole("button", { name: /^Bola de chocolate/ }).click();
+    await armador.getByRole("button", { name: "Siguiente: encima" }).click();
     await armador.getByRole("button", { name: /^Salsa de mora/ }).click();
+    await armador.getByRole("button", { name: "Siguiente: revisar" }).click();
     await expect(
       armador.getByRole("img", {
         name: /Helado: Cono, bola de fresa, bola de chocolate, Salsa de mora/,
       }),
     ).toBeVisible();
     // 0,25 + 2 × 1,00 + 0,30 = 2,55 antes de IVA
-    await armador.getByRole("button", { name: "Agregar · $2,55" }).click();
+    await armador
+      .getByRole("button", { name: "Agregar al pedido · $2,55" })
+      .click();
 
     const pedido = page.getByRole("complementary", { name: "Pedido" });
     await expect(pedido.getByText("Helado armado")).toBeVisible();

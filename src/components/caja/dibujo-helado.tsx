@@ -138,6 +138,7 @@ export function DibujoHelado({
   bolas,
   encima,
   animar = true,
+  decorativo = false,
 }: {
   /** Nombre del producto de la base, o null si aún no se elige. */
   base: string | null;
@@ -145,6 +146,8 @@ export function DibujoHelado({
   bolas: readonly string[];
   encima: readonly string[];
   animar?: boolean;
+  /** Si el texto de al lado ya lo nombra, el dibujo no se anuncia. */
+  decorativo?: boolean;
 }) {
   const id = useId().replace(/:/g, "");
   const cae = animar
@@ -224,8 +227,9 @@ export function DibujoHelado({
     <svg
       viewBox={encuadre}
       className="h-full w-full"
-      role="img"
-      aria-label={descripcion(base, bolas, encima)}
+      role={decorativo ? undefined : "img"}
+      aria-hidden={decorativo || undefined}
+      aria-label={decorativo ? undefined : descripcion(base, bolas, encima)}
     >
       <defs>
         <pattern

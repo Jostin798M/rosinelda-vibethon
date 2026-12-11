@@ -141,6 +141,19 @@ export function CatalogoCaja({
     ...new Map(catalogo.map((p) => [p.categoriaId, p.categoria])),
   ];
   const enPedido = unidadesPorProducto(lineas);
+  const verArmar =
+    sePuedeArmar &&
+    !texto &&
+    (categoria === null ||
+      productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ===
+        "copas");
+  const masBarato = (slug: string) =>
+    Math.min(
+      ...productos
+        .filter((p) => p.categoriaSlug === slug)
+        .map((p) => p.precioCentavos),
+    );
+  const desde = sePuedeArmar ? masBarato("conos") + masBarato("sabores") : 0;
   const visibles = (texto ? productos : catalogo).filter(
     (p) =>
       (categoria === null || p.categoriaId === categoria) &&
@@ -178,32 +191,6 @@ export function CatalogoCaja({
           </button>
         ))}
       </div>
-      {sePuedeArmar &&
-        !texto &&
-        (categoria === null ||
-          productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ===
-            "copas") && (
-          <button
-            type="button"
-            onClick={() => setArmando(true)}
-            className="tarjeta-viva group flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-fucsia-700/25 bg-fucsia-50 py-2 pr-4 pl-3 text-left hover:border-fucsia-700 active:scale-[0.99]"
-          >
-            <span className="h-32 w-24 shrink-0 origin-bottom transition-transform duration-500 ease-[var(--ease-suave)] group-hover:-rotate-6 group-hover:scale-110">
-              <DibujoHelado
-                base="Cono"
-                bolas={["Bola de fresa", "Bola de chocolate"]}
-                encima={["Salsa de mora"]}
-                animar={false}
-              />
-            </span>
-            <span>
-              <span className="block font-titulo text-2xl">Armar helado</span>
-              <span className="block text-sm text-chocolate-600">
-                Cono, canasta o vasito con las bolas y salsas que pidan.
-              </span>
-            </span>
-          </button>
-        )}
       {sePuedeArmar && alArmar && (
         <ArmadorHelado
           productos={productos}
@@ -214,6 +201,41 @@ export function CatalogoCaja({
         />
       )}
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+        {verArmar && (
+          <li>
+            <button
+              type="button"
+              onClick={() => setArmando(true)}
+              aria-label={`Armar helado, desde ${formatearDolares(desde)}`}
+              className="tarjeta-viva group relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-fucsia-700 text-left text-white active:scale-[0.97]"
+            >
+              <span className="relative block aspect-[3/2] overflow-hidden">
+                {/* mostrador */}
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-1/4 bg-black/10"
+                />
+                <span className="absolute inset-x-0 top-1 bottom-0 mx-auto w-1/2 origin-bottom transition-transform duration-500 ease-[var(--ease-suave)] group-hover:-rotate-6 group-hover:scale-105">
+                  <DibujoHelado
+                    base="Cono"
+                    bolas={["Bola de mora", "Bola de vainilla"]}
+                    encima={["Salsa de chocolate"]}
+                    animar={false}
+                    decorativo
+                  />
+                </span>
+              </span>
+              <span className="flex flex-1 flex-col justify-between gap-1 p-3">
+                <span className="font-titulo text-lg leading-tight">
+                  Armar helado
+                </span>
+                <span className="text-sm text-white/85 tabular-nums">
+                  desde {formatearDolares(desde)}
+                </span>
+              </span>
+            </button>
+          </li>
+        )}
         {(completo ? visibles : visibles.slice(0, PRIMERAS)).map((p) => (
           <TarjetaCaja
             key={p.id}
@@ -485,6 +507,7 @@ function HeladoMini({
           .filter((p) => p.categoriaSlug === "toppings")
           .map((p) => p.nombre)}
         animar={false}
+        decorativo
       />
     </span>
   );

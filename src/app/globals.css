@@ -267,3 +267,93 @@ html[data-historial="avanzar"] {
     scale: 1.06;
   }
 }
+
+/*
+ * Botones de Rosinelda. El principal parece una pastilla con relieve: un
+ * borde inferior más oscuro que se hunde al presionarlo, como una tecla de
+ * caja registradora. El suave es para acciones secundarias.
+ */
+@layer components {
+  .boton-principal {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-fucsia-700 px-6 font-semibold text-white select-none;
+    box-shadow:
+      inset 0 -3px 0 rgb(0 0 0 / 0.22),
+      0 6px 14px -8px rgb(192 20 95 / 0.7);
+    transition:
+      translate 120ms var(--ease-suave),
+      box-shadow 120ms var(--ease-suave),
+      background-color 200ms;
+  }
+  .boton-principal:hover:not(:disabled) {
+    @apply bg-fucsia;
+  }
+  .boton-principal:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow:
+      inset 0 -1px 0 rgb(0 0 0 / 0.22),
+      0 2px 6px -4px rgb(192 20 95 / 0.7);
+  }
+  .boton-principal:disabled {
+    @apply cursor-not-allowed bg-chocolate/25 text-chocolate/60;
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.08);
+  }
+
+  .boton-suave {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border border-chocolate/15 bg-white px-5 font-semibold text-chocolate select-none;
+    box-shadow: inset 0 -2px 0 rgb(61 28 12 / 0.08);
+    transition:
+      translate 120ms var(--ease-suave),
+      border-color 200ms;
+  }
+  .boton-suave:hover:not(:disabled) {
+    @apply border-chocolate/40;
+  }
+  .boton-suave:active:not(:disabled) {
+    translate: 0 1px;
+    box-shadow: none;
+  }
+  .boton-suave:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+
+  /* Opción que se elige (base, sabor, topping). */
+  .opcion {
+    @apply relative rounded-2xl border-2 border-transparent bg-white text-left font-semibold select-none;
+    box-shadow:
+      0 1px 0 rgb(61 28 12 / 0.06),
+      0 0 0 1px rgb(61 28 12 / 0.1);
+    transition:
+      translate 160ms var(--ease-suave),
+      box-shadow 200ms,
+      border-color 200ms;
+  }
+  .opcion:hover:not(:disabled) {
+    box-shadow:
+      0 10px 20px -14px rgb(61 28 12 / 0.45),
+      0 0 0 1px rgb(61 28 12 / 0.2);
+  }
+  .opcion:active:not(:disabled) {
+    translate: 0 1px;
+  }
+  .opcion[aria-pressed="true"],
+  .opcion[data-elegida="true"] {
+    @apply border-fucsia-700 bg-fucsia-50;
+  }
+  .opcion:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+}
+
+/* Cada paso del armador entra desde el lado hacia el que se avanza. */
+@keyframes paso-adelante {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes paso-atras {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
