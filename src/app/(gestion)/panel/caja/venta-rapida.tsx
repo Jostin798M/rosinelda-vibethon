@@ -43,7 +43,10 @@ export function VentaRapida({
   const unidades = contarUnidades(pedido.lineas);
 
   const resumen = (
-    <section aria-labelledby="titulo-pedido" className="flex h-full flex-col">
+    <section
+      aria-labelledby="titulo-pedido"
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div className="flex items-center justify-between">
         <div>
           <h2 id="titulo-pedido" className="text-2xl">
@@ -69,7 +72,8 @@ export function VentaRapida({
           </button>
         )}
       </div>
-      <div className="-mx-1 flex-1 overflow-y-auto px-1">
+      {/* Solo la lista se desplaza: el total y el botón quedan siempre a la vista. */}
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
         <ListaPedido
           productos={productos}
           lineas={pedido.lineas}
@@ -89,7 +93,7 @@ export function VentaRapida({
           </div>
         )}
       </div>
-      <dl className="space-y-1 border-t-2 border-dashed border-chocolate/15 pt-4 text-sm tabular-nums">
+      <dl className="shrink-0 space-y-1 border-t-2 border-dashed border-chocolate/15 pt-4 text-sm tabular-nums">
         <div className="flex justify-between">
           <dt>Subtotal</dt>
           <dd>{formatearDolares(totales.subtotalCentavos)}</dd>
@@ -109,7 +113,7 @@ export function VentaRapida({
         type="button"
         disabled={unidades === 0}
         onClick={() => setCobrando(true)}
-        className="boton-principal mt-5 h-14 w-full text-lg"
+        className="boton-principal mt-5 h-14 w-full shrink-0 text-lg"
       >
         {unidades === 0
           ? "Cobrar"
@@ -133,7 +137,7 @@ export function VentaRapida({
       <div className="ticket-sombra max-lg:contents lg:sticky lg:top-6 lg:self-start">
         <aside
           aria-label="Pedido"
-          className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:static lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:bg-papel lg:p-6 lg:shadow-none lg:flex lg:flex-col ticket`}
+          className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 flex max-h-[65dvh] flex-col border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:static lg:inset-auto lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:bg-papel lg:p-6 lg:shadow-none lg:flex lg:flex-col ticket`}
         >
           {resumen}
         </aside>
