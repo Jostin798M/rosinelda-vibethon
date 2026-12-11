@@ -665,6 +665,10 @@ export const AJUSTES = {
   horario: "Todos los días, de 09:00 a 19:45",
   mapaConsulta:
     "Rosinelda, Bartolomé García 345 y Av. Teodoro Gómez, Ibarra, Ecuador",
+  // Esquina de Bartolomé García y Av. Teodoro Gómez de la Torre según
+  // OpenStreetMap (nodo donde se cruzan las dos calles).
+  latitud: 0.34246,
+  longitud: -78.12092,
   facebookUrl: "https://www.facebook.com/rosineldaec",
   ivaBp: 1500,
   razonSocial: "Rosinelda (comprobante de demostración)",
