@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { turnoActual } from "@/lib/caja-actual";
 import { exigirPermiso } from "@/lib/sesion";
 import { BarraCaja } from "./turno/barra-caja";
+import { ResumenVendido } from "./turno/resumen-vendido";
 
 export const metadata = { title: "Caja" };
 
@@ -72,6 +73,20 @@ export default async function LayoutCaja({
             />
           )}
         </div>
+        {actual?.turno && resumen && (
+          <ResumenVendido
+            caja={actual.nombre}
+            r={resumen}
+            yo={
+              resumen.cajeros.length > 1
+                ? (resumen.cajeros.find((c) => c.usuarioId === user.id) ?? {
+                    ventas: 0,
+                    totalCentavos: 0,
+                  })
+                : null
+            }
+          />
+        )}
       </div>
       {children}
     </section>

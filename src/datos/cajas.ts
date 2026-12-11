@@ -673,6 +673,7 @@ export async function resumenDeTurno(db: DbOTx, turnoId: number) {
       // Lo que cobró cada cajero en esta caja.
       db
         .select({
+          usuarioId: usuario.id,
           nombre: usuario.name,
           ventas: count(),
           total: sql<number>`coalesce(sum(${venta.totalCentavos}), 0)`,
@@ -733,6 +734,7 @@ export async function resumenDeTurno(db: DbOTx, turnoId: number) {
     salidasCentavos: salidas,
     movimientos,
     cajeros: porCajero.map((c) => ({
+      usuarioId: c.usuarioId,
       nombre: c.nombre,
       ventas: c.ventas,
       totalCentavos: Number(c.total),
