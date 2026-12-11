@@ -37,15 +37,115 @@ El porqué de cada elección está en [`docs/decisiones.md`](docs/decisiones.md)
 
 ## Mapa de la base de datos
 
-_Se completa al crear el esquema._
+18 tablas en Turso. Se muestran las del negocio; `sesion`, `cuenta` y `verificacion` son de Better Auth y cuelgan de `usuario`.
+
+```mermaid
+erDiagram
+    categoria ||--o{ producto : agrupa
+    producto ||--o{ receta : "se prepara con"
+    insumo ||--o{ receta : "se usa en"
+    insumo ||--o{ movimiento_inventario : historial
+    usuario ||--o{ venta : registra
+    cliente ||--o{ venta : compra
+    venta ||--|{ venta_detalle : contiene
+    producto ||--o{ venta_detalle : "se vende en"
+    venta ||--o{ pago : "intentos de pago"
+    venta ||--o| factura : "se factura en"
+    cliente ||--o{ factura : recibe
+    venta ||--o{ movimiento_inventario : "descuenta stock"
+    producto |o--o{ promocion : promociona
+
+    producto {
+        int id PK
+        int categoria_id FK
+        text nombre
+        int precio_centavos
+        text imagen_url "Vercel Blob"
+        bool activo
+    }
+    insumo {
+        int id PK
+        text unidad "g, ml o unidad"
+        int stock_actual "nunca negativo"
+        int stock_minimo
+    }
+    receta {
+        int producto_id PK,FK
+        int insumo_id PK,FK
+        int cantidad
+    }
+    venta {
+        int id PK
+        text pedido_ref UK "evita ventas duplicadas"
+        int subtotal_centavos
+        int descuento_centavos
+        int iva_bp "15 % = 1500"
+        int iva_centavos
+        int total_centavos "CHECK: cuadra"
+        text estado "completada o anulada"
+    }
+    pago {
+        int id PK
+        text pedido_ref
+        int venta_id FK "nulo si se rechazó"
+        text metodo "efectivo, tarjeta, transferencia"
+        text estado "aprobado o rechazado"
+        int vuelto_centavos
+    }
+    factura {
+        int id PK
+        int numero UK "secuencial"
+        int venta_id FK,UK
+        text estado "emitida o anulada"
+        text motivo_anulacion
+    }
+    movimiento_inventario {
+        int id PK
+        int insumo_id FK
+        text tipo "ingreso, venta, anulacion, ajuste"
+        int cantidad "+ entra, - sale"
+        int stock_resultante
+    }
+```
+
+Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos del local, una sola fila), `publicacion_red` (publicaciones de redes que se muestran en el sitio).
+
+**Por qué así:**
+
+- **Dinero en centavos y stock en unidades mínimas**, siempre enteros, para que nunca se pierda un centavo ni un gramo por redondeo.
+- **La receta** une producto e insumo: al vender, cada línea descuenta exactamente lo que consume.
+- **Un pago rechazado no crea venta.** Se guarda con el `pedido_ref` del carrito; cuando un pago se aprueba, venta, detalle, pago, factura y movimientos se crean en una sola transacción.
+- **Copias al vender:** el detalle guarda nombre y precio, y la factura los datos del cliente. Si después cambia el catálogo, las ventas pasadas no cambian.
+- **La base se defiende sola:** restricciones `CHECK`, `UNIQUE` y claves foráneas impiden stock negativo, totales que no cuadran, facturas repetidas o dos pagos aprobados para la misma venta, aunque el código tuviera un error.
 
 ## Cómo probarlo
 
-_Se completa con la primera versión funcional._
+Requisitos: Node 24 y pnpm.
+
+```bash
+pnpm install
+cp .env.example .env.local   # completar BETTER_AUTH_SECRET; la base local no necesita token
+pnpm db:migrar               # crea las tablas en local.db
+pnpm db:semilla              # carga el catálogo, insumos, recetas y usuarios de demostración
+pnpm dev                     # http://localhost:3000
+```
+
+Pruebas:
+
+```bash
+pnpm test        # lógica de dinero e integración contra una base SQLite real
+pnpm typecheck   # tipos
+pnpm lint        # estilo y errores comunes
+```
 
 ## Credenciales de demostración
 
-_Se completan con el script de datos de demostración._
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@rosinelda.test` | `Admin-Rosinelda-2026` |
+| Cajero | `caja@rosinelda.test` | `Caja-Rosinelda-2026` |
+
+Son cuentas ficticias que crea `pnpm db:semilla`.
 
 ## Uso de inteligencia artificial
 

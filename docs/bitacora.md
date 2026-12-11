@@ -4,6 +4,34 @@ Registro de cada sesión de trabajo: qué se hizo, qué se decidió y qué qued�
 
 ---
 
+## 2026-12-11 · Sesión 2: base de datos e infraestructura
+
+**Hecho**
+
+- Esquema de 18 tablas con Drizzle y su primera migración. La base rechaza por sí misma los datos imposibles (se probaron 11 casos).
+- `src/lib/dinero.ts`: totales, IVA, descuentos y vuelto en centavos, con 20 pruebas.
+- Semilla: 61 productos, 56 insumos, 148 líneas de receta, usuarios, promociones y publicaciones. Tiene 9 pruebas de integración contra una base real.
+- Vercel: proyecto vinculado, Blob creado y variables de entorno cargadas sin pasar por el repositorio.
+- Turso: bases `rosinelda` y `rosinelda-preview`, migradas y con datos.
+- 95 fotos y videos optimizados subidos a Blob. Logo en versión insignia y blanca; frutas recortadas para animaciones.
+
+**Decidido**
+
+- Publicaciones de redes guardadas en nuestra base, sin incrustar widgets externos (D12).
+- Mapa de Google sin clave y botón «Cómo llegar» (D13).
+- Logo PNG oficial y paleta del manual (D14).
+- Bases separadas para producción y vistas previas (D15).
+
+**Aprendido**
+
+- Cargar la semilla en Turso desde Ecuador tarda unos 35 s, porque cada inserción viaja a Virginia. En la venta hay que minimizar las consultas dentro de la transacción.
+
+**Pendiente**
+
+- Configurar Better Auth: inicio de sesión, proxy y permisos.
+
+---
+
 ## 2026-12-11 · Sesión 1: planificación
 
 **Hecho**
