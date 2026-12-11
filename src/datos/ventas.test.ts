@@ -8,6 +8,8 @@ import {
   anularVenta,
   cobrarPedido,
   componerNotas,
+  inicioDePeriodo,
+  listarFacturas,
   numeroDeFactura,
 } from "./ventas";
 
@@ -240,6 +242,40 @@ describe("anular una venta", () => {
 
 it("número de factura con establecimiento y punto de emisión", () => {
   expect(numeroDeFactura("001", "002", 123)).toBe("001-002-000000123");
+});
+
+describe("listar facturas", () => {
+  it("de la más nueva a la más antigua, con búsqueda y resumen sin anuladas", async () => {
+    const { filas, resumen } = await listarFacturas(db, { periodo: "todas" });
+    expect(filas.length).toBeGreaterThan(2);
+    const numeros = filas.map((f) => f.numero);
+    expect(numeros).toEqual([...numeros].sort((a, b) => b - a));
+    const vigentes = filas.filter((f) => f.estado === "emitida");
+    expect(resumen.cantidad).toBe(vigentes.length);
+    expect(resumen.totalCentavos).toBe(
+      vigentes.reduce((s, f) => s + f.totalCentavos, 0),
+    );
+
+    const ana = await listarFacturas(db, { periodo: "todas", texto: "ana pé" });
+    expect(ana.filas.map((f) => f.clienteNombre)).toEqual(["Ana Pérez"]);
+    const porNumero = await listarFacturas(db, {
+      periodo: "todas",
+      texto: filas[1].numeroCompleto,
+    });
+    expect(porNumero.filas.map((f) => f.id)).toEqual([filas[1].id]);
+  });
+
+  it("los periodos empiezan a medianoche de Ecuador", () => {
+    // 11 dic 2026, 03:00 en Ecuador = 08:00 UTC.
+    const ahora = Date.UTC(2026, 11, 11, 8);
+    expect(inicioDePeriodo("hoy", ahora)?.toISOString()).toBe(
+      "2026-12-11T05:00:00.000Z",
+    );
+    expect(inicioDePeriodo("semana", ahora)?.toISOString()).toBe(
+      "2026-12-05T05:00:00.000Z",
+    );
+    expect(inicioDePeriodo("todas", ahora)).toBeNull();
+  });
 });
 
 describe("componerNotas", () => {

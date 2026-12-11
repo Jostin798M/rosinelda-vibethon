@@ -10,7 +10,7 @@
  * Los precios y el IVA se leen de la base dentro de la transacción: lo
  * que manda el navegador son solo productos y cantidades.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, or, sql } from "drizzle-orm";
 import type { DbOTx, Tx } from "@/db/conexion";
 import {
   ajusteLocal,
@@ -25,6 +25,7 @@ import {
   receta,
   secuencia,
   type TIPOS_IDENTIFICACION,
+  usuario,
   venta,
   ventaDetalle,
 } from "@/db/esquema";
@@ -623,5 +624,102 @@ export async function facturaCompleta(db: DbOTx, facturaId: number) {
     local,
     mesa: mesaCobrada[0]?.nombre ?? null,
     pago: f.venta.pagos[0] ?? null,
+  };
+}
+
+export const PERIODOS = ["hoy", "semana", "mes", "todas"] as const;
+export type Periodo = (typeof PERIODOS)[number];
+
+const DIA = 86_400_000;
+/** Ecuador continental: UTC−5 todo el año (sin horario de verano). */
+const DESFASE_ECUADOR = 5 * 3_600_000;
+
+/** Desde cuándo cuenta cada periodo, en hora de Ecuador. */
+export function inicioDePeriodo(periodo: Periodo, ahora = Date.now()) {
+  if (periodo === "todas") return null;
+  const hoy =
+    Math.floor((ahora - DESFASE_ECUADOR) / DIA) * DIA + DESFASE_ECUADOR;
+  if (periodo === "hoy") return new Date(hoy);
+  if (periodo === "semana") return new Date(hoy - 6 * DIA);
+  return new Date(hoy - 29 * DIA);
+}
+
+export const FACTURAS_POR_PAGINA = 30;
+
+/**
+ * Facturas emitidas, de la más nueva a la más antigua. Busca por número,
+ * nombre o identificación del cliente. El resumen cuenta solo las
+ * vigentes (no las anuladas) del periodo, sin importar la búsqueda.
+ */
+export async function listarFacturas(
+  db: DbOTx,
+  {
+    texto = "",
+    periodo = "hoy",
+    pagina = 1,
+    ahora = Date.now(),
+  }: { texto?: string; periodo?: Periodo; pagina?: number; ahora?: number },
+) {
+  const desde = inicioDePeriodo(periodo, ahora);
+  const enPeriodo = desde ? gte(factura.emitidaEn, desde) : undefined;
+  const t = texto.trim();
+  const digitos = t.replace(/\D/g, "");
+  // «001-001-000000037» o «37» buscan la factura 37.
+  const numero =
+    /^[\d\s-]+$/.test(t) && digitos ? Number(digitos.slice(-9)) : null;
+  const busqueda = t
+    ? or(
+        like(factura.clienteNombre, `%${t}%`),
+        like(factura.clienteIdentificacion, `%${t}%`),
+        numero !== null ? eq(factura.numero, numero) : undefined,
+      )
+    : undefined;
+
+  const filas = await db
+    .select({
+      id: factura.id,
+      numero: factura.numero,
+      emitidaEn: factura.emitidaEn,
+      clienteNombre: factura.clienteNombre,
+      clienteIdentificacion: factura.clienteIdentificacion,
+      totalCentavos: factura.totalCentavos,
+      formaPago: factura.formaPago,
+      estado: factura.estado,
+      atendio: usuario.name,
+    })
+    .from(factura)
+    .innerJoin(venta, eq(venta.id, factura.ventaId))
+    .innerJoin(usuario, eq(usuario.id, venta.usuarioId))
+    .where(and(enPeriodo, busqueda))
+    .orderBy(desc(factura.numero))
+    .limit(FACTURAS_POR_PAGINA + 1)
+    .offset((Math.max(1, pagina) - 1) * FACTURAS_POR_PAGINA);
+
+  const [resumen] = await db
+    .select({
+      cantidad: sql<number>`count(*)`,
+      totalCentavos: sql<number>`coalesce(sum(${factura.totalCentavos}), 0)`,
+    })
+    .from(factura)
+    .where(and(enPeriodo, eq(factura.estado, "emitida")));
+
+  const local = await db.query.ajusteLocal.findFirst({
+    where: eq(ajusteLocal.id, 1),
+    columns: { establecimiento: true, puntoEmision: true },
+  });
+  return {
+    filas: filas.slice(0, FACTURAS_POR_PAGINA).map((f) => ({
+      ...f,
+      numeroCompleto: numeroDeFactura(
+        local?.establecimiento ?? "001",
+        local?.puntoEmision ?? "001",
+        f.numero,
+      ),
+    })),
+    hayMas: filas.length > FACTURAS_POR_PAGINA,
+    resumen: {
+      cantidad: Number(resumen?.cantidad ?? 0),
+      totalCentavos: Number(resumen?.totalCentavos ?? 0),
+    },
   };
 }

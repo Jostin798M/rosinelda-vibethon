@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
-import { AVANZAR } from "@/components/movimiento/tipos";
+import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { facturaCompleta } from "@/datos/ventas";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
@@ -43,6 +43,15 @@ export default async function PaginaFactura({
   return (
     <Escena>
       <div className="max-w-2xl space-y-6">
+        {!recienCobrada && (
+          <Link
+            href="/panel/facturas"
+            transitionTypes={VOLVER}
+            className="entrada inline-flex items-center gap-1 text-sm font-semibold text-chocolate-600 hover:text-fucsia-700 print:hidden"
+          >
+            ← Todas las facturas
+          </Link>
+        )}
         {recienCobrada && (
           <output className="entrada flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-verde/10 p-5 print:hidden">
             <div>
