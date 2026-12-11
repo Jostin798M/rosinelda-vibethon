@@ -134,9 +134,7 @@ export async function cargarSemilla(
 
     await tx.insert(t.ajusteLocal).values({ id: 1, ...AJUSTES });
     await tx.insert(t.secuencia).values({ nombre: "factura", valor: 0 });
-    await tx
-      .insert(t.mesa)
-      .values(MESAS.map((nombre, orden) => ({ nombre, orden })));
+    await tx.insert(t.mesa).values(MESAS.map((m, orden) => ({ ...m, orden })));
 
     await tx.insert(t.cliente).values([
       {

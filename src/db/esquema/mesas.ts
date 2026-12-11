@@ -12,6 +12,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  type AnySQLiteColumn,
   check,
   index,
   integer,
@@ -27,12 +28,34 @@ import { venta } from "./ventas";
 export const ESTADOS_PEDIDO_MESA = ["abierto", "cobrado", "cancelado"] as const;
 export type EstadoPedidoMesa = (typeof ESTADOS_PEDIDO_MESA)[number];
 
-export const mesa = sqliteTable("mesa", {
-  id: integer().primaryKey({ autoIncrement: true }),
-  nombre: text().notNull().unique(),
-  orden: integer().notNull().default(0),
-  activa: integer({ mode: "boolean" }).notNull().default(true),
-});
+/**
+ * Mesas del local. Administración las crea, renombra y quita.
+ *
+ * Dividir: una mesa grande (por ejemplo, de 8) se puede partir en mesas
+ * más chicas («Mesa 7A» y «Mesa 7B», de 4) para aprovechar el espacio.
+ * Las partes tienen `padreId` y la mesa grande queda inactiva mientras
+ * está dividida. Al unirlas, las partes quedan inactivas (no se borran,
+ * para no perder su historial de cuentas) y la grande vuelve.
+ */
+export const mesa = sqliteTable(
+  "mesa",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    nombre: text().notNull().unique(),
+    orden: integer().notNull().default(0),
+    /** Cuántas personas caben. */
+    capacidad: integer().notNull().default(4),
+    /** Si es una parte de una mesa dividida, la mesa original. */
+    padreId: integer().references((): AnySQLiteColumn => mesa.id, {
+      onDelete: "restrict",
+    }),
+    activa: integer({ mode: "boolean" }).notNull().default(true),
+  },
+  (t) => [
+    check("mesa_capacidad_positiva", sql`${t.capacidad} > 0`),
+    index("mesa_padre_idx").on(t.padreId),
+  ],
+);
 
 export const pedidoMesa = sqliteTable(
   "pedido_mesa",
@@ -76,6 +99,11 @@ export const pedidoMesaItem = sqliteTable(
     cantidad: integer().notNull(),
     /** Indicaciones para preparar: «sin crema», «para llevar». */
     nota: text(),
+    /**
+     * Productos que se piden juntos como uno solo (un helado armado: cono
+     * + bolas + salsa). Todos los del mismo helado llevan el mismo valor.
+     */
+    grupo: text(),
     usuarioId: text()
       .notNull()
       .references(() => usuario.id, { onDelete: "restrict" }),

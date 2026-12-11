@@ -29,6 +29,13 @@
       "when": 1796981802005,
       "tag": "0003_mesas_y_cuentas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796984471949,
+      "tag": "0004_mesas_divisibles_y_grupos",
+      "breakpoints": true
     }
   ]
 }

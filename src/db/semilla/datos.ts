@@ -781,16 +781,17 @@ export const CATEGORIAS: Categoria[] = [
  * la barra y la terraza. Son datos de ejemplo; se cambian en la base.
  */
 export const MESAS = [
-  "Mesa 1",
-  "Mesa 2",
-  "Mesa 3",
-  "Mesa 4",
-  "Mesa 5",
-  "Mesa 6",
-  "Mesa 7",
-  "Mesa 8",
-  "Barra",
-  "Terraza",
+  { nombre: "Mesa 1", capacidad: 4 },
+  { nombre: "Mesa 2", capacidad: 4 },
+  { nombre: "Mesa 3", capacidad: 4 },
+  { nombre: "Mesa 4", capacidad: 4 },
+  { nombre: "Mesa 5", capacidad: 2 },
+  { nombre: "Mesa 6", capacidad: 2 },
+  // Las grandes se pueden dividir en dos de 4 cuando hace falta.
+  { nombre: "Mesa 7", capacidad: 8 },
+  { nombre: "Mesa 8", capacidad: 8 },
+  { nombre: "Barra", capacidad: 6 },
+  { nombre: "Terraza", capacidad: 6 },
 ];
 
 export const USUARIOS = [
