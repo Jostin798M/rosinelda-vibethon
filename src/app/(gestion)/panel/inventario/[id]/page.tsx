@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { historialDeInsumo, obtenerInsumo } from "@/datos/inventario";
@@ -165,16 +164,7 @@ export default function PaginaInsumo({
         >
           ← Materia prima
         </Link>
-        <Suspense
-          fallback={
-            <div
-              aria-hidden
-              className="h-96 animate-pulse rounded-2xl bg-crema-300/60"
-            />
-          }
-        >
-          <Detalle params={params} />
-        </Suspense>
+        <Detalle params={params} />
       </section>
     </Escena>
   );

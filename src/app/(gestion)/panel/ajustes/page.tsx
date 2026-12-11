@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { db } from "@/db";
@@ -48,16 +47,7 @@ export default function Ajustes() {
           </p>
         </div>
         <div className="entrada [--paso:1]">
-          <Suspense
-            fallback={
-              <div
-                aria-hidden
-                className="h-96 animate-pulse rounded-2xl bg-crema-300/60"
-              />
-            }
-          >
-            <Contenido />
-          </Suspense>
+          <Contenido />
         </div>
       </section>
     </Escena>

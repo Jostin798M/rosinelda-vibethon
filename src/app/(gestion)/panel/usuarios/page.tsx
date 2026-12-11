@@ -1,5 +1,4 @@
 import { asc } from "drizzle-orm";
-import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { NOMBRE_ROL } from "@/components/panel/navegacion";
@@ -53,16 +52,7 @@ export default function Usuarios() {
           </p>
         </div>
         <div className="entrada [--paso:1]">
-          <Suspense
-            fallback={
-              <div
-                aria-hidden
-                className="h-40 animate-pulse rounded-2xl bg-crema-300/60"
-              />
-            }
-          >
-            <ListaUsuarios />
-          </Suspense>
+          <ListaUsuarios />
         </div>
       </section>
     </Escena>

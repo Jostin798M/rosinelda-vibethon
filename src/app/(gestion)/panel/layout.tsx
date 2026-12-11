@@ -58,6 +58,16 @@ function UsuarioCargando() {
   );
 }
 
+function CargandoPagina() {
+  return (
+    <div aria-hidden className="max-w-6xl space-y-4">
+      <div className="h-10 w-64 animate-pulse rounded-xl bg-crema-300/60" />
+      <div className="h-5 w-96 max-w-full animate-pulse rounded-lg bg-crema-300/50" />
+      <div className="mt-8 h-64 animate-pulse rounded-2xl bg-crema-300/40" />
+    </div>
+  );
+}
+
 export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <Escena>
@@ -83,7 +93,17 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
             <Usuario />
           </Suspense>
         </aside>
-        <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+        <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          {/*
+           * Un solo límite de carga para todas las páginas del panel. Como ya
+           * está en pantalla, al navegar React deja la página anterior hasta
+           * que la nueva tiene sus datos y la muestra completa en una sola
+           * transición. Si cada página tuviera su propio Suspense, primero
+           * saldría un esqueleto y el contenido esperaría a que termine la
+           * animación (medido: ~1 s más).
+           */}
+          <Suspense fallback={<CargandoPagina />}>{children}</Suspense>
+        </main>
       </div>
     </Escena>
   );

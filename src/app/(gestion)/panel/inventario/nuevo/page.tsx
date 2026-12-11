@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { exigirPermiso } from "@/lib/sesion";
@@ -26,16 +25,7 @@ export default function NuevoInsumo() {
         </Link>
         <h1 className="entrada mb-8 text-4xl [--paso:1]">Nuevo insumo</h1>
         <div className="entrada [--paso:2]">
-          <Suspense
-            fallback={
-              <div
-                aria-hidden
-                className="h-80 max-w-xl animate-pulse rounded-2xl bg-crema-300/60"
-              />
-            }
-          >
-            <Formulario />
-          </Suspense>
+          <Formulario />
         </div>
       </section>
     </Escena>

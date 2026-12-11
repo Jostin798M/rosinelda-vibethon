@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { NOMBRE_ROL } from "@/components/panel/navegacion";
 import { exigirSesion } from "@/lib/sesion";
@@ -33,16 +32,7 @@ export default function InicioPanel() {
     <Escena>
       <section className="max-w-3xl">
         <div>
-          <Suspense
-            fallback={
-              <div
-                aria-hidden
-                className="h-24 w-72 animate-pulse rounded-2xl bg-crema-300/60"
-              />
-            }
-          >
-            <Saludo />
-          </Suspense>
+          <Saludo />
         </div>
         <div className="entrada [--paso:3]">
           <p className="mt-10 max-w-prose text-chocolate-600">

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
@@ -48,16 +47,7 @@ export default function LayoutInventario({
   return (
     <section className="max-w-6xl">
       <div className="entrada">
-        <Suspense
-          fallback={
-            <div
-              aria-hidden
-              className="mb-6 h-32 w-96 max-w-full animate-pulse rounded-2xl bg-crema-300/60"
-            />
-          }
-        >
-          <Encabezado />
-        </Suspense>
+        <Encabezado />
       </div>
       {children}
     </section>
