@@ -99,3 +99,49 @@ export const movimientoCaja = sqliteTable(
     check("movimiento_caja_monto_positivo", sql`${t.montoCentavos} > 0`),
   ],
 );
+
+/**
+ * En qué caja (turno abierto) está cada cajero ahora. Una fila por
+ * persona: elegir otra caja o intercambiar la cambia. Si el turno se
+ * cierra, la fila queda pero ya no cuenta (el turno no está abierto).
+ */
+export const puestoCaja = sqliteTable("puesto_caja", {
+  usuarioId: text()
+    .primaryKey()
+    .references(() => usuario.id, { onDelete: "cascade" }),
+  turnoId: integer()
+    .notNull()
+    .references(() => turnoCaja.id, { onDelete: "restrict" }),
+  desde: fecha().notNull(),
+});
+
+export const MOTIVOS_CAMBIO_PUESTO = ["entra", "intercambio"] as const;
+
+/** Historial: quién entró a qué caja y cuándo (para el cierre). */
+export const cambioPuesto = sqliteTable(
+  "cambio_puesto",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    usuarioId: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    /** Turno donde entra. */
+    turnoId: integer()
+      .notNull()
+      .references(() => turnoCaja.id, { onDelete: "restrict" }),
+    /** Turno de donde viene (si venía de otra caja abierta). */
+    desdeTurnoId: integer().references((): AnySQLiteColumn => turnoCaja.id, {
+      onDelete: "restrict",
+    }),
+    motivo: text({ enum: MOTIVOS_CAMBIO_PUESTO }).notNull(),
+    /** Intercambio: con quién. */
+    conUsuarioId: text().references(() => usuario.id, {
+      onDelete: "restrict",
+    }),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [
+    index("cambio_puesto_turno_idx").on(t.turnoId),
+    soloValores("cambio_puesto_motivo_valido", t.motivo, MOTIVOS_CAMBIO_PUESTO),
+  ],
+);

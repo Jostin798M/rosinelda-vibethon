@@ -807,6 +807,12 @@ export const USUARIOS = [
     contrasena: "Caja-Rosinelda-2026",
     rol: "cajero" as const,
   },
+  {
+    nombre: "Luis Cevallos",
+    correo: "caja2@rosinelda.test",
+    contrasena: "Caja2-Rosinelda-2026",
+    rol: "cajero" as const,
+  },
 ];
 
 // --- Clientes ficticios ------------------------------------------------------

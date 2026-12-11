@@ -71,6 +71,13 @@
       "when": 1797023237346,
       "tag": "0009_cajas_y_turnos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797024818075,
+      "tag": "0010_puestos_de_cajeros",
+      "breakpoints": true
     }
   ]
 }
