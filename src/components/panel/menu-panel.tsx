@@ -32,7 +32,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
                 href={href}
                 transitionTypes={i < actual ? VOLVER : AVANZAR}
                 aria-current={activa ? "page" : undefined}
-                className="relative isolate block rounded-full px-4 py-2 text-sm font-semibold text-chocolate-600 transition-colors hover:bg-crema-300/60 hover:text-chocolate aria-[current=page]:text-crema aria-[current=page]:hover:bg-transparent aria-[current=page]:hover:text-crema lg:rounded-xl"
+                className="relative isolate block rounded-full px-4 py-2 text-sm font-semibold text-crema/70 transition-colors hover:bg-white/8 hover:text-crema aria-[current=page]:text-chocolate aria-[current=page]:hover:bg-transparent aria-[current=page]:hover:text-chocolate lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[0.95rem]"
               >
                 {activa && (
                   <ViewTransition
@@ -42,7 +42,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
                   >
                     <span
                       aria-hidden
-                      className="absolute inset-0 -z-10 rounded-full bg-chocolate lg:rounded-xl"
+                      className="absolute inset-0 -z-10 rounded-full bg-crema shadow-[inset_0_-2px_0_rgb(61_28_12/0.12)] lg:rounded-xl"
                     />
                   </ViewTransition>
                 )}

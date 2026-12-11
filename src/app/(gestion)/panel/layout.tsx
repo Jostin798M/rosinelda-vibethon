@@ -17,6 +17,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+function iniciales(nombre: string) {
+  return nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
 /** Menú y datos de quien está en sesión: dependen de la petición. */
 async function Usuario() {
   const { user } = await exigirSesion();
@@ -30,14 +39,24 @@ async function Usuario() {
     <>
       <MenuPanel enlaces={enlaces} />
       <div
-        className="entrada hidden border-t border-chocolate/10 pt-4 lg:mt-auto lg:block"
+        className="entrada hidden border-t border-white/10 pt-5 lg:mt-auto lg:block"
         style={paso(enlaces.length + 1)}
       >
-        <p className="font-semibold">{user.name}</p>
-        <p className="text-sm text-chocolate-600">
-          {NOMBRE_ROL[user.role ?? ""] ?? user.role}
-        </p>
-        <div className="mt-3">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-fucsia font-semibold text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]"
+          >
+            {iniciales(user.name)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{user.name}</p>
+            <p className="text-sm text-crema/60">
+              {NOMBRE_ROL[user.role ?? ""] ?? user.role}
+            </p>
+          </div>
+        </div>
+        <div className="mt-4">
           <BotonSalir />
         </div>
       </div>
@@ -51,7 +70,7 @@ function UsuarioCargando() {
       {[1, 2, 3].map((i) => (
         <div
           key={i}
-          className="h-9 w-24 animate-pulse rounded-full bg-crema-300/70 lg:w-full"
+          className="h-9 w-24 animate-pulse rounded-full bg-white/10 lg:w-full"
         />
       ))}
     </div>
@@ -71,19 +90,25 @@ function CargandoPagina() {
 export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <Escena>
-      <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr] print:block">
-        <aside className="sticky top-0 z-10 flex flex-col gap-3 print:hidden border-b border-chocolate/10 bg-crema-200 px-4 pt-3 pb-2 lg:h-dvh lg:gap-6 lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
+      <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr] print:block">
+        <aside className="sticky top-0 z-10 flex flex-col gap-3 bg-chocolate px-4 pt-3 pb-2 text-crema print:hidden lg:h-dvh lg:gap-8 lg:px-5 lg:py-7">
           <div className="flex items-center justify-between">
             <Link href="/panel" className="flex items-center gap-2.5">
               <Compartido nombre="logo-rosinelda">
                 <Image
                   src={urlMedio("sitio/logo-insignia.png")}
                   alt=""
-                  width={36}
-                  height={36}
+                  width={40}
+                  height={40}
+                  className="rounded-full ring-2 ring-crema/20"
                 />
               </Compartido>
-              <span className="font-titulo text-xl">Rosinelda</span>
+              <span className="leading-tight">
+                <span className="block font-titulo text-xl">Rosinelda</span>
+                <span className="hidden text-xs text-crema/60 lg:block">
+                  Heladería · Ibarra
+                </span>
+              </span>
             </Link>
             <div className="lg:hidden">
               <BotonSalir />

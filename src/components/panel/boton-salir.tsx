@@ -25,7 +25,7 @@ export function BotonSalir() {
           router.refresh();
         });
       }}
-      className="text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline disabled:opacity-60"
+      className="text-sm text-crema/70 underline-offset-4 hover:text-crema hover:underline disabled:opacity-60"
     >
       {saliendo ? "Saliendo…" : "Cerrar sesión"}
     </button>
