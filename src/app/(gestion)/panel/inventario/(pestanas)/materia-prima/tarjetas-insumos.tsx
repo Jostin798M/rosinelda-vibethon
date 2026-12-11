@@ -7,6 +7,7 @@ import { AVANZAR } from "@/components/movimiento/tipos";
 import { claseCampo } from "@/components/ui/formulario";
 import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
+import { coincideBusqueda } from "@/lib/texto";
 import { Nivel } from "../../nivel";
 import { Retrato, type Tono } from "../../retrato";
 
@@ -35,13 +36,6 @@ const TONO_TIPO: Record<TipoInsumo, Tono> = {
   empaque: "crema",
   otro: "crema",
 };
-
-/** Sin tildes ni mayúsculas, para buscar «guanabana» y encontrar «Guanábana». */
-const normalizar = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
 
 const chip =
   "h-10 shrink-0 rounded-full border border-chocolate/15 px-4 text-sm font-semibold transition-colors hover:border-chocolate/40 aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema";
@@ -109,13 +103,13 @@ export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
   const [busqueda, setBusqueda] = useState("");
   const [soloBajos, setSoloBajos] = useState(false);
   const [tipo, setTipo] = useState<TipoInsumo | null>(null);
-  const texto = normalizar(useDeferredValue(busqueda));
+  const texto = useDeferredValue(busqueda);
 
   const visibles = insumos.filter(
     (i) =>
       (!soloBajos || i.bajoMinimo) &&
       (tipo === null || i.tipo === tipo) &&
-      (!texto || normalizar(i.nombre).includes(texto)),
+      coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
   );
   const bajos = insumos.filter((i) => i.bajoMinimo).length;
   const tiposPresentes = TIPOS_INSUMO.filter((t) =>

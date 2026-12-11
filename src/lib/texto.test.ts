@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { aSlug, slugLibre } from "./texto";
+import {
+  aSlug,
+  coincideBusqueda,
+  normalizarBusqueda,
+  slugLibre,
+} from "./texto";
 
 describe("aSlug", () => {
   it.each([
@@ -29,5 +34,19 @@ describe("slugLibre", () => {
   });
   it("da un slug aunque el nombre no tenga letras", () => {
     expect(slugLibre("¿?", new Set())).toBe("item");
+  });
+});
+
+describe("búsqueda", () => {
+  it("ignora tildes, mayúsculas y espacios de más", () => {
+    expect(normalizarBusqueda("  Guanábana   ÑAME ")).toBe("guanabana name");
+  });
+  it("encuentra todas las palabras en cualquier orden", () => {
+    expect(coincideBusqueda("Copa de fresa con crema", "FRESA copa")).toBe(
+      true,
+    );
+    expect(coincideBusqueda("Helado de guanábana", "guanabana")).toBe(true);
+    expect(coincideBusqueda("Helado de mora", "fresa")).toBe(false);
+    expect(coincideBusqueda("Lo que sea", "   ")).toBe(true);
   });
 });

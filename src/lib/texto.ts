@@ -24,3 +24,29 @@ export function slugLibre(base: string, ocupados: ReadonlySet<string>): string {
     if (!ocupados.has(candidato)) return candidato;
   }
 }
+
+/**
+ * Texto listo para comparar en una búsqueda: sin tildes, sin mayúsculas
+ * y con los espacios repetidos juntados. «Guanábana», «GUANABANA» y
+ * «guanabana» quedan iguales; la ñ se trata como n.
+ */
+export function normalizarBusqueda(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * ¿El texto coincide con la búsqueda? Todas las palabras buscadas deben
+ * aparecer, en cualquier orden: «copa fresa» encuentra «Copa de fresa
+ * con crema».
+ */
+export function coincideBusqueda(texto: string, busqueda: string): boolean {
+  const palabras = normalizarBusqueda(busqueda).split(" ").filter(Boolean);
+  if (palabras.length === 0) return true;
+  const en = normalizarBusqueda(texto);
+  return palabras.every((p) => en.includes(p));
+}
