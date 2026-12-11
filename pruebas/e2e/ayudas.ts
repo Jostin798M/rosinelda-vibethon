@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 export const CUENTAS = {
   admin: { correo: "admin@rosinelda.test", contrasena: "Admin-Rosinelda-2026" },
