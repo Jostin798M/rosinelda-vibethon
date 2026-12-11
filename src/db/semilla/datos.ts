@@ -886,3 +886,26 @@ export const PUBLICACIONES = [
   { medio: "waffles", texto: "Waffles recién hechos con fruta y helado." },
   { medio: "mocaccino", texto: "Tarde de mocaccino." },
 ];
+
+/**
+ * Cuentas para transferencias. Números inventados: administración pone
+ * las reales desde Ajustes.
+ */
+export const CUENTAS_BANCARIAS = [
+  {
+    banco: "pichincha",
+    tipo: "ahorros",
+    numero: "2201234567",
+    titular: "Rosinelda (demostración)",
+    identificacion: "1099999999001",
+    correo: "pagos@rosinelda.test",
+  },
+  {
+    banco: "atuntaqui",
+    tipo: "corriente",
+    numero: "4010098765",
+    titular: "Rosinelda (demostración)",
+    identificacion: "1099999999001",
+    correo: null,
+  },
+] as const;

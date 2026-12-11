@@ -14,6 +14,7 @@ import {
   AJUSTES,
   CATEGORIAS,
   CLIENTES,
+  CUENTAS_BANCARIAS,
   INSUMOS,
   MESAS,
   PROMOCIONES,
@@ -89,6 +90,7 @@ const TABLAS_EN_ORDEN_DE_BORRADO = [
   t.cliente,
   t.publicacionRed,
   t.ajusteLocal,
+  t.cuentaBancaria,
   t.secuencia,
   t.sesion,
   t.cuenta,
@@ -133,6 +135,11 @@ export async function cargarSemilla(
     const admin = usuarios.find((u) => u.rol === "admin");
 
     await tx.insert(t.ajusteLocal).values({ id: 1, ...AJUSTES });
+    await tx
+      .insert(t.cuentaBancaria)
+      .values(
+        CUENTAS_BANCARIAS.map((c, orden) => ({ ...c, orden: orden + 1 })),
+      );
     await tx.insert(t.secuencia).values({ nombre: "factura", valor: 0 });
     await tx.insert(t.mesa).values(MESAS.map((m, orden) => ({ ...m, orden })));
 

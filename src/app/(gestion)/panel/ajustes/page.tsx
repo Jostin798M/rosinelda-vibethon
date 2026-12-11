@@ -1,15 +1,20 @@
 import { Escena } from "@/components/movimiento/escena";
 import { obtenerAjustes } from "@/datos/ajustes";
+import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { db } from "@/db";
 import { formatearPorcentaje } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
+import { CuentasBancarias } from "./cuentas-bancarias";
 import { FormularioAjustes } from "./formulario-ajustes";
 
 export const metadata = { title: "Ajustes" };
 
 async function Contenido() {
   await exigirPermiso("ajustes:editar");
-  const a = await obtenerAjustes(db);
+  const [a, cuentas] = await Promise.all([
+    obtenerAjustes(db),
+    listarCuentas(db),
+  ]);
   // El formulario trabaja con texto; el IVA se muestra como porcentaje.
   const valores: Record<string, string> = {
     nombre: a.nombre,
@@ -33,7 +38,28 @@ async function Contenido() {
     establecimiento: a.establecimiento,
     puntoEmision: a.puntoEmision,
   };
-  return <FormularioAjustes valores={valores} />;
+  return (
+    <div className="space-y-10">
+      <section
+        aria-labelledby="titulo-cuentas"
+        className="grid gap-5 md:grid-cols-[14rem_1fr] md:gap-8"
+      >
+        <div>
+          <h2 id="titulo-cuentas" className="font-titulo text-xl">
+            Cuentas para transferencias
+          </h2>
+          <p className="mt-1 text-sm text-chocolate-600">
+            Caja las ve al cobrar con transferencia, listas para copiar y enviar
+            al cliente.
+          </p>
+        </div>
+        <CuentasBancarias cuentas={cuentas} />
+      </section>
+      <div className="border-t border-chocolate/10 pt-8">
+        <FormularioAjustes valores={valores} />
+      </div>
+    </div>
+  );
 }
 
 export default function Ajustes() {
@@ -43,7 +69,8 @@ export default function Ajustes() {
         <div className="entrada">
           <h1 className="text-4xl">Ajustes</h1>
           <p className="mt-2 mb-8 text-chocolate-600">
-            Datos del local, impuestos y facturación.
+            Cuentas para transferencias, datos del local, impuestos y
+            facturación.
           </p>
         </div>
         <div className="entrada [--paso:1]">

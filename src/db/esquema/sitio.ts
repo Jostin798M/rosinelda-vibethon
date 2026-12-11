@@ -107,3 +107,30 @@ export const ajusteLocal = sqliteTable(
     check("ajuste_iva_valido", sql`${t.ivaBp} between 0 and 10000`),
   ],
 );
+
+export const TIPOS_CUENTA_BANCARIA = ["ahorros", "corriente"] as const;
+
+/**
+ * Cuentas del local para recibir transferencias. Las administra
+ * administración; caja las ve al cobrar para dárselas al cliente.
+ * El banco se guarda como slug (ver src/lib/bancos.ts).
+ */
+export const cuentaBancaria = sqliteTable(
+  "cuenta_bancaria",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    banco: text().notNull(),
+    tipo: text({ enum: TIPOS_CUENTA_BANCARIA }).notNull(),
+    numero: text().notNull(),
+    titular: text().notNull(),
+    identificacion: text().notNull(),
+    correo: text(),
+    /** Si está pausada no se muestra en caja. */
+    activa: integer({ mode: "boolean" }).notNull().default(true),
+    orden: integer().notNull().default(0),
+    ...marcasDeTiempo(),
+  },
+  (t) => [
+    soloValores("cuenta_bancaria_tipo_valido", t.tipo, TIPOS_CUENTA_BANCARIA),
+  ],
+);
