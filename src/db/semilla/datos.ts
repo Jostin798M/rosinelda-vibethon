@@ -776,6 +776,23 @@ export const CATEGORIAS: Categoria[] = [
 
 // --- Usuarios de demostración ---------------------------------------------
 // Las credenciales se publican en el README para el jurado.
+/**
+ * Lugares donde se abre una cuenta que se cobra al final: las mesas,
+ * la barra y la terraza. Son datos de ejemplo; se cambian en la base.
+ */
+export const MESAS = [
+  "Mesa 1",
+  "Mesa 2",
+  "Mesa 3",
+  "Mesa 4",
+  "Mesa 5",
+  "Mesa 6",
+  "Mesa 7",
+  "Mesa 8",
+  "Barra",
+  "Terraza",
+];
+
 export const USUARIOS = [
   {
     nombre: "Administración Rosinelda",

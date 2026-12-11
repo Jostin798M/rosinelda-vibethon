@@ -15,6 +15,7 @@ import {
   CATEGORIAS,
   CLIENTES,
   INSUMOS,
+  MESAS,
   PROMOCIONES,
   PUBLICACIONES,
   USUARIOS,
@@ -67,10 +68,14 @@ export type ResumenSemilla = {
   promociones: number;
   publicaciones: number;
   productosConFoto: number;
+  mesas: number;
 };
 
 /** Orden de borrado: primero lo que depende de otras tablas. */
 const TABLAS_EN_ORDEN_DE_BORRADO = [
+  t.pedidoMesaItem,
+  t.pedidoMesa,
+  t.mesa,
   t.movimientoInventario,
   t.pago,
   t.factura,
@@ -129,6 +134,9 @@ export async function cargarSemilla(
 
     await tx.insert(t.ajusteLocal).values({ id: 1, ...AJUSTES });
     await tx.insert(t.secuencia).values({ nombre: "factura", valor: 0 });
+    await tx
+      .insert(t.mesa)
+      .values(MESAS.map((nombre, orden) => ({ nombre, orden })));
 
     await tx.insert(t.cliente).values([
       {
@@ -267,6 +275,7 @@ export async function cargarSemilla(
       promociones: PROMOCIONES.length,
       publicaciones,
       productosConFoto,
+      mesas: MESAS.length,
     };
   });
 }

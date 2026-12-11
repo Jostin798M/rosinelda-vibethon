@@ -7,12 +7,14 @@ import { relations } from "drizzle-orm";
 import { cuenta, sesion, usuario } from "./auth";
 import { categoria, producto, receta } from "./catalogo";
 import { insumo, movimientoInventario } from "./inventario";
+import { mesa, pedidoMesa, pedidoMesaItem } from "./mesas";
 import { promocion } from "./sitio";
 import { cliente, factura, pago, venta, ventaDetalle } from "./ventas";
 
 export * from "./auth";
 export * from "./catalogo";
 export * from "./inventario";
+export * from "./mesas";
 export * from "./sitio";
 export * from "./ventas";
 
@@ -118,3 +120,27 @@ export const promocionRelaciones = relations(promocion, ({ one }) => ({
     references: [producto.id],
   }),
 }));
+
+export const mesaRelaciones = relations(mesa, ({ many }) => ({
+  pedidos: many(pedidoMesa),
+}));
+
+export const pedidoMesaRelaciones = relations(pedidoMesa, ({ one, many }) => ({
+  mesa: one(mesa, { fields: [pedidoMesa.mesaId], references: [mesa.id] }),
+  venta: one(venta, { fields: [pedidoMesa.ventaId], references: [venta.id] }),
+  items: many(pedidoMesaItem),
+}));
+
+export const pedidoMesaItemRelaciones = relations(
+  pedidoMesaItem,
+  ({ one }) => ({
+    pedido: one(pedidoMesa, {
+      fields: [pedidoMesaItem.pedidoId],
+      references: [pedidoMesa.id],
+    }),
+    producto: one(producto, {
+      fields: [pedidoMesaItem.productoId],
+      references: [producto.id],
+    }),
+  }),
+);
