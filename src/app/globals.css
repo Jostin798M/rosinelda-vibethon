@@ -87,7 +87,8 @@
 /*
  * Transiciones entre páginas (ver src/components/movimiento).
  *
- * La página anterior sale rápido (180 ms) y la nueva entra con calma. Se
+ * La página anterior sale rápido (140 ms) y la nueva entra en 320 ms.
+ * Medido: más largo se siente lento al trabajar todo el día en caja. Se
  * mueve poco (40 px): basta para notar la dirección sin marear.
  */
 ::view-transition {
@@ -96,28 +97,28 @@
 }
 
 ::view-transition-old(.sale-avanzar) {
-  animation: 180ms ease-in both salir-izquierda;
+  animation: 140ms ease-in both salir-izquierda;
 }
 ::view-transition-old(.sale-volver) {
-  animation: 180ms ease-in both salir-derecha;
+  animation: 140ms ease-in both salir-derecha;
 }
 ::view-transition-new(.escena-avanzar) {
-  animation: 480ms var(--ease-suave) 100ms both entrar-desde-derecha;
+  animation: 320ms var(--ease-suave) 40ms both entrar-desde-derecha;
 }
 ::view-transition-new(.escena-volver) {
-  animation: 480ms var(--ease-suave) 100ms both entrar-desde-izquierda;
+  animation: 320ms var(--ease-suave) 40ms both entrar-desde-izquierda;
 }
 
 /*
  * Construcción de la página: cada bloque con `entrada` llega uno tras
- * otro. `[--paso:1]`, `[--paso:2]`… lo retrasan 70 ms por paso. Se ve al
+ * otro. `[--paso:1]`, `[--paso:2]`… lo retrasan 40 ms por paso. Se ve al
  * cambiar de página con enlaces, al abrirla directamente y al usar los
  * botones Atrás/Adelante del navegador: ahí Next muestra de nuevo la
  * pantalla guardada y las animaciones CSS vuelven a empezar.
  */
 .entrada {
-  animation: construir 600ms var(--ease-suave) both;
-  animation-delay: calc(var(--paso, 0) * 70ms + 100ms);
+  animation: construir 400ms var(--ease-suave) both;
+  animation-delay: calc(var(--paso, 0) * 40ms + 40ms);
 }
 
 /* Atrás/Adelante del navegador: los bloques llegan desde el lado que corresponde. */
@@ -161,7 +162,6 @@ html[data-historial="avanzar"] {
     opacity: 0;
     translate: var(--entrada-x, 0px) var(--entrada-y, 18px);
     scale: 0.985;
-    filter: blur(3px);
   }
 }
 @keyframes transformar-suave {
