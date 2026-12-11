@@ -1,6 +1,7 @@
 import { asc } from "drizzle-orm";
 import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
+import { paso } from "@/components/movimiento/paso";
 import { NOMBRE_ROL } from "@/components/panel/navegacion";
 import { db } from "@/db";
 import { usuario } from "@/db/esquema";
@@ -22,10 +23,11 @@ async function ListaUsuarios() {
 
   return (
     <ul className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-white">
-      {usuarios.map((u) => (
+      {usuarios.map((u, i) => (
         <li
           key={u.id}
-          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4"
+          style={paso(i + 2)}
+          className="entrada flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4"
         >
           <div>
             <p className="font-semibold">{u.nombre}</p>

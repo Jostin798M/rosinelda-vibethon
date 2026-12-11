@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Compartido } from "@/components/movimiento/compartido";
 import { Escena } from "@/components/movimiento/escena";
+import { paso } from "@/components/movimiento/paso";
 import { BotonSalir } from "@/components/panel/boton-salir";
 import { MenuPanel } from "@/components/panel/menu-panel";
 import { NOMBRE_ROL, SECCIONES } from "@/components/panel/navegacion";
@@ -28,7 +29,10 @@ async function Usuario() {
   return (
     <>
       <MenuPanel enlaces={enlaces} />
-      <div className="hidden border-t border-chocolate/10 pt-4 lg:mt-auto lg:block">
+      <div
+        className="entrada hidden border-t border-chocolate/10 pt-4 lg:mt-auto lg:block"
+        style={paso(enlaces.length + 1)}
+      >
         <p className="font-semibold">{user.name}</p>
         <p className="text-sm text-chocolate-600">
           {NOMBRE_ROL[user.role ?? ""] ?? user.role}

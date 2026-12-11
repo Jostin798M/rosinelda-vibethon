@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
+import { paso } from "@/components/movimiento/paso";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 
 type Enlace = { href: string; titulo: string };
@@ -26,7 +27,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
         {enlaces.map(({ href, titulo }, i) => {
           const activa = i === actual;
           return (
-            <li key={href} className="shrink-0">
+            <li key={href} className="entrada shrink-0" style={paso(i + 1)}>
               <Link
                 href={href}
                 transitionTypes={i < actual ? VOLVER : AVANZAR}
