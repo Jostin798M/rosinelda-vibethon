@@ -146,7 +146,11 @@ export function ProductosDisponibles({
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
           {(completa ? visibles : visibles.slice(0, PRIMERAS)).map((p, n) => (
-            <li key={p.id} style={paso(n + 1)} className="entrada [contain-intrinsic-size:auto_18rem] [content-visibility:auto]">
+            <li
+              key={p.id}
+              style={paso(n + 1)}
+              className="entrada [contain-intrinsic-size:auto_18rem] [content-visibility:auto]"
+            >
               <Link
                 href={`/panel/inventario/producto/${p.id}`}
                 transitionTypes={AVANZAR}

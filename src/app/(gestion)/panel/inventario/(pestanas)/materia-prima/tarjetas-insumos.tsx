@@ -43,7 +43,10 @@ const chip =
 
 function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
   return (
-    <li style={paso(n + 1)} className="entrada [contain-intrinsic-size:auto_16rem] [content-visibility:auto]">
+    <li
+      style={paso(n + 1)}
+      className="entrada [contain-intrinsic-size:auto_16rem] [content-visibility:auto]"
+    >
       <Link
         href={`/panel/inventario/${i.id}`}
         transitionTypes={AVANZAR}
