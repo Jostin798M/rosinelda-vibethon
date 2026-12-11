@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  // Permite forbidden() para mostrar la pantalla 403 cuando falta permiso.
+  experimental: { authInterrupts: true },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: medios
