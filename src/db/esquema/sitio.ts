@@ -16,8 +16,10 @@ import {
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
-import { producto } from "./catalogo";
+import { categoria, producto } from "./catalogo";
 import { fecha, marcasDeTiempo, soloValores } from "./comun";
+
+export const TIPOS_PROMOCION = ["precio", "porcentaje"] as const;
 
 export const promocion = sqliteTable(
   "promocion",
@@ -27,10 +29,22 @@ export const promocion = sqliteTable(
     descripcion: text(),
     /** Texto corto que destaca la promoción: «2x1», «-20 %». */
     etiqueta: text(),
+    /**
+     * precio: «precioPromoCentavos» para un producto.
+     * porcentaje: «descuentoBp» para un producto o toda una categoría.
+     */
+    tipo: text({ enum: TIPOS_PROMOCION }).notNull().default("precio"),
     productoId: integer().references(() => producto.id, {
       onDelete: "set null",
     }),
+    categoriaId: integer().references(() => categoria.id, {
+      onDelete: "set null",
+    }),
     precioPromoCentavos: integer(),
+    /** Puntos básicos: 1500 = 15 %. */
+    descuentoBp: integer(),
+    /** Días de la semana en que vale, «0,6» (0 = domingo). Vacío = todos. */
+    dias: text(),
     imagenUrl: text(),
     iniciaEn: integer({ mode: "timestamp_ms" }).notNull(),
     /** Vacío = sin fecha de fin. */
@@ -41,6 +55,11 @@ export const promocion = sqliteTable(
   },
   (t) => [
     index("promocion_vigencia_idx").on(t.activa, t.iniciaEn),
+    soloValores("promocion_tipo_valido", t.tipo, TIPOS_PROMOCION),
+    check(
+      "promocion_valor_segun_tipo",
+      sql`(${t.tipo} = 'precio' and ${t.precioPromoCentavos} > 0 and ${t.productoId} is not null) or (${t.tipo} = 'porcentaje' and ${t.descuentoBp} > 0 and ${t.descuentoBp} < 10000) or ${t.activa} = 0`,
+    ),
     check(
       "promocion_fechas_validas",
       sql`${t.terminaEn} is null or ${t.terminaEn} > ${t.iniciaEn}`,
@@ -105,5 +124,32 @@ export const ajusteLocal = sqliteTable(
   (t) => [
     check("ajuste_una_fila", sql`${t.id} = 1`),
     check("ajuste_iva_valido", sql`${t.ivaBp} between 0 and 10000`),
+  ],
+);
+
+export const TIPOS_CUENTA_BANCARIA = ["ahorros", "corriente"] as const;
+
+/**
+ * Cuentas del local para recibir transferencias. Las administra
+ * administración; caja las ve al cobrar para dárselas al cliente.
+ * El banco se guarda como slug (ver src/lib/bancos.ts).
+ */
+export const cuentaBancaria = sqliteTable(
+  "cuenta_bancaria",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    banco: text().notNull(),
+    tipo: text({ enum: TIPOS_CUENTA_BANCARIA }).notNull(),
+    numero: text().notNull(),
+    titular: text().notNull(),
+    identificacion: text().notNull(),
+    correo: text(),
+    /** Si está pausada no se muestra en caja. */
+    activa: integer({ mode: "boolean" }).notNull().default(true),
+    orden: integer().notNull().default(0),
+    ...marcasDeTiempo(),
+  },
+  (t) => [
+    soloValores("cuenta_bancaria_tipo_valido", t.tipo, TIPOS_CUENTA_BANCARIA),
   ],
 );

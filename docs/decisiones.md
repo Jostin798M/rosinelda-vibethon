@@ -75,3 +75,57 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 
 - **Decisión:** dos bases en Turso, `rosinelda` (producción) y `rosinelda-preview` (vistas previas de cada rama en Vercel). En la computadora se usa un archivo local (`file:local.db`).
 - **Por qué:** probar una rama nunca debe tocar los datos que verá el jurado.
+
+### D16 · Acceso: permisos en el servidor, el proxy solo redirige
+
+- **Decisión:** Better Auth con correo y contraseña, sin registro público. Los permisos de cada rol están en una sola tabla (`src/lib/permisos.ts`) que usan el menú, las páginas y la API. Cada página y cada ruta de API comprueba sesión y rol en el servidor (`src/lib/sesion.ts`); `src/proxy.ts` solo manda al login a quien llega sin cookie.
+- **Por qué:** es el patrón que recomienda la guía de autenticación de Next.js 16. Si alguien se salta el menú y escribe la URL, el servidor responde 403 de todas formas.
+- **Límite de intentos guardado en la base:** 5 intentos de ingreso por minuto por IP. Se guarda en Turso y no en memoria, porque en Vercel cada instancia tiene su propia memoria y el límite se podría esquivar.
+- **Sesión de 12 horas:** cubre un turno de caja sin pedir la contraseña a mitad de la atención.
+
+### D17 · El inventario: productos para todos, materia prima solo para administración
+
+- **Decisión:** el inventario tiene dos pestañas. **Productos** la ven todos los roles. Muestra cada producto con su foto y cuántas porciones se pueden preparar con lo que hay en bodega, calculadas con su receta: «N porciones», «Quedan N» o «Agotado», y el insumo que lo limita. **Materia prima** solo la ve administración (permiso `insumos:consultar`). Muestra los insumos agrupados por tipo, con el stock contra la capacidad de bodega («600 g de 3,5 kg»).
+- **Por qué:** caja y meseros necesitan saber qué pueden ofrecer, no cuántos gramos de azúcar quedan. Ver la materia prima no les ayuda a atender y expone costos y mermas. Las rutas de la bodega responden 403 aunque se escriba la URL.
+- **Capacidad de bodega:** es opcional y la define administración. Sirve para que la barra muestre qué tan llena está la bodega, no solo si se pasó el mínimo. Debe ser mayor o igual que el mínimo.
+- **Imágenes:** los productos usan sus fotos reales. De la materia prima solo hay foto real de la fresa; el resto muestra un recuadro con la inicial y el color de su tipo. No se generan imágenes falsas.
+
+### D18 · Navegación del panel: esperar los datos, no mostrar un esqueleto
+
+- **Problema medido** (versión de producción, base local): Productos tardaba ~1,65 s en mostrar su contenido. Las consultas tardaban de 5 a 30 ms y la respuesta del servidor ~300 ms. El resto era espera: cada página tenía su propio `<Suspense>`, React mostraba el esqueleto, arrancaba la transición de página y no podía mostrar los datos hasta que la animación terminara.
+- **Decisión:** un solo `<Suspense>` en el layout del panel. Como ya está en pantalla, al navegar React deja la página anterior unos 300 ms y muestra la nueva completa, en una sola transición. El esqueleto solo aparece al abrir una URL directamente.
+- **Animaciones más cortas:** salida 140 ms, entrada 320 ms y escalonado de 40 ms por bloque (máximo 8). Sin `filter: blur`, que con 60 tarjetas es caro de pintar en celulares.
+- **Resultado:** contenido visible en ~80–430 ms (antes 1–1,7 s) y página quieta en ~1 s (antes ~2–3,5 s).
+- **Consecuencia:** el validador de «navegación instantánea» de Next lo marca como aviso. Se configuró para validar solo las páginas que lo pidan (`instantInsights.validationLevel: "manual-warning"`).
+
+### D19 · Caja: venta rápida y mesas, con un solo cobro atómico
+
+- **Decisión:** la sección Caja tiene dos pestañas. **Venta rápida** para quien pide en el mostrador y paga al momento. **Mesas** para ir sumando rondas a una cuenta y cobrar todo al final. Las dos usan el mismo catálogo táctil, el mismo diálogo de cobro y la misma función de servidor (`cobrarPedido`).
+- **Venta atómica:** en una sola transacción se crean la venta, su detalle (con nombre y precio copiados), el pago, el número de factura correlativo, la factura y el descuento de cada insumo de la receta. Si un insumo no alcanza, no queda nada a medias. Precios e IVA se leen de la base dentro de la transacción: el navegador solo manda productos y cantidades.
+- **Sin cobros dobles:** cada pedido lleva una referencia (`pedidoRef`, única en la base). Un doble clic o un reintento devuelven la venta que ya existe.
+- **Pago simulado:** no hay APIs externas, así que la tarjeta se decide con reglas fijas para que la demostración sea repetible. `4111 1111 1111 1111` se aprueba; terminada en `0002` se rechaza por fondos y en `0069` por el banco. Antes se revisan Luhn, vencimiento y CVV. Solo se guardan la marca y los últimos 4 dígitos. Un rechazo queda registrado como intento de pago sin venta.
+- **Mesas:** la primera ronda abre la cuenta, sin un paso aparte. El índice único «una cuenta abierta por mesa» evita que dos meseros abran dos cuentas para la misma mesa. El stock se descuenta al cobrar, no al pedir: es cuando la venta existe y tiene factura.
+- **Factura:** a consumidor final (`9999999999999`) o con cédula, RUC o pasaporte validados. Número `001-001-000000123` con el establecimiento y el punto de emisión de Ajustes. Es un comprobante de demostración, no se envía al SRI.
+- **Anulación:** solo administración, con motivo. La factura queda anulada y los insumos vuelven a la bodega en la misma transacción.
+
+### D20 · Mesas que se mueven, se dividen y se unen
+
+- **Cambio de mesa:** en la cuenta, «Cambiar de mesa» lleva toda la cuenta a otra mesa con un toque. Si la mesa de destino está ocupada, las dos cuentas se juntan en una. Es lo que pasa cuando un grupo se sienta con otro.
+- **Dividir y unir:** una mesa grande (por ejemplo, de 8 personas) se divide en 2 o 3 mesas más pequeñas: «Mesa 7A», «Mesa 7B». Las personas se reparten entre las partes. La mesa original queda inactiva mientras está dividida, y vuelve cuando todas sus partes quedan libres. Las partes se guardan como mesas con `padre_id`, así que las cuentas y las ventas funcionan igual que en cualquier otra mesa.
+- **Quitar no es borrar:** una mesa quitada queda inactiva y se puede volver a usar. Sus cuentas y ventas anteriores no se tocan.
+- **Permiso:** organizar mesas es solo de administración (`mesas:gestionar`). Cambiar una cuenta de mesa lo puede hacer caja.
+
+### D21 · Helados armados como grupo de productos
+
+- **Decisión:** un helado armado no es un producto nuevo. Es un grupo de productos que ya existen: la base, las bolas y lo de encima. Así cada parte usa su propio precio y su propia receta, y el inventario se descuenta bien sin crear combinaciones a mano.
+- **En pantalla** el grupo se ve como un solo helado, con su dibujo. **En la factura** se desglosa por producto, que es lo que pide un comprobante.
+- **Persistencia:** en ventas rápidas el grupo solo vive en pantalla. En las cuentas de mesa queda en `pedido_mesa_item.grupo`, para que la cuenta lo siga mostrando junto y se pueda quitar completo.
+- **Qué es base, bola o encima** lo decide la categoría del producto (Conos y vasos, Sabores, Toppings). Si mañana agregan un sabor nuevo en el catálogo, aparece solo en el armador.
+
+### D22 · Rendimiento en celulares
+
+- **Barras fijas:** la animación de entrada dejaba un `transform` aplicado para siempre (fill-mode `both`), y eso atrapaba los elementos `position: fixed`. Por eso la barra «Ver pedido» quedaba al final de la página. Ahora la animación usa `backwards` y las barras se dibujan en un portal (`Flotante`).
+- **Menos trabajo por toque:** cada tarjeta del catálogo es su propio componente con funciones estables. Al tocar un producto, solo se vuelve a dibujar esa tarjeta. Medido con CPU 4× más lenta: las tareas largas pasaron de 137 ms a 0 ms.
+- **Listas progresivas:** se dibujan primero 12 tarjetas y el resto justo después, en una transición. Las que quedan fuera de la pantalla usan `content-visibility: auto`.
+- **Sin `backdrop-blur`,** que en celulares cuesta mucho al hacer scroll. Las transiciones de página son más cortas en pantallas de menos de 768 px.
+- **Ojo:** el servidor de desarrollo (`pnpm dev`) es varias veces más lento que la versión de producción, sobre todo desde un celular por la red local. Para medir velocidad hay que usar `pnpm build && pnpm start`.

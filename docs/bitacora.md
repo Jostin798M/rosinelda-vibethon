@@ -4,6 +4,34 @@ Registro de cada sesión de trabajo: qué se hizo, qué se decidió y qué qued�
 
 ---
 
+## 2026-12-11 · Sesión 3: identidad y acceso
+
+**Hecho**
+
+- Favicon e ícono de iPhone hechos con el logo oficial. Se eliminó el de Vercel.
+- Paleta y tipografías del manual de marca convertidas en variables de diseño (`globals.css`), con el contraste revisado.
+- Referencias de diseño estudiadas (Salt & Straw y Venchi) y resumidas en `diseno.md`.
+- Coordenadas exactas del local agregadas a la semilla, para el mapa.
+- Better Auth configurado con correo y contraseña, roles admin y cajero y sin registro público.
+- Tabla de permisos por rol, con 5 pruebas.
+- Verificación de sesión en el servidor y `proxy.ts` hacia el login.
+- Pantalla de ingreso con foto real, panel con menú por rol, lista de usuarios (solo administración) y pantalla 403.
+- 8 escenarios de navegador, ejecutados en celular y en computador (16 pruebas).
+- Límite de intentos de ingreso guardado en la base (migración 0001).
+
+**Aprendido**
+
+- Con Cache Components, todo lo que lee la sesión o la base debe ir dentro de `<Suspense>`; si no, Next avisa que la página se bloquea.
+- Next agrega un elemento `role="alert"` oculto para anunciar los cambios de página. Las pruebas deben buscar los mensajes por su texto.
+- En una cuadrícula con `min-h-dvh`, las filas se estiran: hay que fijar `grid-rows-[auto_1fr]` para que la foto del login mida lo que debe.
+
+**Pendiente**
+
+- Aplicar la migración 0001 en las bases de Turso cuando se apruebe pasar a producción.
+- Fase 3: catálogo, inventario y ajustes.
+
+---
+
 ## 2026-12-11 · Sesión 2: base de datos e infraestructura
 
 **Hecho**

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3210",
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
@@ -16,13 +16,15 @@
     "db:migrar": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:semilla": "tsx --env-file-if-exists=.env.local scripts/semilla.mts",
-    "medios:subir": "tsx --env-file-if-exists=.env.local scripts/subir-medios.mts"
+    "medios:subir": "tsx --env-file-if-exists=.env.local scripts/subir-medios.mts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "@vercel/blob": "^2.9.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
+    "exceljs": "^4.4.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.2",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

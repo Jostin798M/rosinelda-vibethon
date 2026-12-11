@@ -11,6 +11,8 @@ export const CARPETAS = {
   poster: "posters/",
   arteRedes: "redes/",
   sitio: "sitio/",
+  /** Fotos de licencia libre (Wikimedia Commons), ver docs/creditos-fotos.md. */
+  libre: "libres/",
 } as const;
 
 async function listarTodo(prefijo: string) {
@@ -29,17 +31,21 @@ async function listarTodo(prefijo: string) {
 }
 
 export async function mediosDesdeBlob(): Promise<Medios> {
-  const [imagenes, videos, artes] = await Promise.all([
+  const [imagenes, videos, artes, sitio, libres] = await Promise.all([
     listarTodo(CARPETAS.imagen),
     listarTodo(CARPETAS.video),
     listarTodo(CARPETAS.arteRedes),
+    listarTodo(CARPETAS.sitio),
+    listarTodo(CARPETAS.libre),
   ]);
   console.log(
-    `Blob: ${imagenes.size} fotos, ${videos.size} videos, ${artes.size} artes de redes.`,
+    `Blob: ${imagenes.size} fotos, ${libres.size} fotos libres, ${videos.size} videos, ${artes.size} artes de redes.`,
   );
   return {
     imagen: (slug) => imagenes.get(slug) ?? null,
     video: (slug) => videos.get(slug) ?? null,
     arteRedes: (slug) => artes.get(slug) ?? null,
+    elemento: (slug) => sitio.get(slug) ?? null,
+    libre: (slug) => libres.get(slug) ?? null,
   };
 }

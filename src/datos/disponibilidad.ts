@@ -1,0 +1,140 @@
+/**
+ * Disponibilidad de productos: cuántas porciones se pueden preparar con
+ * lo que hay en bodega. Es lo que caja y meseros necesitan para atender
+ * («¿hay copa tropical?»), sin ver la materia prima.
+ */
+import { asc, eq } from "drizzle-orm";
+import type { DbOTx } from "@/db/conexion";
+import { categoria, insumo, producto, receta } from "@/db/esquema";
+
+/** Con esta cantidad o menos, el producto aparece como «quedan pocas». */
+export const POCAS_PORCIONES = 5;
+
+export type EstadoDisponibilidad = "agotado" | "pocas" | "disponible";
+
+type LineaConStock = { nombre: string; cantidad: number; stock: number };
+
+/**
+ * Porciones posibles: el insumo que alcanza para menos manda.
+ * Devuelve también cuál es ese insumo, para explicar por qué se agota.
+ */
+export function calcularPorciones(lineas: readonly LineaConStock[]) {
+  if (lineas.length === 0) return { porciones: 0, limitante: null };
+  let porciones = Number.POSITIVE_INFINITY;
+  let limitante: string | null = null;
+  for (const l of lineas) {
+    const alcanza = Math.floor(l.stock / l.cantidad);
+    if (alcanza < porciones) {
+      porciones = alcanza;
+      limitante = l.nombre;
+    }
+  }
+  return { porciones, limitante };
+}
+
+export function estadoDe(porciones: number): EstadoDisponibilidad {
+  if (porciones <= 0) return "agotado";
+  if (porciones <= POCAS_PORCIONES) return "pocas";
+  return "disponible";
+}
+
+/**
+ * Productos con sus porciones disponibles. Dos consultas, sin importar
+ * cuántos productos haya. Por defecto solo los activos (lo que se puede
+ * vender); administración ve también los inactivos para reactivarlos.
+ */
+export async function disponibilidadDeProductos(
+  db: DbOTx,
+  { incluirInactivos = false }: { incluirInactivos?: boolean } = {},
+) {
+  const [productos, lineas] = await Promise.all([
+    db
+      .select({
+        id: producto.id,
+        nombre: producto.nombre,
+        precioCentavos: producto.precioCentavos,
+        imagenUrl: producto.imagenUrl,
+        categoriaId: categoria.id,
+        categoria: categoria.nombre,
+        categoriaSlug: categoria.slug,
+        activo: producto.activo,
+      })
+      .from(producto)
+      .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+      .where(incluirInactivos ? undefined : eq(producto.activo, true))
+      .orderBy(asc(categoria.orden), asc(producto.orden), asc(producto.nombre)),
+    db
+      .select({
+        productoId: receta.productoId,
+        cantidad: receta.cantidad,
+        nombre: insumo.nombre,
+        stock: insumo.stockActual,
+      })
+      .from(receta)
+      .innerJoin(insumo, eq(insumo.id, receta.insumoId)),
+  ]);
+
+  const porProducto = new Map<number, LineaConStock[]>();
+  for (const l of lineas) {
+    const lista = porProducto.get(l.productoId) ?? [];
+    lista.push(l);
+    porProducto.set(l.productoId, lista);
+  }
+
+  return productos.map((p) => {
+    const { porciones, limitante } = calcularPorciones(
+      porProducto.get(p.id) ?? [],
+    );
+    return { ...p, porciones, limitante, estado: estadoDe(porciones) };
+  });
+}
+
+/**
+ * Ficha de un producto: sus datos, cada insumo de la receta con su stock
+ * y para cuántas porciones alcanza, y el total (manda el que alcanza
+ * para menos).
+ */
+export async function detalleDeProducto(db: DbOTx, id: number) {
+  const [fila] = await db
+    .select({
+      id: producto.id,
+      nombre: producto.nombre,
+      descripcion: producto.descripcion,
+      precioCentavos: producto.precioCentavos,
+      imagenUrl: producto.imagenUrl,
+      activo: producto.activo,
+      destacado: producto.destacado,
+      categoriaId: producto.categoriaId,
+      categoria: categoria.nombre,
+    })
+    .from(producto)
+    .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
+    .where(eq(producto.id, id));
+  if (!fila) return null;
+
+  const lineas = await db
+    .select({
+      insumoId: insumo.id,
+      nombre: insumo.nombre,
+      unidad: insumo.unidad,
+      cantidad: receta.cantidad,
+      stock: insumo.stockActual,
+      stockMinimo: insumo.stockMinimo,
+    })
+    .from(receta)
+    .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+    .where(eq(receta.productoId, id))
+    .orderBy(asc(insumo.nombre));
+
+  const { porciones, limitante } = calcularPorciones(lineas);
+  return {
+    ...fila,
+    porciones,
+    limitante,
+    estado: estadoDe(porciones),
+    receta: lineas.map((l) => ({
+      ...l,
+      alcanza: Math.floor(l.stock / l.cantidad),
+    })),
+  };
+}

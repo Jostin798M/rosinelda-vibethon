@@ -12,26 +12,54 @@ import * as t from "../esquema";
 import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
 import {
   AJUSTES,
+  CAJAS,
   CATEGORIAS,
   CLIENTES,
+  CUENTAS_BANCARIAS,
   INSUMOS,
+  MESAS,
   PROMOCIONES,
   PUBLICACIONES,
   USUARIOS,
 } from "./datos";
+import { fotoLibre } from "./fotos-libres";
 
 /** URLs públicas de fotos y videos (Vercel Blob) por slug de medio. */
 export type Medios = {
   imagen(slug: string): string | null;
   video(slug: string): string | null;
   arteRedes(slug: string): string | null;
+  /** Elementos gráficos de la marca (fruta, logo) en la carpeta sitio/. */
+  elemento(slug: string): string | null;
+  /** Fotos de licencia libre en libres/ (ver fotos-libres.ts). */
+  libre(slug: string): string | null;
 };
 
 export const SIN_MEDIOS: Medios = {
   imagen: () => null,
   video: () => null,
   arteRedes: () => null,
+  elemento: () => null,
+  libre: () => null,
 };
+
+/** Foto propia si la hay; si no, la libre que le corresponde por nombre. */
+function fotoDe(medios: Medios, nombre: string, propia: string | null) {
+  if (propia) return propia;
+  const slug = fotoLibre(nombre);
+  return slug ? medios.libre(slug) : null;
+}
+
+/**
+ * Capacidad de bodega cuando la semilla no la indica: lo que haya o
+ * cuatro veces el mínimo, lo que sea mayor, redondeado a un número
+ * cómodo de leer (múltiplo de 50 o de 500).
+ */
+export function capacidadSugerida(stock: number, minimo: number) {
+  const base = Math.max(stock * 1.25, minimo * 4, 1);
+  const paso = base >= 2000 ? 500 : 50;
+  return Math.ceil(base / paso) * paso;
+}
 
 export type ResumenSemilla = {
   categorias: number;
@@ -42,15 +70,24 @@ export type ResumenSemilla = {
   promociones: number;
   publicaciones: number;
   productosConFoto: number;
+  mesas: number;
 };
 
 /** Orden de borrado: primero lo que depende de otras tablas. */
 const TABLAS_EN_ORDEN_DE_BORRADO = [
+  t.pedidoMesaItem,
+  t.pedidoMesa,
+  t.mesa,
   t.movimientoInventario,
   t.pago,
   t.factura,
   t.ventaDetalle,
   t.venta,
+  t.cambioPuesto,
+  t.puestoCaja,
+  t.movimientoCaja,
+  t.turnoCaja,
+  t.caja,
   t.receta,
   t.promocion,
   t.producto,
@@ -59,6 +96,7 @@ const TABLAS_EN_ORDEN_DE_BORRADO = [
   t.cliente,
   t.publicacionRed,
   t.ajusteLocal,
+  t.cuentaBancaria,
   t.secuencia,
   t.sesion,
   t.cuenta,
@@ -103,7 +141,16 @@ export async function cargarSemilla(
     const admin = usuarios.find((u) => u.rol === "admin");
 
     await tx.insert(t.ajusteLocal).values({ id: 1, ...AJUSTES });
+    await tx
+      .insert(t.cuentaBancaria)
+      .values(
+        CUENTAS_BANCARIAS.map((c, orden) => ({ ...c, orden: orden + 1 })),
+      );
+    await tx
+      .insert(t.caja)
+      .values(CAJAS.map((nombre, orden) => ({ nombre, orden: orden + 1 })));
     await tx.insert(t.secuencia).values({ nombre: "factura", valor: 0 });
+    await tx.insert(t.mesa).values(MESAS.map((m, orden) => ({ ...m, orden })));
 
     await tx.insert(t.cliente).values([
       {
@@ -126,8 +173,15 @@ export async function cargarSemilla(
         .values({
           nombre: i.nombre,
           unidad: i.unidad,
+          tipo: i.tipo,
           stockActual: i.stock,
           stockMinimo: i.minimo,
+          capacidad: i.capacidad ?? capacidadSugerida(i.stock, i.minimo),
+          imagenUrl: fotoDe(
+            medios,
+            i.nombre,
+            i.elemento ? medios.elemento(i.elemento) : null,
+          ),
         })
         .returning({ id: t.insumo.id });
       insumoPorNombre.set(i.nombre, fila.id);
@@ -158,7 +212,11 @@ export async function cargarSemilla(
         .returning({ id: t.categoria.id });
 
       for (const [orden, p] of c.productos.entries()) {
-        const imagenUrl = p.medio ? medios.imagen(p.medio) : null;
+        const imagenUrl = fotoDe(
+          medios,
+          p.nombre,
+          p.medio ? medios.imagen(p.medio) : null,
+        );
         if (imagenUrl) productosConFoto++;
         const [producto] = await tx
           .insert(t.producto)
@@ -200,7 +258,10 @@ export async function cargarSemilla(
         descripcion: promo.descripcion,
         etiqueta: promo.etiqueta,
         productoId,
-        precioPromoCentavos: promo.precioPromo,
+        tipo: promo.tipo,
+        precioPromoCentavos: promo.precioPromo ?? null,
+        descuentoBp: promo.descuentoBp ?? null,
+        dias: promo.dias ?? null,
         imagenUrl: medios.imagen(promo.producto),
         iniciaEn: hoy,
         orden,
@@ -231,6 +292,7 @@ export async function cargarSemilla(
       promociones: PROMOCIONES.length,
       publicaciones,
       productosConFoto,
+      mesas: MESAS.length,
     };
   });
 }

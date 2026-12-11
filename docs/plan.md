@@ -11,7 +11,7 @@ La aplicación se divide en dos partes que **no comparten diseño ni código de 
 | Cómo se ve | Fotos grandes, video, animaciones | Rápido y claro, botones grandes, pensado para la caja |
 | Carpeta | `src/app/(sitio)/` | `src/app/(gestion)/` |
 
-Cada parte tiene su **propio layout raíz**. Así el código del panel nunca se descarga en el sitio público y al revés. Lo que el administrador cambia en el panel (un precio, una promoción, un producto desactivado) aparece en el sitio porque ambos leen la misma base.
+Las dos partes comparten un único layout raíz con lo mínimo (fuentes, colores, idioma) y cada grupo tiene su propio layout encima. Next.js divide el código por ruta, así que el código del panel no se descarga en el sitio público y al revés. Se descartó tener dos layouts raíz porque obliga a recargar la página completa al pasar de una parte a otra y duplica la configuración de fuentes y metadatos. Lo que el administrador cambia en el panel (un precio, una promoción, un producto desactivado) aparece en el sitio porque ambos leen la misma base.
 
 ## 2. Mapa de rutas
 
@@ -58,8 +58,8 @@ Basada en la guía oficial de Next.js 16 (`node_modules/next/dist/docs/app/getti
 ```
 src/
 ├── app/
-│   ├── (sitio)/            ← sitio público, layout propio
-│   ├── (gestion)/          ← login y panel, layout propio
+│   ├── (sitio)/            ← sitio público, layout de grupo
+│   ├── (gestion)/          ← login y panel, layout de grupo
 │   ├── api/                ← rutas de API
 │   └── not-found.tsx       ← 404
 ├── modulos/                ← lógica de negocio por módulo

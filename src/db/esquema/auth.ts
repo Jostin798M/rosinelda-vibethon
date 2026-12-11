@@ -90,3 +90,15 @@ export const verificacion = sqliteTable(
   },
   (t) => [index("verificacion_identificador_idx").on(t.identifier)],
 );
+
+/**
+ * Intentos recientes por IP y ruta, para el límite de inicios de sesión.
+ * Se guarda en la base (no en memoria) porque en Vercel cada instancia
+ * tiene su propia memoria y el límite se podría esquivar.
+ */
+export const limiteIntentos = sqliteTable("limite_intentos", {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: integer().notNull(),
+});

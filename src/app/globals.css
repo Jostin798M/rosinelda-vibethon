@@ -1,26 +1,568 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Tokens de Rosinelda. Colores del manual de marca; el contraste de cada
+ * uno sobre el fondo crema está medido en docs/diseno.md.
+ */
+@theme {
+  --color-crema: #fff7ec;
+  --color-crema-200: #f6ebda;
+  --color-crema-300: #ead9c0;
+
+  --color-chocolate: #3d1c0c;
+  --color-chocolate-700: #5c3317;
+  --color-chocolate-600: #6e5040; /* texto secundario: 6,85 */
+
+  --color-fucsia: #e81f76; /* fondos y titulares grandes */
+  --color-fucsia-700: #c0145f; /* botones y enlaces: 5,64 */
+  --color-fucsia-50: #fde8f1;
+
+  --color-azul: #2b5597;
+  --color-rojo: #f32735;
+  --color-celeste: #6bc4e8;
+  --color-amarillo: #f5ce3e;
+  --color-verde: #1f7a4d; /* solo estados de éxito en el panel */
+
+  /* Superficies de tarjetas y campos (blanco en claro, café en oscuro). */
+  --color-papel: #ffffff;
+  /* El menú lateral es oscuro en los dos modos: usa colores fijos. */
+  --color-cacao: #3d1c0c;
+  --color-leche: #fff7ec;
+
+  --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/*
+ * Modo oscuro: los mismos nombres de color con otros valores. El crema
+ * pasa a ser el fondo café y el chocolate la letra clara, así que casi
+ * toda la app cambia sola. Solo en pantalla: al imprimir una factura,
+ * siempre sale en papel claro.
+ */
+@media screen {
+  :root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --color-crema: #1a0e08;
+    --color-crema-200: #231309;
+    --color-crema-300: #3a2618;
+    --color-chocolate: #f6e9d8;
+    --color-chocolate-700: #e3cdb4;
+    --color-chocolate-600: #c4aa92;
+    --color-papel: #2a180e;
+    --color-fucsia-700: #de3480;
+    --color-fucsia-50: #3d1529;
+    --color-verde: #5fcf98;
+    --color-cacao: #0f0703;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-crema font-sans text-chocolate antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo text-balance;
+    font-optical-sizing: auto;
+  }
+
+  p {
+    @apply text-pretty;
+  }
+
+  ::selection {
+    @apply bg-fucsia text-white;
+  }
+
+  /* Tailwind 4 deja los botones con la flecha normal: todo lo que se
+     puede tocar muestra la mano. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(input[type="checkbox"], input[type="radio"]),
+  select {
+    cursor: pointer;
+  }
+
+  /* Barras de desplazamiento de la app (no las del sistema): finas, del
+     color del chocolate con transparencia; en modo oscuro se aclaran
+     solas porque el chocolate se vuelve crema. */
+  :root {
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--color-chocolate) 26%,
+        transparent
+      )
+      transparent;
+  }
+  * {
+    scrollbar-width: thin;
+  }
+  *:hover {
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--color-chocolate) 42%,
+        transparent
+      )
+      transparent;
+  }
+
+  /* Sin los adornos del navegador en búsquedas y números. */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    appearance: none;
+  }
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  /* Las listas de selección propias usan la capa superior (popover). */
+  .selector-panel:popover-open {
+    animation: aparecer 0.16s var(--ease-suave);
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-fucsia-700;
+  }
+}
+
+/* Quien pide menos movimiento en su sistema no ve animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore-start lint/complexity/noImportantStyles: debe ganarle a toda animación */
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
+  }
+
+  /* Sin movimiento de páginas: el cambio es inmediato. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore-start lint/complexity/noImportantStyles: debe ganarle a toda animación */
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
+  }
+}
+
+/*
+ * Transiciones entre páginas (ver src/components/movimiento).
+ *
+ * La página anterior sale rápido (140 ms) y la nueva entra en 320 ms.
+ * Medido: más largo se siente lento al trabajar todo el día en caja. Se
+ * mueve poco (40 px): basta para notar la dirección sin marear.
+ */
+::view-transition {
+  /* Los clics durante la animación llegan a la página. */
+  pointer-events: none;
+}
+
+::view-transition-old(.sale-avanzar) {
+  animation: 140ms ease-in both salir-izquierda;
+}
+::view-transition-old(.sale-volver) {
+  animation: 140ms ease-in both salir-derecha;
+}
+::view-transition-new(.escena-avanzar) {
+  animation: 320ms var(--ease-suave) 40ms both entrar-desde-derecha;
+}
+::view-transition-new(.escena-volver) {
+  animation: 320ms var(--ease-suave) 40ms both entrar-desde-izquierda;
+}
+
+/* En celulares, transiciones más cortas: el procesador es más lento y la
+   pantalla más chica, así que se nota igual con menos tiempo. */
+@media (max-width: 767px) {
+  ::view-transition-old(.sale-avanzar),
+  ::view-transition-old(.sale-volver) {
+    animation-duration: 110ms;
+  }
+  ::view-transition-new(.escena-avanzar),
+  ::view-transition-new(.escena-volver) {
+    animation-duration: 240ms;
+    animation-delay: 20ms;
+  }
+}
+
+/*
+ * Construcción de la página: cada bloque con `entrada` llega uno tras
+ * otro. `[--paso:1]`, `[--paso:2]`… lo retrasan 40 ms por paso. Se ve al
+ * cambiar de página con enlaces, al abrirla directamente y al usar los
+ * botones Atrás/Adelante del navegador: ahí Next muestra de nuevo la
+ * pantalla guardada y las animaciones CSS vuelven a empezar.
+ */
+.entrada {
+  /*
+   * «backwards» y no «both»: la animación solo se mantiene antes de
+   * empezar (durante el retraso). Si se queda aplicada al terminar, el
+   * bloque sigue «animado» para siempre: el navegador lo trata como
+   * contenedor de los elementos fijos (la barra del pedido dejaba de
+   * quedar pegada abajo) y gasta trabajo de más en celulares.
+   */
+  animation: construir 400ms var(--ease-suave) backwards;
+  animation-delay: calc(var(--paso, 0) * 40ms + 40ms);
+}
+
+/* Atrás/Adelante del navegador: los bloques llegan desde el lado que corresponde. */
+html[data-historial="volver"] {
+  --entrada-x: -36px;
+  --entrada-y: 0px;
+}
+html[data-historial="avanzar"] {
+  --entrada-x: 36px;
+  --entrada-y: 0px;
+}
+
+@keyframes salir-izquierda {
+  to {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+@keyframes salir-derecha {
+  to {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes entrar-desde-derecha {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+    filter: blur(2px);
+  }
+}
+@keyframes entrar-desde-izquierda {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+    filter: blur(2px);
+  }
+}
+/* Las gotas del helado armado crecen despacio, como si se derritiera. */
+@keyframes gotear {
+  from {
+    scale: 1 0;
+  }
+}
+/* Cada capa del helado armado cae a su lugar. */
+@keyframes caer {
+  from {
+    opacity: 0;
+    translate: 0 -46px;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 3px;
+  }
+}
+@keyframes construir {
+  from {
+    opacity: 0;
+    translate: var(--entrada-x, 0px) var(--entrada-y, 18px);
+    scale: 0.985;
+  }
+}
+@keyframes transformar-suave {
+  40% {
+    filter: blur(1.5px);
+  }
+}
+
+/* Microanimaciones reutilizables */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes acercar {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes sacudir {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes crecer {
+  from {
+    scale: 0 1;
+  }
+}
+
+/*
+ * Tarjetas que se pueden tocar (productos, insumos, mesas). Con mouse,
+ * al pasar encima se levantan un poco, ganan sombra y la foto se acerca.
+ * Solo en equipos con mouse: en el celular no hay «encima» y así no se
+ * hace trabajo de más; tampoco si la persona pidió menos movimiento. Se anima translate, scale y sombra (no el tamaño),
+ * que el navegador mueve sin volver a acomodar la página.
+ */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tarjeta-viva {
+    transition:
+      translate 320ms var(--ease-suave),
+      scale 160ms var(--ease-suave),
+      box-shadow 320ms var(--ease-suave),
+      border-color 200ms;
+  }
+  .tarjeta-viva:hover:not(:disabled) {
+    translate: 0 -4px;
+    box-shadow:
+      0 16px 30px -16px rgb(59 31 18 / 0.38),
+      0 4px 10px -6px rgb(59 31 18 / 0.18);
+  }
+  .tarjeta-viva img {
+    transition: scale 650ms var(--ease-suave);
+  }
+  .tarjeta-viva:hover:not(:disabled) img {
+    scale: 1.06;
+  }
+}
+
+/*
+ * Botones de Rosinelda. El principal parece una pastilla con relieve: un
+ * borde inferior más oscuro que se hunde al presionarlo, como una tecla de
+ * caja registradora. El suave es para acciones secundarias.
+ */
+@layer components {
+  .boton-principal {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-fucsia-700 px-6 font-semibold text-white select-none;
+    box-shadow:
+      inset 0 -3px 0 rgb(0 0 0 / 0.22),
+      0 6px 14px -8px rgb(192 20 95 / 0.7);
+    transition:
+      translate 120ms var(--ease-suave),
+      box-shadow 120ms var(--ease-suave),
+      background-color 200ms;
+  }
+  .boton-principal:hover:not(:disabled) {
+    @apply bg-fucsia;
+  }
+  .boton-principal:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow:
+      inset 0 -1px 0 rgb(0 0 0 / 0.22),
+      0 2px 6px -4px rgb(192 20 95 / 0.7);
+  }
+  .boton-principal:disabled {
+    @apply cursor-not-allowed bg-chocolate/25 text-chocolate/60;
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.08);
+  }
+
+  .boton-suave {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border border-chocolate/15 bg-papel px-5 font-semibold text-chocolate select-none;
+    box-shadow: inset 0 -2px 0 rgb(61 28 12 / 0.08);
+    transition:
+      translate 120ms var(--ease-suave),
+      border-color 200ms;
+  }
+  .boton-suave:hover:not(:disabled) {
+    @apply border-chocolate/40;
+  }
+  .boton-suave:active:not(:disabled) {
+    translate: 0 1px;
+    box-shadow: none;
+  }
+  .boton-suave:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+
+  /* Opción que se elige (base, sabor, topping). */
+  .opcion {
+    @apply relative rounded-2xl border-2 border-transparent bg-papel text-left font-semibold select-none;
+    box-shadow:
+      0 1px 0 rgb(61 28 12 / 0.06),
+      0 0 0 1px rgb(61 28 12 / 0.1);
+    transition:
+      translate 160ms var(--ease-suave),
+      box-shadow 200ms,
+      border-color 200ms;
+  }
+  .opcion:hover:not(:disabled) {
+    box-shadow:
+      0 10px 20px -14px rgb(61 28 12 / 0.45),
+      0 0 0 1px rgb(61 28 12 / 0.2);
+  }
+  .opcion:active:not(:disabled) {
+    translate: 0 1px;
+  }
+  .opcion[aria-pressed="true"],
+  .opcion[data-elegida="true"] {
+    @apply border-fucsia-700 bg-fucsia-50;
+  }
+  .opcion:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+}
+
+/* Cada paso del armador entra desde el lado hacia el que se avanza. */
+@keyframes paso-adelante {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes paso-atras {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+/*
+ * El pedido de la caja es un ticket: papel blanco con el borde de abajo
+ * troquelado. La sombra va en el contenedor (drop-shadow) porque la
+ * máscara recortaría una box-shadow.
+ */
+@media (min-width: 1024px) {
+  .ticket {
+    border-radius: 1.5rem 1.5rem 0 0;
+    padding-bottom: 2rem;
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
+      radial-gradient(circle at 50% 100%, transparent 6px, #000 6.5px) bottom /
+      16px 10px repeat-x;
+  }
+  .ticket-sombra {
+    filter: drop-shadow(0 10px 18px rgb(61 28 12 / 0.12))
+      drop-shadow(0 1px 1px rgb(61 28 12 / 0.1));
+  }
+}
+
+/*
+ * Cambio de tema «derretido»: la vista nueva baja desde arriba con un
+ * borde que chorrea, como helado o chocolate que se derrite. La máscara
+ * mide 3 pantallas de alto: arriba es sólida, luego vienen las gotas y
+ * abajo es transparente; se desliza de abajo hacia arriba.
+ *
+ * Empieza en 70 %: ahí la punta de las gotas queda justo en el borde de
+ * arriba (desde 100 % pasaba casi medio segundo sin verse nada) y la
+ * curva arranca moviéndose desde el primer cuadro.
+ */
+html.derritiendo::view-transition-old(root) {
+  animation: none;
+}
+html.derritiendo::view-transition-new(root) {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V104C97 104 96 110 95 116C94 122 90 122 89 116C88 108 86 103 82 103C78 103 77 120 75 128C73 136 68 136 67 128C66 118 64 104 60 104C55 104 54 112 52 118C50 124 46 124 45 118C44 110 41 103 37 103C33 103 32 124 30 132C28 140 23 140 22 132C21 122 19 104 15 104C11 104 10 112 8 117C6 122 2 122 1 117C0.5 112 0 106 0 104Z'/%3E%3C/svg%3E")
+    0 70% / 100% 300% no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 300' preserveAspectRatio='none'%3E%3Cpath d='M0 0H100V104C97 104 96 110 95 116C94 122 90 122 89 116C88 108 86 103 82 103C78 103 77 120 75 128C73 136 68 136 67 128C66 118 64 104 60 104C55 104 54 112 52 118C50 124 46 124 45 118C44 110 41 103 37 103C33 103 32 124 30 132C28 140 23 140 22 132C21 122 19 104 15 104C11 104 10 112 8 117C6 122 2 122 1 117C0.5 112 0 106 0 104Z'/%3E%3C/svg%3E")
+    0 70% / 100% 300% no-repeat;
+  animation: derretir 900ms cubic-bezier(0.3, 0.15, 0.25, 1) both;
+}
+@keyframes derretir {
+  to {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+
+/*
+ * Menú lateral del celular. El cajón entra desde la izquierda con un
+ * pequeño rebote; su borde derecho es ondulado como chocolate que
+ * chorrea; las secciones llegan una tras otra.
+ */
+.cajon::backdrop {
+  background: rgb(15 7 3 / 0.55);
+  animation: aparecer-fondo 300ms ease-out both;
+}
+.cajon[open] {
+  animation: cajon-entra 480ms var(--ease-rebote) both;
+}
+.cajon[data-cerrando] {
+  animation: cajon-sale 260ms var(--ease-suave) both;
+}
+.cajon[data-cerrando]::backdrop {
+  animation: aparecer-fondo 260ms ease-in reverse both;
+}
+.cajon-papel {
+  /* Borde derecho ondulado. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) left / calc(100% - 14px) 100% no-repeat,
+    radial-gradient(circle at 0 50%, #000 13px, transparent 13.5px) right / 14px
+    34px repeat-y;
+  mask:
+    linear-gradient(#000 0 0) left / calc(100% - 14px) 100% no-repeat,
+    radial-gradient(circle at 0 50%, #000 13px, transparent 13.5px) right / 14px
+    34px repeat-y;
+}
+.cajon[open]:not([data-cerrando]) .cajon-item {
+  animation: cajon-item 420ms var(--ease-suave) both;
+  animation-delay: calc(120ms + var(--i) * 55ms);
+}
+@keyframes cajon-entra {
+  from {
+    translate: -105% 0;
+  }
+}
+@keyframes cajon-sale {
+  to {
+    translate: -105% 0;
+  }
+}
+@keyframes cajon-item {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+}
+@keyframes aparecer-fondo {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Datáfono simulado: la tarjeta se acerca a la pantalla y vuelve. */
+.tarjeta-datafono {
+  rotate: -12deg;
+  transition:
+    translate 700ms var(--ease-rebote),
+    rotate 700ms var(--ease-rebote);
+}
+.tarjeta-datafono:is([data-fase="leyendo"], [data-fase="procesando"]) {
+  translate: -104px -14px;
+  rotate: 0deg;
+}
+.tarjeta-datafono[data-fase="rechazada"] {
+  animation: sacudir 450ms ease-in-out;
+}
+@keyframes onda-datafono {
+  from {
+    scale: 0.6;
+    opacity: 1;
+  }
+  to {
+    scale: 1.5;
+    opacity: 0;
+  }
 }

@@ -8,6 +8,83 @@
       "when": 1796972119071,
       "tag": "0000_esquema_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796974096785,
+      "tag": "0001_limite_de_intentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796976756103,
+      "tag": "0002_tipo_y_capacidad_de_insumos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796981802005,
+      "tag": "0003_mesas_y_cuentas",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796984471949,
+      "tag": "0004_mesas_divisibles_y_grupos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797011213471,
+      "tag": "0005_notas_de_venta",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797019624312,
+      "tag": "0006_comprobante_de_transferencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797020842711,
+      "tag": "0007_cuentas_bancarias",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797022133895,
+      "tag": "0008_promociones_en_caja",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797023237346,
+      "tag": "0009_cajas_y_turnos",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797024818075,
+      "tag": "0010_puestos_de_cajeros",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797026488318,
+      "tag": "0011_cajon_viaja_con_el_cajero",
+      "breakpoints": true
     }
   ]
 }

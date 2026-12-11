@@ -5,14 +5,18 @@
  */
 import { relations } from "drizzle-orm";
 import { cuenta, sesion, usuario } from "./auth";
+import { caja, movimientoCaja, turnoCaja } from "./cajas";
 import { categoria, producto, receta } from "./catalogo";
 import { insumo, movimientoInventario } from "./inventario";
+import { mesa, pedidoMesa, pedidoMesaItem } from "./mesas";
 import { promocion } from "./sitio";
 import { cliente, factura, pago, venta, ventaDetalle } from "./ventas";
 
 export * from "./auth";
+export * from "./cajas";
 export * from "./catalogo";
 export * from "./inventario";
+export * from "./mesas";
 export * from "./sitio";
 export * from "./ventas";
 
@@ -90,7 +94,35 @@ export const ventaRelaciones = relations(venta, ({ one, many }) => ({
   pagos: many(pago),
   factura: one(factura),
   movimientos: many(movimientoInventario),
+  caja: one(caja, {
+    fields: [venta.cajaId],
+    references: [caja.id],
+  }),
+  turno: one(turnoCaja, {
+    fields: [venta.turnoId],
+    references: [turnoCaja.id],
+  }),
 }));
+
+export const cajaRelaciones = relations(caja, ({ many }) => ({
+  turnos: many(turnoCaja),
+}));
+
+export const turnoCajaRelaciones = relations(turnoCaja, ({ one, many }) => ({
+  caja: one(caja, { fields: [turnoCaja.cajaId], references: [caja.id] }),
+  ventas: many(venta),
+  movimientos: many(movimientoCaja),
+}));
+
+export const movimientoCajaRelaciones = relations(
+  movimientoCaja,
+  ({ one }) => ({
+    turno: one(turnoCaja, {
+      fields: [movimientoCaja.turnoId],
+      references: [turnoCaja.id],
+    }),
+  }),
+);
 
 export const ventaDetalleRelaciones = relations(ventaDetalle, ({ one }) => ({
   venta: one(venta, { fields: [ventaDetalle.ventaId], references: [venta.id] }),
@@ -118,3 +150,27 @@ export const promocionRelaciones = relations(promocion, ({ one }) => ({
     references: [producto.id],
   }),
 }));
+
+export const mesaRelaciones = relations(mesa, ({ many }) => ({
+  pedidos: many(pedidoMesa),
+}));
+
+export const pedidoMesaRelaciones = relations(pedidoMesa, ({ one, many }) => ({
+  mesa: one(mesa, { fields: [pedidoMesa.mesaId], references: [mesa.id] }),
+  venta: one(venta, { fields: [pedidoMesa.ventaId], references: [venta.id] }),
+  items: many(pedidoMesaItem),
+}));
+
+export const pedidoMesaItemRelaciones = relations(
+  pedidoMesaItem,
+  ({ one }) => ({
+    pedido: one(pedidoMesa, {
+      fields: [pedidoMesaItem.pedidoId],
+      references: [pedidoMesa.id],
+    }),
+    producto: one(producto, {
+      fields: [pedidoMesaItem.productoId],
+      references: [producto.id],
+    }),
+  }),
+);

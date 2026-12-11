@@ -15,6 +15,9 @@ Las bases fomentan el uso de IA y piden explicarlo en el README y en el pitch. E
 | Investigación del negocio | Buscar información pública de Rosinelda y separar lo verificado de lo supuesto | Contenido final del sitio |
 | Elección del stack | Proponer herramientas con sus alternativas | Aprobación del stack |
 | Estructura | Contrastar la propuesta con la guía oficial de Next.js 16 | |
+| Base de datos | Diseñar el esquema con sus restricciones y probar que rechaza datos imposibles | Reglas del negocio (recetas, IVA, facturas) |
+| Diseño | Estudiar las referencias elegidas y traducir el manual de marca a variables de diseño | Referencias (Salt & Straw, Venchi), pocos íconos, logo oficial en PNG |
+| Acceso | Configurar Better Auth, los permisos por rol y las pruebas de navegador | Qué puede hacer cada rol |
 
 ## Límites que pusimos
 

@@ -11,6 +11,8 @@ const mediosFalsos: Medios = {
   imagen: (s) => `https://blob.test/productos/${s}.webp`,
   video: (s) => `https://blob.test/videos/${s}.mp4`,
   arteRedes: (s) => `https://blob.test/redes/${s}.webp`,
+  elemento: (s) => `https://blob.test/sitio/${s}.webp`,
+  libre: (s) => `https://blob.test/libres/${s}.webp`,
 };
 
 let db: Db;
@@ -112,7 +114,8 @@ describe("semilla de demostración", () => {
       .select()
       .from(t.producto)
       .where(eq(t.producto.slug, "cono"));
-    expect(cono.imagenUrl).toBeNull();
+    // Sin foto propia, usa la libre que le corresponde.
+    expect(cono.imagenUrl).toBe("https://blob.test/libres/cono.webp");
   });
 
   it("configura el IVA en 15 % y deja el contador de facturas en cero", async () => {
@@ -130,5 +133,28 @@ describe("semilla de demostración", () => {
     await cargarSemilla(db, mediosFalsos);
     expect(await db.$count(t.producto)).toBe(antes);
     expect(await db.$count(t.usuario)).toBe(USUARIOS.length);
+  });
+
+  it("cada insumo tiene tipo y una capacidad que cubre su mínimo", async () => {
+    const insumos = await db.select().from(t.insumo);
+    for (const i of insumos) {
+      if (i.nombre !== "Hielo") expect(i.tipo, i.nombre).not.toBe("otro");
+      expect(i.capacidad, i.nombre).toBeGreaterThanOrEqual(i.stockMinimo);
+    }
+    const tipos = new Set(insumos.map((i) => i.tipo));
+    for (const tipo of ["helado", "fruta", "lacteo", "empaque", "preparado"])
+      expect(tipos).toContain(tipo);
+  });
+
+  it("la fresa usa la foto de la marca; el resto, fotos libres reales", async () => {
+    const fotos = await db
+      .select({ nombre: t.insumo.nombre, url: t.insumo.imagenUrl })
+      .from(t.insumo);
+    const fresa = fotos.find((f) => f.nombre === "Fresa");
+    expect(fresa?.url).toBe("https://blob.test/sitio/fresa.webp");
+    expect(fotos.find((f) => f.nombre === "Helado de mora")?.url).toBe(
+      "https://blob.test/libres/mora.webp",
+    );
+    for (const f of fotos) expect(f.url, f.nombre).not.toBeNull();
   });
 });

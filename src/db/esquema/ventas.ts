@@ -24,6 +24,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { usuario } from "./auth";
+import { caja, turnoCaja } from "./cajas";
 import { producto } from "./catalogo";
 import { fecha, soloValores } from "./comun";
 
@@ -40,6 +41,7 @@ export type MetodoPago = (typeof METODOS_PAGO)[number];
 export const ESTADOS_PAGO = ["aprobado", "rechazado"] as const;
 export const ESTADOS_VENTA = ["completada", "anulada"] as const;
 export const ESTADOS_FACTURA = ["emitida", "anulada"] as const;
+export type EstadoFactura = (typeof ESTADOS_FACTURA)[number];
 
 /** Identificación que el SRI usa para «Consumidor final». */
 export const IDENTIFICACION_CONSUMIDOR_FINAL = "9999999999999";
@@ -85,10 +87,22 @@ export const venta = sqliteTable(
     ivaBp: integer().notNull(),
     ivaCentavos: integer().notNull(),
     totalCentavos: integer().notNull(),
+    /** Notas del pedido y de cada producto (sin crema, para llevar…). */
+    notas: text(),
+    /** Turno de la caja donde se cobró (las ventas antiguas no tienen). */
+    turnoId: integer().references(() => turnoCaja.id, {
+      onDelete: "restrict",
+    }),
+    /**
+     * Caja donde se cobró, fijada al cobrar: un turno puede mudarse de
+     * caja después, pero la factura dice dónde fue.
+     */
+    cajaId: integer().references(() => caja.id, { onDelete: "restrict" }),
     creadoEn: fecha().notNull(),
   },
   (t) => [
     index("venta_fecha_idx").on(t.creadoEn),
+    index("venta_turno_idx").on(t.turnoId),
     index("venta_usuario_idx").on(t.usuarioId),
     soloValores("venta_estado_valido", t.estado, ESTADOS_VENTA),
     check(
@@ -117,6 +131,9 @@ export const ventaDetalle = sqliteTable(
     precioUnitarioCentavos: integer().notNull(),
     cantidad: integer().notNull(),
     totalCentavos: integer().notNull(),
+    /** Si se vendió con promoción: cuál era y el precio sin ella. */
+    promocionTitulo: text(),
+    precioNormalCentavos: integer(),
   },
   (t) => [
     index("detalle_venta_idx").on(t.ventaId),
@@ -142,11 +159,16 @@ export const pago = sqliteTable(
     /** Solo efectivo: lo que entregó el cliente y el vuelto. */
     recibidoCentavos: integer(),
     vueltoCentavos: integer(),
-    /** Solo tarjeta: nunca se guarda el número completo. */
+    /**
+     * Tarjeta: ya no se guarda ningún dato de la tarjeta (se cobra en el
+     * datáfono). Estas dos columnas quedan solo por los pagos antiguos.
+     */
     tarjetaUltimos4: text(),
     tarjetaMarca: text(),
-    /** Solo transferencia. */
+    /** Tarjeta: código de autorización del datáfono. */
     referencia: text(),
+    /** Transferencia: foto del comprobante que mostró el cliente. */
+    comprobanteUrl: text(),
     motivoRechazo: text(),
     usuarioId: text()
       .notNull()
