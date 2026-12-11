@@ -37,6 +37,8 @@ const ORIGENES: [string, string, (nombre: string) => boolean][] = [
     (n) => n.endsWith("-poster.webp"),
   ],
   ["artes-redes/web", CARPETAS.arteRedes, (n) => n.endsWith(".webp")],
+  // Fotos de licencia libre (Wikimedia Commons), ver docs/creditos-fotos.md.
+  ["fotos/libres", CARPETAS.libre, (n) => n.endsWith(".webp")],
   ["videos/web", CARPETAS.sitio, (n) => n.endsWith(".mp4")],
   [
     "logo/web",
