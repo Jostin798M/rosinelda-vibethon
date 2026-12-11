@@ -506,15 +506,15 @@ html.derritiendo::view-transition-new(root) {
   animation: aparecer-fondo 260ms ease-in reverse both;
 }
 .cajon-papel {
-  /* Borde derecho ondulado. */
-  -webkit-mask:
-    linear-gradient(#000 0 0) left / calc(100% - 14px) 100% no-repeat,
-    radial-gradient(circle at 0 50%, #000 13px, transparent 13.5px) right / 14px
-    34px repeat-y;
-  mask:
-    linear-gradient(#000 0 0) left / calc(100% - 14px) 100% no-repeat,
-    radial-gradient(circle at 0 50%, #000 13px, transparent 13.5px) right / 14px
-    34px repeat-y;
+  /* Borde derecho ondulado: una sola onda continua (sale y entra con
+     curvas suaves), como chocolate que chorrea, sin cortes entre olas.
+     Se pinta como fondo (no como máscara) para que la orilla no deje una
+     línea fina en pantallas de alta densidad. */
+  --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 44'%3E%3Cpath fill='%233d1c0c' d='M0 0H3C3 12 15 10 15 22C15 34 3 32 3 44H0Z'/%3E%3C/svg%3E");
+  background:
+    linear-gradient(var(--color-cacao) 0 0) left / calc(100% - 18px) 100%
+    no-repeat,
+    var(--onda) right top / 19px 44px repeat-y;
 }
 /* Pantallas bajas (celulares pequeños): el menú se compacta para que
    quepan todas las secciones sin deslizar. */
@@ -551,7 +551,8 @@ html:has(.cajon[open]) {
    note sobre el fondo y se vea su borde ondulado. */
 @media screen {
   :root[data-tema="oscuro"] .cajon-papel {
-    background: #3a2416;
+    --color-cacao: #3a2416;
+    --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 44'%3E%3Cpath fill='%233a2416' d='M0 0H3C3 12 15 10 15 22C15 34 3 32 3 44H0Z'/%3E%3C/svg%3E");
   }
   :root[data-tema="oscuro"] .cajon::backdrop {
     background: rgb(0 0 0 / 0.7);

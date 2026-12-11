@@ -90,7 +90,7 @@ export function MenuMovil({
         data-cerrando={cerrando || undefined}
         className="cajon m-0 h-dvh max-h-dvh w-[min(20rem,86vw)] max-w-none bg-transparent p-0 text-leche"
       >
-        <div className="cajon-papel flex h-full flex-col gap-6 bg-cacao py-6 pr-8 pl-5">
+        <div className="cajon-papel flex h-full flex-col gap-6 py-6 pr-8 pl-5">
           <div className="flex items-center justify-between">
             <p className="font-titulo text-2xl">Rosinelda</p>
             <button
