@@ -56,7 +56,8 @@ function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
             imagenUrl={i.imagenUrl}
             bajo
             tono={TONO_TIPO[i.tipo]}
-            ajuste="contener"
+            // Los recortes de la marca (sitio/) van enteros; las fotos llenan.
+            ajuste={i.imagenUrl?.includes("/sitio/") ? "contener" : "cubrir"}
             apagado={!i.activo}
           />
           {i.bajoMinimo && (
