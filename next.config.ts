@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   // Permite forbidden() para mostrar la pantalla 403 cuando falta permiso.
   experimental: {
     authInterrupts: true,
+    // Next avisa (con un globo en desarrollo) cuando una navegación espera
+    // a los datos en vez de mostrar un esqueleto. En el panel es a propósito:
+    // medido, esperar ~300 ms con la página anterior es más rápido que
+    // mostrar un esqueleto y esperar a que termine la animación (D18).
+    // Solo se validan las páginas que exporten `instant`.
+    instantInsights: { validationLevel: "manual-warning" },
     // Las fotos llegan reducidas desde el navegador (~300 KB), pero se deja
     // margen para una foto que no se pudo reducir. Se valida en el servidor.
     serverActions: { bodySizeLimit: "4mb" },
