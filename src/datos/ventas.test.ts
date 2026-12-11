@@ -1,0 +1,235 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "@/db/conexion";
+import * as t from "@/db/esquema";
+import { crearDbDePrueba } from "@/db/prueba";
+import { cargarSemilla } from "@/db/semilla/cargar";
+import { TARJETAS_DE_PRUEBA } from "@/lib/pago-simulado";
+import { anularVenta, cobrarPedido, numeroDeFactura } from "./ventas";
+
+let db: Db;
+let cerrar: () => void;
+let cajero: string;
+let copa: number;
+let barquillos: number;
+
+const stock = async (id: number) =>
+  (
+    await db
+      .select({ s: t.insumo.stockActual })
+      .from(t.insumo)
+      .where(eq(t.insumo.id, id))
+  )[0].s;
+const contar = async () => ({
+  ventas: await db.$count(t.venta),
+  facturas: await db.$count(t.factura),
+  secuencia: (await db.select().from(t.secuencia))[0].valor,
+});
+
+/** Primer resultado o falla la prueba con un mensaje claro. */
+function hay<T>(valor: T | undefined, que: string): T {
+  if (valor === undefined) throw new Error(`Falta ${que} en el seed.`);
+  return valor;
+}
+
+beforeAll(async () => {
+  ({ db, cerrar } = await crearDbDePrueba());
+  await cargarSemilla(db);
+  cajero = hay(
+    await db.query.usuario.findFirst({ where: eq(t.usuario.role, "cajero") }),
+    "cajero",
+  ).id;
+  copa = hay(
+    await db.query.producto.findFirst({
+      where: eq(t.producto.slug, "copa-tropical"),
+    }),
+    "Copa Tropical",
+  ).id;
+  barquillos = hay(
+    await db.query.insumo.findFirst({
+      where: eq(t.insumo.nombre, "Barquillos"),
+    }),
+    "Barquillos",
+  ).id;
+});
+afterAll(() => cerrar());
+
+const base = () => ({
+  pedidoRef: crypto.randomUUID(),
+  usuarioId: cajero,
+  cliente: { tipo: "consumidor_final" as const },
+});
+
+describe("cobrar un pedido", () => {
+  it("efectivo: venta, factura, vuelto y stock en una sola operación", async () => {
+    const antes = await stock(barquillos);
+    const r = await cobrarPedido(db, {
+      ...base(),
+      lineas: [
+        { productoId: copa, cantidad: 1 },
+        { productoId: copa, cantidad: 1 },
+      ],
+      pago: { metodo: "efectivo", recibidoCentavos: 2000 },
+    });
+    if (!r.aprobado) throw new Error(r.motivo);
+    // 2 × $4,75 = $9,50 + IVA 15 % ($1,425 → $1,43) = $10,93
+    expect(r.totales).toMatchObject({
+      subtotalCentavos: 950,
+      ivaCentavos: 143,
+      totalCentavos: 1093,
+    });
+    expect(r.vueltoCentavos).toBe(907);
+    expect(r.numeroFactura).toBe(1);
+    expect(await stock(barquillos)).toBe(antes - 4);
+    const detalle = await db
+      .select()
+      .from(t.ventaDetalle)
+      .where(eq(t.ventaDetalle.ventaId, r.ventaId));
+    expect(detalle).toHaveLength(1); // las líneas repetidas se juntan
+    expect(detalle[0]).toMatchObject({
+      cantidad: 2,
+      nombreProducto: "Copa Tropical",
+    });
+  });
+
+  it("repetir el mismo pedido no duplica la venta", async () => {
+    const pedido = {
+      ...base(),
+      lineas: [{ productoId: copa, cantidad: 1 }],
+      pago: { metodo: "efectivo" as const, recibidoCentavos: 1000 },
+    };
+    const a = await cobrarPedido(db, pedido);
+    const antes = await contar();
+    const b = await cobrarPedido(db, pedido);
+    expect(b).toMatchObject({ aprobado: true, repetido: true });
+    expect(a.aprobado && b.aprobado && a.ventaId === b.ventaId).toBe(true);
+    expect(await contar()).toEqual(antes);
+  });
+
+  it("tarjeta rechazada: guarda el intento sin venta; el reintento aprobado lo enlaza", async () => {
+    const pedido = { ...base(), lineas: [{ productoId: copa, cantidad: 1 }] };
+    const antes = await contar();
+    const r = await cobrarPedido(db, {
+      ...pedido,
+      pago: {
+        metodo: "tarjeta",
+        numero: TARJETAS_DE_PRUEBA.fondos,
+        vencimiento: "12/30",
+        cvv: "123",
+      },
+    });
+    expect(r).toEqual({ aprobado: false, motivo: "Fondos insuficientes." });
+    expect(await contar()).toEqual(antes);
+
+    const ok = await cobrarPedido(db, {
+      ...pedido,
+      pago: {
+        metodo: "tarjeta",
+        numero: TARJETAS_DE_PRUEBA.aprobada,
+        vencimiento: "12/30",
+        cvv: "123",
+      },
+    });
+    if (!ok.aprobado) throw new Error(ok.motivo);
+    const pagos = await db
+      .select()
+      .from(t.pago)
+      .where(eq(t.pago.pedidoRef, pedido.pedidoRef));
+    expect(pagos.map((p) => [p.estado, p.ventaId, p.tarjetaUltimos4])).toEqual([
+      ["rechazado", ok.ventaId, "0002"],
+      ["aprobado", ok.ventaId, "1111"],
+    ]);
+  });
+
+  it("sin stock suficiente no queda nada a medias", async () => {
+    const antes = await contar();
+    const stockAntes = await stock(barquillos);
+    await expect(
+      cobrarPedido(db, {
+        ...base(),
+        lineas: [{ productoId: copa, cantidad: 500 }],
+        pago: { metodo: "transferencia", referencia: "TRX-1234" },
+      }),
+    ).rejects.toThrow(/No hay suficiente/);
+    expect(await contar()).toEqual(antes);
+    expect(await stock(barquillos)).toBe(stockAntes);
+  });
+
+  it("rechaza efectivo insuficiente y datos de factura inválidos", async () => {
+    await expect(
+      cobrarPedido(db, {
+        ...base(),
+        lineas: [{ productoId: copa, cantidad: 1 }],
+        pago: { metodo: "efectivo", recibidoCentavos: 100 },
+      }),
+    ).rejects.toThrow(/Faltan \$/);
+    await expect(
+      cobrarPedido(db, {
+        ...base(),
+        cliente: {
+          tipo: "cedula",
+          identificacion: "1710034066",
+          nombre: "Ana",
+        },
+        lineas: [{ productoId: copa, cantidad: 1 }],
+        pago: { metodo: "efectivo", recibidoCentavos: 1000 },
+      }),
+    ).rejects.toThrow(/cédula no es válido/);
+  });
+
+  it("factura a nombre de un cliente con cédula", async () => {
+    const r = await cobrarPedido(db, {
+      ...base(),
+      cliente: {
+        tipo: "cedula",
+        identificacion: "1710034065",
+        nombre: "Ana Pérez",
+        correo: "ana@correo.test",
+      },
+      lineas: [{ productoId: copa, cantidad: 1 }],
+      pago: { metodo: "transferencia", referencia: "TRX-5678" },
+    });
+    if (!r.aprobado) throw new Error(r.motivo);
+    const f = await db.query.factura.findFirst({
+      where: eq(t.factura.id, r.facturaId),
+    });
+    expect(f).toMatchObject({
+      clienteIdentificacion: "1710034065",
+      clienteNombre: "Ana Pérez",
+      formaPago: "transferencia",
+    });
+  });
+});
+
+describe("anular una venta", () => {
+  it("anula la factura y devuelve los insumos a la bodega", async () => {
+    const antes = await stock(barquillos);
+    const r = await cobrarPedido(db, {
+      ...base(),
+      lineas: [{ productoId: copa, cantidad: 3 }],
+      pago: { metodo: "efectivo", recibidoCentavos: 5000 },
+    });
+    if (!r.aprobado) throw new Error(r.motivo);
+    expect(await stock(barquillos)).toBe(antes - 6);
+
+    await expect(anularVenta(db, r.ventaId, "", cajero)).rejects.toThrow(
+      /motivo/,
+    );
+    await anularVenta(db, r.ventaId, "Cliente cambió de opinión", cajero);
+    expect(await stock(barquillos)).toBe(antes);
+    const f = await db.query.factura.findFirst({
+      where: eq(t.factura.id, r.facturaId),
+    });
+    expect(f).toMatchObject({
+      estado: "anulada",
+      motivoAnulacion: "Cliente cambió de opinión",
+    });
+    await expect(
+      anularVenta(db, r.ventaId, "Otra vez", cajero),
+    ).rejects.toThrow(/ya estaba anulada/);
+  });
+});
+
+it("número de factura con establecimiento y punto de emisión", () => {
+  expect(numeroDeFactura("001", "002", 123)).toBe("001-002-000000123");
+});

@@ -1,0 +1,541 @@
+/**
+ * Ventas: cobrar un pedido y anular una venta.
+ *
+ * Cobrar es atómico. Primero se «envía» el pago a la pasarela simulada;
+ * si se aprueba, en UNA transacción se crean la venta, su detalle, el
+ * pago, la factura con su número y el descuento de stock de cada insumo
+ * de la receta. Si algo falla (por ejemplo, se acabó un insumo), no queda
+ * nada a medias.
+ *
+ * Los precios y el IVA se leen de la base dentro de la transacción: lo
+ * que manda el navegador son solo productos y cantidades.
+ */
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { DbOTx, Tx } from "@/db/conexion";
+import {
+  ajusteLocal,
+  cliente,
+  factura,
+  IDENTIFICACION_CONSUMIDOR_FINAL,
+  movimientoInventario,
+  pago,
+  pedidoMesa,
+  producto,
+  receta,
+  secuencia,
+  type TIPOS_IDENTIFICACION,
+  venta,
+  ventaDetalle,
+} from "@/db/esquema";
+import {
+  calcularTotales,
+  calcularVuelto,
+  type Descuento,
+  ErrorDinero,
+  type Totales,
+} from "@/lib/dinero";
+import {
+  esCedulaValida,
+  esPasaporteValido,
+  esRucValido,
+} from "@/lib/identificacion";
+import { autorizarTarjeta, erroresDeTarjeta } from "@/lib/pago-simulado";
+import { ErrorDeNegocio, esValorRepetido } from "./errores";
+import { moverStock } from "./inventario";
+
+export type LineaPedido = { productoId: number; cantidad: number };
+
+export type ClienteFactura =
+  | { tipo: "consumidor_final" }
+  | {
+      tipo: Exclude<(typeof TIPOS_IDENTIFICACION)[number], "consumidor_final">;
+      identificacion: string;
+      nombre: string;
+      correo?: string | null;
+      telefono?: string | null;
+      direccion?: string | null;
+    };
+
+export type PagoPedido =
+  | { metodo: "efectivo"; recibidoCentavos: number }
+  | { metodo: "tarjeta"; numero: string; vencimiento: string; cvv: string }
+  | { metodo: "transferencia"; referencia: string };
+
+export type PedidoACobrar = {
+  /** Lo genera el punto de venta; repetirlo no duplica la venta. */
+  pedidoRef: string;
+  usuarioId: string;
+  lineas: LineaPedido[];
+  cliente: ClienteFactura;
+  pago: PagoPedido;
+  descuento?: Descuento | null;
+  /** Si es la cuenta de una mesa, se marca cobrada en la misma transacción. */
+  pedidoMesaId?: number;
+};
+
+export type ResultadoCobro =
+  | {
+      aprobado: true;
+      ventaId: number;
+      facturaId: number;
+      numeroFactura: number;
+      totales: Totales;
+      vueltoCentavos: number | null;
+      /** true si el pedido ya se había cobrado (doble clic, reintento). */
+      repetido: boolean;
+    }
+  | { aprobado: false; motivo: string };
+
+/** Junta líneas repetidas del mismo producto y valida cantidades. */
+export function agruparLineas(lineas: readonly LineaPedido[]) {
+  if (lineas.length === 0) throw new ErrorDeNegocio("El pedido está vacío.");
+  const porProducto = new Map<number, number>();
+  for (const l of lineas) {
+    if (!Number.isSafeInteger(l.cantidad) || l.cantidad <= 0) {
+      throw new ErrorDeNegocio(
+        "Cada cantidad debe ser un entero mayor que cero.",
+      );
+    }
+    porProducto.set(
+      l.productoId,
+      (porProducto.get(l.productoId) ?? 0) + l.cantidad,
+    );
+  }
+  return [...porProducto].map(([productoId, cantidad]) => ({
+    productoId,
+    cantidad,
+  }));
+}
+
+export function validarCliente(c: ClienteFactura) {
+  if (c.tipo === "consumidor_final") return;
+  const id = c.identificacion.trim();
+  const valido =
+    c.tipo === "cedula"
+      ? esCedulaValida(id)
+      : c.tipo === "ruc"
+        ? esRucValido(id)
+        : esPasaporteValido(id);
+  if (!valido) {
+    const nombre = {
+      cedula: "La cédula",
+      ruc: "El RUC",
+      pasaporte: "El pasaporte",
+    }[c.tipo];
+    throw new ErrorDeNegocio(`${nombre} no es válido. Revisa los números.`);
+  }
+  if (!c.nombre.trim())
+    throw new ErrorDeNegocio("Escribe el nombre para la factura.");
+}
+
+/** Productos del pedido con su precio actual y el IVA vigente. */
+async function precios(
+  db: DbOTx,
+  lineas: LineaPedido[],
+  descuento?: Descuento | null,
+) {
+  const ids = lineas.map((l) => l.productoId);
+  const [productos, ajustes] = await Promise.all([
+    db
+      .select({
+        id: producto.id,
+        nombre: producto.nombre,
+        precio: producto.precioCentavos,
+        activo: producto.activo,
+      })
+      .from(producto)
+      .where(inArray(producto.id, ids)),
+    db
+      .select({ ivaBp: ajusteLocal.ivaBp })
+      .from(ajusteLocal)
+      .where(eq(ajusteLocal.id, 1)),
+  ]);
+  if (!ajustes[0]) throw new ErrorDeNegocio("Faltan los ajustes del local.");
+  const porId = new Map(productos.map((p) => [p.id, p]));
+  const detalle = lineas.map((l) => {
+    const p = porId.get(l.productoId);
+    if (!p) throw new ErrorDeNegocio("Un producto del pedido ya no existe.");
+    if (!p.activo)
+      throw new ErrorDeNegocio(`«${p.nombre}» ya no está a la venta.`);
+    return { ...l, nombre: p.nombre, precioUnitarioCentavos: p.precio };
+  });
+  try {
+    const totales = calcularTotales(detalle, ajustes[0].ivaBp, descuento);
+    return { detalle, totales };
+  } catch (error) {
+    if (error instanceof ErrorDinero) throw new ErrorDeNegocio(error.message);
+    throw error;
+  }
+}
+
+async function ventaExistente(
+  db: DbOTx,
+  pedidoRef: string,
+  totalesSiNo?: Totales,
+) {
+  const [fila] = await db
+    .select({
+      ventaId: venta.id,
+      facturaId: factura.id,
+      numeroFactura: factura.numero,
+      subtotalCentavos: venta.subtotalCentavos,
+      descuentoCentavos: venta.descuentoCentavos,
+      ivaBp: venta.ivaBp,
+      ivaCentavos: venta.ivaCentavos,
+      totalCentavos: venta.totalCentavos,
+      vueltoCentavos: pago.vueltoCentavos,
+    })
+    .from(venta)
+    .innerJoin(factura, eq(factura.ventaId, venta.id))
+    .innerJoin(
+      pago,
+      and(eq(pago.ventaId, venta.id), eq(pago.estado, "aprobado")),
+    )
+    .where(eq(venta.pedidoRef, pedidoRef));
+  if (!fila) return null;
+  const { ventaId, facturaId, numeroFactura, vueltoCentavos, ...t } = fila;
+  return {
+    aprobado: true as const,
+    ventaId,
+    facturaId,
+    numeroFactura,
+    totales: totalesSiNo ?? {
+      ...t,
+      baseImponibleCentavos: t.subtotalCentavos - t.descuentoCentavos,
+    },
+    vueltoCentavos,
+    repetido: true,
+  };
+}
+
+async function idCliente(tx: Tx, c: ClienteFactura) {
+  if (c.tipo === "consumidor_final") {
+    const [cf] = await tx
+      .insert(cliente)
+      .values({
+        tipoIdentificacion: "consumidor_final",
+        identificacion: IDENTIFICACION_CONSUMIDOR_FINAL,
+        nombre: "Consumidor final",
+      })
+      .onConflictDoUpdate({
+        target: cliente.identificacion,
+        set: { nombre: "Consumidor final" },
+      })
+      .returning({
+        id: cliente.id,
+        identificacion: cliente.identificacion,
+        nombre: cliente.nombre,
+      });
+    return cf;
+  }
+  const datos = {
+    tipoIdentificacion: c.tipo,
+    identificacion: c.identificacion.trim(),
+    nombre: c.nombre.trim(),
+    correo: c.correo?.trim() || null,
+    telefono: c.telefono?.trim() || null,
+    direccion: c.direccion?.trim() || null,
+  };
+  // Si ya existe, se actualizan sus datos con los de esta factura.
+  const [fila] = await tx
+    .insert(cliente)
+    .values(datos)
+    .onConflictDoUpdate({ target: cliente.identificacion, set: datos })
+    .returning({
+      id: cliente.id,
+      identificacion: cliente.identificacion,
+      nombre: cliente.nombre,
+    });
+  return fila;
+}
+
+/** Cuánto de cada insumo consume el pedido, según las recetas. */
+async function consumoDeInsumos(tx: Tx, lineas: LineaPedido[]) {
+  const filas = await tx
+    .select({
+      productoId: receta.productoId,
+      insumoId: receta.insumoId,
+      cantidad: receta.cantidad,
+    })
+    .from(receta)
+    .where(
+      inArray(
+        receta.productoId,
+        lineas.map((l) => l.productoId),
+      ),
+    );
+  const porProducto = new Map(lineas.map((l) => [l.productoId, l.cantidad]));
+  const consumo = new Map<number, number>();
+  for (const r of filas) {
+    const n = (porProducto.get(r.productoId) ?? 0) * r.cantidad;
+    consumo.set(r.insumoId, (consumo.get(r.insumoId) ?? 0) + n);
+  }
+  return consumo;
+}
+
+export async function cobrarPedido(
+  db: DbOTx,
+  pedido: PedidoACobrar,
+): Promise<ResultadoCobro> {
+  const lineas = agruparLineas(pedido.lineas);
+  validarCliente(pedido.cliente);
+
+  const previa = await ventaExistente(db, pedido.pedidoRef);
+  if (previa) return previa;
+
+  // 1. Pasarela: se decide con el total calculado aquí, nunca el del navegador.
+  const { totales } = await precios(db, lineas, pedido.descuento);
+  const p = pedido.pago;
+  let datosPago: Partial<typeof pago.$inferInsert> = {};
+  if (p.metodo === "efectivo") {
+    try {
+      const vuelto = calcularVuelto(totales.totalCentavos, p.recibidoCentavos);
+      datosPago = {
+        recibidoCentavos: p.recibidoCentavos,
+        vueltoCentavos: vuelto,
+      };
+    } catch (error) {
+      if (error instanceof ErrorDinero) throw new ErrorDeNegocio(error.message);
+      throw error;
+    }
+  } else if (p.metodo === "tarjeta") {
+    const errores = erroresDeTarjeta(p);
+    const primero = Object.values(errores)[0];
+    if (primero) throw new ErrorDeNegocio(primero);
+    const autorizacion = autorizarTarjeta(p.numero);
+    datosPago = {
+      tarjetaMarca: autorizacion.marca,
+      tarjetaUltimos4: autorizacion.ultimos4,
+    };
+    if (!autorizacion.aprobada) {
+      await db.insert(pago).values({
+        pedidoRef: pedido.pedidoRef,
+        metodo: "tarjeta",
+        estado: "rechazado",
+        montoCentavos: totales.totalCentavos,
+        motivoRechazo: autorizacion.motivo,
+        usuarioId: pedido.usuarioId,
+        ...datosPago,
+      });
+      return { aprobado: false, motivo: autorizacion.motivo };
+    }
+  } else {
+    const referencia = p.referencia.trim();
+    if (!/^[A-Za-z0-9-]{4,30}$/.test(referencia)) {
+      throw new ErrorDeNegocio(
+        "Escribe el número de la transferencia (4 a 30 letras o números).",
+      );
+    }
+    datosPago = { referencia };
+  }
+
+  // 2. Todo lo demás, en una sola transacción.
+  try {
+    return await db.transaction(async (tx) => {
+      const { detalle, totales: t } = await precios(
+        tx,
+        lineas,
+        pedido.descuento,
+      );
+      if (t.totalCentavos !== totales.totalCentavos) {
+        throw new ErrorDeNegocio(
+          "Los precios cambiaron mientras cobrabas. Revisa el total y vuelve a cobrar.",
+        );
+      }
+      const c = await idCliente(tx, pedido.cliente);
+
+      const [v] = await tx
+        .insert(venta)
+        .values({
+          pedidoRef: pedido.pedidoRef,
+          usuarioId: pedido.usuarioId,
+          clienteId: c.id,
+          subtotalCentavos: t.subtotalCentavos,
+          descuentoPorcentajeBp:
+            pedido.descuento?.tipo === "porcentaje"
+              ? pedido.descuento.bp
+              : null,
+          descuentoCentavos: t.descuentoCentavos,
+          ivaBp: t.ivaBp,
+          ivaCentavos: t.ivaCentavos,
+          totalCentavos: t.totalCentavos,
+        })
+        .returning({ id: venta.id });
+
+      await tx.insert(ventaDetalle).values(
+        detalle.map((d) => ({
+          ventaId: v.id,
+          productoId: d.productoId,
+          nombreProducto: d.nombre,
+          precioUnitarioCentavos: d.precioUnitarioCentavos,
+          cantidad: d.cantidad,
+          totalCentavos: d.precioUnitarioCentavos * d.cantidad,
+        })),
+      );
+
+      await tx.insert(pago).values({
+        pedidoRef: pedido.pedidoRef,
+        ventaId: v.id,
+        metodo: p.metodo,
+        estado: "aprobado",
+        montoCentavos: t.totalCentavos,
+        usuarioId: pedido.usuarioId,
+        ...datosPago,
+      });
+      // Los intentos rechazados del mismo pedido quedan enlazados a la venta.
+      await tx
+        .update(pago)
+        .set({ ventaId: v.id })
+        .where(
+          and(
+            eq(pago.pedidoRef, pedido.pedidoRef),
+            eq(pago.estado, "rechazado"),
+          ),
+        );
+
+      const [s] = await tx
+        .update(secuencia)
+        .set({ valor: sql`${secuencia.valor} + 1` })
+        .where(eq(secuencia.nombre, "factura"))
+        .returning({ valor: secuencia.valor });
+      if (!s)
+        throw new ErrorDeNegocio(
+          "Falta el contador de facturas. Ejecuta la semilla.",
+        );
+
+      const [f] = await tx
+        .insert(factura)
+        .values({
+          numero: s.valor,
+          ventaId: v.id,
+          clienteId: c.id,
+          clienteIdentificacion: c.identificacion,
+          clienteNombre: c.nombre,
+          subtotalCentavos: t.subtotalCentavos,
+          descuentoCentavos: t.descuentoCentavos,
+          ivaBp: t.ivaBp,
+          ivaCentavos: t.ivaCentavos,
+          totalCentavos: t.totalCentavos,
+          formaPago: p.metodo,
+        })
+        .returning({ id: factura.id });
+
+      for (const [insumoId, cantidad] of await consumoDeInsumos(tx, lineas)) {
+        await moverStock(tx, {
+          insumoId,
+          tipo: "venta",
+          cantidad: -cantidad,
+          usuarioId: pedido.usuarioId,
+          ventaId: v.id,
+          nota: `Factura ${s.valor}`,
+        });
+      }
+
+      if (pedido.pedidoMesaId !== undefined) {
+        const cerradas = await tx
+          .update(pedidoMesa)
+          .set({ estado: "cobrado", ventaId: v.id, cerradoEn: new Date() })
+          .where(
+            and(
+              eq(pedidoMesa.id, pedido.pedidoMesaId),
+              eq(pedidoMesa.estado, "abierto"),
+            ),
+          )
+          .returning({ id: pedidoMesa.id });
+        if (cerradas.length === 0)
+          throw new ErrorDeNegocio("Esta cuenta ya se cobró o se canceló.");
+      }
+
+      return {
+        aprobado: true as const,
+        ventaId: v.id,
+        facturaId: f.id,
+        numeroFactura: s.valor,
+        totales: t,
+        vueltoCentavos: datosPago.vueltoCentavos ?? null,
+        repetido: false,
+      };
+    });
+  } catch (error) {
+    // Doble clic: la otra petición ya creó la venta con este pedidoRef.
+    if (esValorRepetido(error)) {
+      const ya = await ventaExistente(db, pedido.pedidoRef);
+      if (ya) return ya;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Anula una venta: la factura queda anulada con su motivo y cada insumo
+ * vuelve a la bodega. Todo en una transacción.
+ */
+export async function anularVenta(
+  db: DbOTx,
+  ventaId: number,
+  motivo: string,
+  usuarioId: string,
+) {
+  const texto = motivo.trim();
+  if (texto.length < 5)
+    throw new ErrorDeNegocio("Escribe el motivo de la anulación.");
+  await db.transaction(async (tx) => {
+    const filas = await tx
+      .update(venta)
+      .set({ estado: "anulada" })
+      .where(and(eq(venta.id, ventaId), eq(venta.estado, "completada")))
+      .returning({ id: venta.id });
+    if (filas.length === 0) {
+      const existe = await tx.query.venta.findFirst({
+        where: eq(venta.id, ventaId),
+      });
+      throw new ErrorDeNegocio(
+        existe ? "Esta venta ya estaba anulada." : "La venta no existe.",
+      );
+    }
+    const [f] = await tx
+      .update(factura)
+      .set({
+        estado: "anulada",
+        motivoAnulacion: texto,
+        anuladaPor: usuarioId,
+        anuladaEn: new Date(),
+      })
+      .where(eq(factura.ventaId, ventaId))
+      .returning({ numero: factura.numero });
+
+    const salidas = await tx
+      .select({
+        insumoId: movimientoInventario.insumoId,
+        total: sql<number>`sum(${movimientoInventario.cantidad})`,
+      })
+      .from(movimientoInventario)
+      .where(
+        and(
+          eq(movimientoInventario.ventaId, ventaId),
+          eq(movimientoInventario.tipo, "venta"),
+        ),
+      )
+      .groupBy(movimientoInventario.insumoId);
+    for (const s of salidas) {
+      if (s.total >= 0) continue;
+      await moverStock(tx, {
+        insumoId: s.insumoId,
+        tipo: "anulacion",
+        cantidad: -s.total,
+        usuarioId,
+        ventaId,
+        nota: `Anulación de la factura ${f?.numero ?? ""}`.trim(),
+      });
+    }
+  });
+}
+
+/** «001-001-000000123», como se imprime en la factura. */
+export function numeroDeFactura(
+  establecimiento: string,
+  puntoEmision: string,
+  numero: number,
+) {
+  return `${establecimiento}-${puntoEmision}-${String(numero).padStart(9, "0")}`;
+}
