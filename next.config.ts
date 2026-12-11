@@ -23,6 +23,12 @@ const nextConfig: NextConfig = {
     // Las fotos llegan reducidas desde el navegador (~300 KB), pero se deja
     // margen para una foto que no se pudo reducir. Se valida en el servidor.
     serverActions: { bodySizeLimit: "4mb" },
+    // Una página ya visitada se vuelve a mostrar desde la memoria del
+    // navegador durante 30 s, sin pedirla otra vez al servidor: ir de Caja a
+    // Inventario y volver es instantáneo. Cobrar, ajustar stock o tocar mesas
+    // llama a revalidatePath, que borra esa memoria, así que lo propio nunca
+    // se ve viejo; lo que cambie otra persona aparece en máximo 30 s.
+    staleTimes: { dynamic: 30 },
   },
   images: {
     formats: ["image/avif", "image/webp"],
