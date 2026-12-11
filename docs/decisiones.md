@@ -89,3 +89,11 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Por qué:** caja y meseros necesitan saber qué pueden ofrecer, no cuántos gramos de azúcar quedan. Ver la materia prima no les ayuda a atender y expone costos y mermas. Las rutas de la bodega responden 403 aunque se escriba la URL.
 - **Capacidad de bodega:** es opcional y la define administración. Sirve para que la barra muestre qué tan llena está la bodega, no solo si se pasó el mínimo. Debe ser mayor o igual que el mínimo.
 - **Imágenes:** los productos usan sus fotos reales. De la materia prima solo hay foto real de la fresa; el resto muestra un recuadro con la inicial y el color de su tipo. No se generan imágenes falsas.
+
+### D18 · Navegación del panel: esperar los datos, no mostrar un esqueleto
+
+- **Problema medido** (versión de producción, base local): Productos tardaba ~1,65 s en mostrar su contenido. Las consultas tardaban de 5 a 30 ms y la respuesta del servidor ~300 ms. El resto era espera: cada página tenía su propio `<Suspense>`, React mostraba el esqueleto, arrancaba la transición de página y no podía mostrar los datos hasta que la animación terminara.
+- **Decisión:** un solo `<Suspense>` en el layout del panel. Como ya está en pantalla, al navegar React deja la página anterior unos 300 ms y muestra la nueva completa, en una sola transición. El esqueleto solo aparece al abrir una URL directamente.
+- **Animaciones más cortas:** salida 140 ms, entrada 320 ms y escalonado de 40 ms por bloque (máximo 8). Sin `filter: blur`, que con 60 tarjetas es caro de pintar en celulares.
+- **Resultado:** contenido visible en ~80–430 ms (antes 1–1,7 s) y página quieta en ~1 s (antes ~2–3,5 s).
+- **Consecuencia:** el validador de «navegación instantánea» de Next lo marca como aviso. Se configuró para validar solo las páginas que lo pidan (`instantInsights.validationLevel: "manual-warning"`).
