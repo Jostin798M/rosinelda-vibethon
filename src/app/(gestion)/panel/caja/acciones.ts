@@ -26,6 +26,7 @@ import {
 } from "@/datos/ventas";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
+import { exigirTurnoActual } from "@/lib/caja-actual";
 import { aCentavos } from "@/lib/dinero";
 import { RESULTADOS_DATAFONO } from "@/lib/pago-simulado";
 import { exigirPermiso } from "@/lib/sesion";
@@ -156,7 +157,9 @@ export async function cobrarVentaRapida(
   }
   let r: ResultadoCobro;
   try {
+    const turno = await exigirTurnoActual();
     r = await cobrarPedido(db, {
+      turnoId: turno.id,
       pedidoRef: String(formData.get("pedidoRef")),
       usuarioId: user.id,
       lineas: leerLineas(formData),
@@ -189,7 +192,9 @@ export async function cobrarMesaAccion(
   }
   let r: ResultadoCobro;
   try {
+    const turno = await exigirTurnoActual();
     r = await cobrarMesa(db, pedidoId, {
+      turnoId: turno.id,
       pedidoRef: String(formData.get("pedidoRef")),
       usuarioId: user.id,
       cliente,

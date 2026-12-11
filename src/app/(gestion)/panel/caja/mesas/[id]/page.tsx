@@ -9,6 +9,7 @@ import { cuentaDeMesa, listarMesas } from "@/datos/mesas";
 import { conPromociones } from "@/datos/promociones";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
+import { pantallaSinCaja } from "../../turno/sin-caja";
 import { CuentaMesa } from "./cuenta-mesa";
 
 export const metadata = { title: "Mesa" };
@@ -19,6 +20,8 @@ export default async function PaginaMesa({
   params: Promise<{ id: string }>;
 }) {
   await exigirPermiso("venta:crear");
+  const sinCaja = await pantallaSinCaja();
+  if (sinCaja) return sinCaja;
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const [datos, productos, ajustes, mesas, cuentasBancarias] =

@@ -1,35 +1,69 @@
 import { Pestanas } from "@/components/panel/pestanas";
+import { listarCajas, resumenDeTurno } from "@/datos/cajas";
+import { db } from "@/db";
+import { leerCajaActual } from "@/lib/caja-actual";
+import { exigirPermiso } from "@/lib/sesion";
+import { BarraCaja } from "./turno/barra-caja";
 
 export const metadata = { title: "Caja" };
 
-/** Caja: venta rápida (se cobra al momento) o cuentas por mesa (al final). */
-export default function LayoutCaja({
+/**
+ * Caja: venta rápida (se cobra al momento) o cuentas por mesa (al final).
+ * Antes de cobrar, el cajero dice en qué caja está y la abre con su
+ * fondo (lo piden las páginas, ver pantallaSinCaja); todo lo que cobre
+ * queda en esa caja.
+ */
+export default async function LayoutCaja({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await exigirPermiso("venta:crear");
+  const [cajas, cajaId] = await Promise.all([
+    listarCajas(db, { soloActivas: true }),
+    leerCajaActual(),
+  ]);
+  const actual = cajas.find((c) => c.id === cajaId && c.turno);
+
+  const resumen = actual?.turno
+    ? await resumenDeTurno(db, actual.turno.id)
+    : null;
   return (
     <section className="max-w-7xl">
       <div className="entrada mb-6 space-y-5">
         <div>
           <h1 className="text-4xl">Caja</h1>
-          <p className="mt-2 text-chocolate-600">
+          <p className="mt-2 text-chocolate-600 max-sm:hidden">
             Venta rápida para cobrar al momento; Mesas para ir sumando y cobrar
             al final.
           </p>
         </div>
-        <Pestanas
-          etiqueta="Formas de atender"
-          nombre="caja-pestana"
-          pestanas={[
-            { href: "/panel/caja", titulo: "Venta rápida" },
-            {
-              href: "/panel/caja/mesas",
-              titulo: "Mesas",
-              incluyeSubrutas: true,
-            },
-          ]}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Pestanas
+            etiqueta="Formas de atender"
+            nombre="caja-pestana"
+            pestanas={[
+              { href: "/panel/caja", titulo: "Venta rápida" },
+              {
+                href: "/panel/caja/mesas",
+                titulo: "Mesas",
+                incluyeSubrutas: true,
+              },
+            ]}
+          />
+          {actual?.turno && resumen && (
+            <BarraCaja
+              caja={{ id: actual.id, nombre: actual.nombre }}
+              turno={{
+                abiertoPor: actual.turno.abiertoPor,
+                abiertoEn: actual.turno.abiertoEn,
+                ventas: resumen.ventas,
+                movimientos: resumen.movimientos,
+              }}
+              cajas={cajas}
+            />
+          )}
+        </div>
       </div>
       {children}
     </section>
