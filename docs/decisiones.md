@@ -97,3 +97,13 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Animaciones más cortas:** salida 140 ms, entrada 320 ms y escalonado de 40 ms por bloque (máximo 8). Sin `filter: blur`, que con 60 tarjetas es caro de pintar en celulares.
 - **Resultado:** contenido visible en ~80–430 ms (antes 1–1,7 s) y página quieta en ~1 s (antes ~2–3,5 s).
 - **Consecuencia:** el validador de «navegación instantánea» de Next lo marca como aviso. Se configuró para validar solo las páginas que lo pidan (`instantInsights.validationLevel: "manual-warning"`).
+
+### D19 · Caja: venta rápida y mesas, con un solo cobro atómico
+
+- **Decisión:** la sección Caja tiene dos pestañas. **Venta rápida** para quien pide en el mostrador y paga al momento. **Mesas** para ir sumando rondas a una cuenta y cobrar todo al final. Las dos usan el mismo catálogo táctil, el mismo diálogo de cobro y la misma función de servidor (`cobrarPedido`).
+- **Venta atómica:** en una sola transacción se crean la venta, su detalle (con nombre y precio copiados), el pago, el número de factura correlativo, la factura y el descuento de cada insumo de la receta. Si un insumo no alcanza, no queda nada a medias. Precios e IVA se leen de la base dentro de la transacción: el navegador solo manda productos y cantidades.
+- **Sin cobros dobles:** cada pedido lleva una referencia (`pedidoRef`, única en la base). Un doble clic o un reintento devuelven la venta que ya existe.
+- **Pago simulado:** no hay APIs externas, así que la tarjeta se decide con reglas fijas para que la demostración sea repetible. `4111 1111 1111 1111` se aprueba; terminada en `0002` se rechaza por fondos y en `0069` por el banco. Antes se revisan Luhn, vencimiento y CVV. Solo se guardan la marca y los últimos 4 dígitos. Un rechazo queda registrado como intento de pago sin venta.
+- **Mesas:** la primera ronda abre la cuenta, sin un paso aparte. El índice único «una cuenta abierta por mesa» evita que dos meseros abran dos cuentas para la misma mesa. El stock se descuenta al cobrar, no al pedir: es cuando la venta existe y tiene factura.
+- **Factura:** a consumidor final (`9999999999999`) o con cédula, RUC o pasaporte validados. Número `001-001-000000123` con el establecimiento y el punto de emisión de Ajustes. Es un comprobante de demostración, no se envía al SRI.
+- **Anulación:** solo administración, con motivo. La factura queda anulada y los insumos vuelven a la bodega en la misma transacción.
