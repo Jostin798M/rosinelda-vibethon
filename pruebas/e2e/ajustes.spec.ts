@@ -1,7 +1,46 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { abrirMenu, entrarACaja, ingresar, irA } from "./ayudas";
 
+/**
+ * Abre una sección de Ajustes desde la portada (en el computador el
+ * submenú tiene el mismo enlace: se usa el de la portada en los dos).
+ */
+async function abrirSeccion(page: Page, titulo: string) {
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: new RegExp(`^${titulo}`) })
+    .last()
+    .click();
+  await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
+}
+
 test.describe("ajustes", () => {
+  test("Ajustes está por secciones: portada, submenú y volver", async ({
+    page,
+  }, info) => {
+    await ingresar(page, "admin");
+    await irA(page, "Ajustes");
+    await abrirSeccion(page, "Cajas");
+    await expect(
+      page.getByRole("textbox", { name: "Nombre de Caja 1" }),
+    ).toBeVisible();
+    if (info.project.name === "celular") {
+      await page.getByRole("link", { name: "← Ajustes" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Ajustes" }),
+      ).toBeVisible();
+    } else {
+      const submenu = page.getByRole("navigation", {
+        name: "Secciones de ajustes",
+      });
+      await expect(
+        submenu.getByRole("link", { name: "Cajas" }),
+      ).toHaveAttribute("aria-current", "page");
+      await submenu.getByRole("link", { name: "El local" }).click();
+      await expect(page.getByLabel("Dirección")).toBeVisible();
+    }
+  });
+
   test("el administrador cambia el IVA; los errores se explican junto al campo @al-final", async ({
     page,
   }, info) => {
@@ -9,6 +48,7 @@ test.describe("ajustes", () => {
     test.skip(info.project.name !== "al-final", "Modifica el IVA compartido");
     await ingresar(page, "admin");
     await irA(page, "Ajustes");
+    await abrirSeccion(page, "Impuestos y facturación");
     const iva = page.getByLabel("IVA", { exact: true });
     await expect(iva).toHaveValue("15");
 
@@ -43,6 +83,7 @@ test.describe("ajustes", () => {
     test.slow();
     await ingresar(page, "admin");
     await irA(page, "Ajustes");
+    await abrirSeccion(page, "Cuentas para transferencias");
 
     await page.getByRole("button", { name: "Agregar cuenta" }).click();
     const dialogo = page.getByRole("dialog", { name: "Agregar cuenta" });

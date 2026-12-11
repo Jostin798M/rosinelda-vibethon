@@ -7,13 +7,24 @@ import {
   Campo,
   Seccion,
 } from "@/components/ui/formulario";
+import type { SeccionFormulario } from "@/datos/ajustes";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { guardarAjustesAccion } from "./acciones";
 
 export type ValoresAjustes = Record<string, string>;
 
-export function FormularioAjustes({ valores }: { valores: ValoresAjustes }) {
-  const [estado, accion] = useActionState(guardarAjustesAccion, ESTADO_INICIAL);
+/** El formulario de una sección de Ajustes: guarda solo sus campos. */
+export function FormularioAjustes({
+  seccion,
+  valores,
+}: {
+  seccion: SeccionFormulario;
+  valores: ValoresAjustes;
+}) {
+  const [estado, accion] = useActionState(
+    guardarAjustesAccion.bind(null, seccion),
+    ESTADO_INICIAL,
+  );
   const c = (nombre: string) => ({
     nombre,
     estado,
@@ -22,121 +33,128 @@ export function FormularioAjustes({ valores }: { valores: ValoresAjustes }) {
 
   return (
     <form action={accion} noValidate className="space-y-8">
-      <Seccion
-        titulo="Impuestos"
-        descripcion="Se aplica a cada venta nueva. Las ventas pasadas conservan el IVA con el que se hicieron."
-      >
-        <Campo
-          etiqueta="IVA"
-          sufijo="%"
-          inputMode="decimal"
-          required
-          {...c("iva")}
-        />
-      </Seccion>
-
-      <Seccion
-        titulo="El local"
-        descripcion="Aparece en el sitio, en el mapa y en las facturas."
-      >
-        <Campo etiqueta="Nombre" required {...c("nombre")} />
-        <Campo etiqueta="Eslogan" {...c("eslogan")} />
-        <Campo
-          etiqueta="Dirección"
-          required
-          className="sm:col-span-2"
-          {...c("direccion")}
-        />
-        <Campo
-          etiqueta="Referencia"
-          ayuda="Cómo encontrarlo: «frente al parque…»"
-          {...c("referencia")}
-        />
-        <Campo etiqueta="Ciudad" required {...c("ciudad")} />
-        <Campo etiqueta="Horario" className="sm:col-span-2" {...c("horario")} />
-      </Seccion>
-
-      <Seccion titulo="Contacto y redes">
-        <Campo etiqueta="Teléfono" type="tel" {...c("telefono")} />
-        <Campo
-          etiqueta="WhatsApp"
-          type="tel"
-          ayuda="Con código de país: 593…"
-          {...c("whatsapp")}
-        />
-        <Campo
-          etiqueta="Correo"
-          type="email"
-          className="sm:col-span-2"
-          {...c("correo")}
-        />
-        <Campo
-          etiqueta="Facebook"
-          type="url"
-          placeholder="https://"
-          {...c("facebookUrl")}
-        />
-        <Campo
-          etiqueta="Instagram"
-          type="url"
-          placeholder="https://"
-          {...c("instagramUrl")}
-        />
-        <Campo
-          etiqueta="TikTok"
-          type="url"
-          placeholder="https://"
-          {...c("tiktokUrl")}
-        />
-      </Seccion>
-
-      <Seccion
-        titulo="Mapa"
-        descripcion="Las coordenadas ubican el pin exacto; el texto es lo que se busca en Google Maps."
-      >
-        <Campo
-          etiqueta="Búsqueda en el mapa"
-          className="sm:col-span-2"
-          {...c("mapaConsulta")}
-        />
-        <Campo etiqueta="Latitud" inputMode="decimal" {...c("latitud")} />
-        <Campo etiqueta="Longitud" inputMode="decimal" {...c("longitud")} />
-      </Seccion>
-
-      <Seccion
-        titulo="Facturación"
-        descripcion="Datos de demostración: la facturación es simulada y no se envía al SRI."
-      >
-        <Campo
-          etiqueta="Razón social"
-          required
-          className="sm:col-span-2"
-          {...c("razonSocial")}
-        />
-        <Campo
-          etiqueta="RUC"
-          inputMode="numeric"
-          maxLength={13}
-          required
-          {...c("ruc")}
-        />
-        <div className="grid grid-cols-2 gap-4">
+      {seccion === "local" && (
+        <>
+          <Seccion titulo="Datos del local">
+            <Campo etiqueta="Nombre" required {...c("nombre")} />
+            <Campo etiqueta="Eslogan" {...c("eslogan")} />
+            <Campo
+              etiqueta="Dirección"
+              required
+              className="sm:col-span-2"
+              {...c("direccion")}
+            />
+            <Campo
+              etiqueta="Referencia"
+              ayuda="Cómo encontrarlo: «frente al parque…»"
+              {...c("referencia")}
+            />
+            <Campo etiqueta="Ciudad" required {...c("ciudad")} />
+            <Campo
+              etiqueta="Horario"
+              className="sm:col-span-2"
+              {...c("horario")}
+            />
+          </Seccion>
+          <Seccion
+            titulo="Mapa"
+            descripcion="Las coordenadas ubican el pin exacto; el texto es lo que se busca en Google Maps."
+          >
+            <Campo
+              etiqueta="Búsqueda en el mapa"
+              className="sm:col-span-2"
+              {...c("mapaConsulta")}
+            />
+            <Campo etiqueta="Latitud" inputMode="decimal" {...c("latitud")} />
+            <Campo etiqueta="Longitud" inputMode="decimal" {...c("longitud")} />
+          </Seccion>
+        </>
+      )}
+      {seccion === "contacto" && (
+        <Seccion titulo="Contacto">
+          <Campo etiqueta="Teléfono" type="tel" {...c("telefono")} />
           <Campo
-            etiqueta="Establecimiento"
-            inputMode="numeric"
-            maxLength={3}
-            required
-            {...c("establecimiento")}
+            etiqueta="WhatsApp"
+            type="tel"
+            ayuda="Con código de país: 593…"
+            {...c("whatsapp")}
           />
           <Campo
-            etiqueta="Punto de emisión"
-            inputMode="numeric"
-            maxLength={3}
-            required
-            {...c("puntoEmision")}
+            etiqueta="Correo"
+            type="email"
+            className="sm:col-span-2"
+            {...c("correo")}
           />
-        </div>
-      </Seccion>
+          <Campo
+            etiqueta="Facebook"
+            type="url"
+            placeholder="https://"
+            {...c("facebookUrl")}
+          />
+          <Campo
+            etiqueta="Instagram"
+            type="url"
+            placeholder="https://"
+            {...c("instagramUrl")}
+          />
+          <Campo
+            etiqueta="TikTok"
+            type="url"
+            placeholder="https://"
+            {...c("tiktokUrl")}
+          />
+        </Seccion>
+      )}
+      {seccion === "impuestos" && (
+        <>
+          <Seccion
+            titulo="Impuestos"
+            descripcion="Se aplica a cada venta nueva. Las ventas pasadas conservan el IVA con el que se hicieron."
+          >
+            <Campo
+              etiqueta="IVA"
+              sufijo="%"
+              inputMode="decimal"
+              required
+              {...c("iva")}
+            />
+          </Seccion>
+          <Seccion
+            titulo="Facturación"
+            descripcion="Datos de demostración: la facturación es simulada y no se envía al SRI."
+          >
+            <Campo
+              etiqueta="Razón social"
+              required
+              className="sm:col-span-2"
+              {...c("razonSocial")}
+            />
+            <Campo
+              etiqueta="RUC"
+              inputMode="numeric"
+              maxLength={13}
+              required
+              {...c("ruc")}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <Campo
+                etiqueta="Establecimiento"
+                inputMode="numeric"
+                maxLength={3}
+                required
+                {...c("establecimiento")}
+              />
+              <Campo
+                etiqueta="Punto de emisión"
+                inputMode="numeric"
+                maxLength={3}
+                required
+                {...c("puntoEmision")}
+              />
+            </div>
+          </Seccion>
+        </>
+      )}
 
       <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-chocolate/10 bg-crema px-4 py-4 sm:flex-row sm:items-center sm:justify-between lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
         <Aviso estado={estado} />

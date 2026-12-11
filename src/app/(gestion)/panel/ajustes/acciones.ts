@@ -1,7 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { esquemaAjustes, guardarAjustes } from "@/datos/ajustes";
+import {
+  esquemaDeSeccion,
+  guardarAjustes,
+  type SeccionFormulario,
+} from "@/datos/ajustes";
 import {
   cambiarActivaCaja,
   crearCaja,
@@ -25,13 +29,15 @@ import {
 } from "@/lib/acciones";
 import { exigirPermiso } from "@/lib/sesion";
 
+/** Guarda una sección de Ajustes (solo sus campos). */
 export async function guardarAjustesAccion(
+  seccion: SeccionFormulario,
   _previo: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
   await exigirPermiso("ajustes:editar");
   const valores = textos(formData);
-  const resultado = esquemaAjustes.safeParse(valores);
+  const resultado = esquemaDeSeccion(seccion).safeParse(valores);
   if (!resultado.success) return falloDeValidacion(resultado.error, valores);
   try {
     await guardarAjustes(db, resultado.data);
@@ -41,7 +47,9 @@ export async function guardarAjustesAccion(
   // El IVA y los datos del local se usan en todo el panel y en el sitio.
   revalidatePath("/", "layout");
   return exito(
-    "Ajustes guardados. El IVA nuevo se aplica desde la próxima venta.",
+    seccion === "impuestos"
+      ? "Ajustes guardados. El IVA nuevo se aplica desde la próxima venta."
+      : "Ajustes guardados.",
   );
 }
 

@@ -109,6 +109,42 @@ export const esquemaAjustes = z.object({
 
 export type DatosAjustes = z.output<typeof esquemaAjustes>;
 
+/** Qué campos guarda cada sección de Ajustes (cada una por separado). */
+export const CAMPOS_POR_SECCION = {
+  local: {
+    nombre: true,
+    eslogan: true,
+    direccion: true,
+    referencia: true,
+    ciudad: true,
+    horario: true,
+    mapaConsulta: true,
+    latitud: true,
+    longitud: true,
+  },
+  contacto: {
+    telefono: true,
+    whatsapp: true,
+    correo: true,
+    facebookUrl: true,
+    instagramUrl: true,
+    tiktokUrl: true,
+  },
+  impuestos: {
+    iva: true,
+    razonSocial: true,
+    ruc: true,
+    establecimiento: true,
+    puntoEmision: true,
+  },
+} as const;
+
+export type SeccionFormulario = keyof typeof CAMPOS_POR_SECCION;
+
+export function esquemaDeSeccion(seccion: SeccionFormulario) {
+  return esquemaAjustes.pick(CAMPOS_POR_SECCION[seccion]);
+}
+
 export async function obtenerAjustes(db: DbOTx) {
   const fila = await db.query.ajusteLocal.findFirst({
     where: eq(ajusteLocal.id, 1),
@@ -120,10 +156,11 @@ export async function obtenerAjustes(db: DbOTx) {
   return fila;
 }
 
-export async function guardarAjustes(db: DbOTx, datos: DatosAjustes) {
+/** Guarda los campos que lleguen (una sección o todos). */
+export async function guardarAjustes(db: DbOTx, datos: Partial<DatosAjustes>) {
   const { iva, ...resto } = datos;
   await db
     .update(ajusteLocal)
-    .set({ ...resto, ivaBp: iva })
+    .set({ ...resto, ...(iva !== undefined ? { ivaBp: iva } : {}) })
     .where(eq(ajusteLocal.id, 1));
 }

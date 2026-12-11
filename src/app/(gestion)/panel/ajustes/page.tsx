@@ -1,100 +1,73 @@
+import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
+import { paso } from "@/components/movimiento/paso";
+import { AVANZAR } from "@/components/movimiento/tipos";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { listarCajas } from "@/datos/cajas";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { db } from "@/db";
 import { formatearPorcentaje } from "@/lib/dinero";
-import { exigirPermiso } from "@/lib/sesion";
-import { Cajas } from "./cajas";
-import { CuentasBancarias } from "./cuentas-bancarias";
-import { FormularioAjustes } from "./formulario-ajustes";
+import {
+  IconoAjuste,
+  SECCIONES_AJUSTES,
+  type SeccionAjustes,
+} from "./secciones";
 
-export const metadata = { title: "Ajustes" };
-
-async function Contenido() {
-  await exigirPermiso("ajustes:editar");
-  const [a, cuentas, cajas] = await Promise.all([
+/**
+ * Portada de Ajustes: cada sección con un resumen de cómo está. En el
+ * celular es el menú; en el computador acompaña al submenú de la izquierda.
+ */
+export default async function Ajustes() {
+  const [a, cajas, cuentas] = await Promise.all([
     obtenerAjustes(db),
-    listarCuentas(db),
     listarCajas(db),
+    listarCuentas(db),
   ]);
-  // El formulario trabaja con texto; el IVA se muestra como porcentaje.
-  const valores: Record<string, string> = {
-    nombre: a.nombre,
-    eslogan: a.eslogan ?? "",
-    direccion: a.direccion,
-    referencia: a.referencia ?? "",
-    ciudad: a.ciudad,
-    telefono: a.telefono ?? "",
-    whatsapp: a.whatsapp ?? "",
-    correo: a.correo ?? "",
-    horario: a.horario ?? "",
-    mapaConsulta: a.mapaConsulta ?? "",
-    latitud: a.latitud?.toString() ?? "",
-    longitud: a.longitud?.toString() ?? "",
-    facebookUrl: a.facebookUrl ?? "",
-    instagramUrl: a.instagramUrl ?? "",
-    tiktokUrl: a.tiktokUrl ?? "",
-    iva: formatearPorcentaje(a.ivaBp).replace(/\s*%$/, ""),
-    razonSocial: a.razonSocial,
-    ruc: a.ruc,
-    establecimiento: a.establecimiento,
-    puntoEmision: a.puntoEmision,
+  const cuantas = (n: number, uno: string, varios: string) =>
+    n === 1 ? `1 ${uno}` : `${n} ${varios}`;
+  const resumen: Record<SeccionAjustes, string> = {
+    local: `${a.nombre} · ${a.ciudad}`,
+    contacto: a.whatsapp
+      ? `WhatsApp ${a.whatsapp}`
+      : (a.telefono ?? "Sin teléfono"),
+    cajas: `${cuantas(cajas.filter((c) => c.activa).length, "activa", "activas")} · ${cuantas(cajas.filter((c) => c.turno).length, "abierta", "abiertas")}`,
+    transferencias: cuantas(
+      cuentas.filter((c) => c.activa).length,
+      "cuenta activa",
+      "cuentas activas",
+    ),
+    impuestos: `IVA ${formatearPorcentaje(a.ivaBp)} · RUC ${a.ruc}`,
   };
   return (
-    <div className="space-y-10">
-      <section
-        aria-labelledby="titulo-cajas"
-        className="grid gap-5 md:grid-cols-[14rem_1fr] md:gap-8"
-      >
-        <div>
-          <h2 id="titulo-cajas" className="font-titulo text-xl">
-            Cajas
-          </h2>
-          <p className="mt-1 text-sm text-chocolate-600">
-            Los puntos de cobro del local. Cada cajero elige en cuál está y cada
-            una se cuadra por separado.
-          </p>
-        </div>
-        <Cajas cajas={cajas} />
-      </section>
-      <section
-        aria-labelledby="titulo-cuentas"
-        className="grid gap-5 md:grid-cols-[14rem_1fr] md:gap-8"
-      >
-        <div>
-          <h2 id="titulo-cuentas" className="font-titulo text-xl">
-            Cuentas para transferencias
-          </h2>
-          <p className="mt-1 text-sm text-chocolate-600">
-            Caja las ve al cobrar con transferencia, listas para copiar y enviar
-            al cliente.
-          </p>
-        </div>
-        <CuentasBancarias cuentas={cuentas} />
-      </section>
-      <div className="border-t border-chocolate/10 pt-8">
-        <FormularioAjustes valores={valores} />
-      </div>
-    </div>
-  );
-}
-
-export default function Ajustes() {
-  return (
     <Escena>
-      <section className="max-w-4xl">
-        <div className="entrada">
-          <h1 className="text-4xl">Ajustes</h1>
-          <p className="mt-2 mb-8 text-chocolate-600">
-            Cajas, cuentas para transferencias, datos del local, impuestos y
-            facturación.
-          </p>
-        </div>
-        <div className="entrada [--paso:1]">
-          <Contenido />
-        </div>
-      </section>
+      <h1 className="entrada mb-6 text-4xl lg:hidden">Ajustes</h1>
+      <p className="entrada mt-1 mb-6 text-chocolate-600 max-lg:hidden">
+        Elige una sección. Cada una se guarda por separado.
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {SECCIONES_AJUSTES.map((s, i) => (
+          <li key={s.slug} className="entrada" style={paso(i + 1)}>
+            <Link
+              href={`/panel/ajustes/${s.slug}`}
+              transitionTypes={AVANZAR}
+              className="tarjeta-viva flex h-full items-center gap-4 rounded-2xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-fucsia-50 text-fucsia-700">
+                <IconoAjuste seccion={s.slug} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{s.titulo}</span>
+                <span className="block truncate text-sm text-chocolate-600">
+                  {resumen[s.slug]}
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-chocolate-600">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Escena>
   );
 }
