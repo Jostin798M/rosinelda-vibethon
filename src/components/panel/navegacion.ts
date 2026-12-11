@@ -22,6 +22,12 @@ export const SECCIONES: {
     icono: "facturas",
   },
   {
+    href: "/panel/cierres",
+    titulo: "Cierres de caja",
+    permiso: "cierres:consultar",
+    icono: "cierres",
+  },
+  {
     href: "/panel/inventario",
     titulo: "Inventario",
     permiso: "inventario:consultar",

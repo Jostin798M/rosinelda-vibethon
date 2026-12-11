@@ -14,6 +14,8 @@ export const PERMISOS = {
   "venta:consultar": ["admin", "cajero"],
   "factura:consultar": ["admin", "cajero"],
   "factura:anular": ["admin"],
+  /** Historial de cierres de caja (el cajero ve el suyo al cerrar). */
+  "cierres:consultar": ["admin", "cajero"],
   "catalogo:consultar": ["admin", "cajero"],
   "catalogo:editar": ["admin"],
   /** Disponibilidad de productos: qué se puede ofrecer y qué está agotado. */

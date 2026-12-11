@@ -1,0 +1,223 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Escena } from "@/components/movimiento/escena";
+import { resumenDeTurno } from "@/datos/cajas";
+import { ErrorDeNegocio } from "@/datos/errores";
+import { db } from "@/db";
+import { cuadreDe, DENOMINACIONES } from "@/lib/cajas";
+import { formatearDolares } from "@/lib/dinero";
+import { exigirPermiso } from "@/lib/sesion";
+import { BotonImprimir } from "../../facturas/[id]/acciones-factura";
+import { fechaHora, soloHora } from "../formato";
+
+export const metadata = { title: "Cierre de caja" };
+
+export default async function Cierre({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ nuevo?: string }>;
+}) {
+  await exigirPermiso("cierres:consultar");
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) notFound();
+  const r = await resumenDeTurno(db, id).catch((e) => {
+    if (e instanceof ErrorDeNegocio) notFound();
+    throw e;
+  });
+  const nuevo = (await searchParams).nuevo === "1";
+  const cuadre =
+    r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
+  const fila = (t: string, v: number, signo = "") => (
+    <div key={t} className="flex justify-between py-1">
+      <dt className="text-chocolate-600">{t}</dt>
+      <dd className="tabular-nums">
+        {signo}
+        {formatearDolares(v)}
+      </dd>
+    </div>
+  );
+
+  return (
+    <Escena>
+      <section className="max-w-3xl space-y-6">
+        {nuevo ? (
+          <output className="entrada flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-verde/10 p-5 print:hidden">
+            <span className="font-semibold text-verde">
+              {r.caja} quedó cerrada.
+            </span>
+            <span className="flex gap-2">
+              <BotonImprimir />
+              <Link
+                href="/panel/caja"
+                className="grid h-11 place-items-center rounded-full bg-chocolate px-5 text-sm font-semibold text-crema"
+              >
+                Volver a caja
+              </Link>
+            </span>
+          </output>
+        ) : (
+          <div className="entrada flex items-center justify-between print:hidden">
+            <Link
+              href="/panel/cierres"
+              className="text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
+            >
+              ← Todos los cierres
+            </Link>
+            <BotonImprimir />
+          </div>
+        )}
+
+        <article className="entrada space-y-6 rounded-3xl border border-chocolate/10 bg-papel p-6 [--paso:1] sm:p-8 print:rounded-none print:border-0 print:p-0">
+          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-chocolate/10 pb-5">
+            <div>
+              <p className="text-sm text-chocolate-600">Cierre de caja</p>
+              <h1 className="text-3xl">{r.caja}</h1>
+            </div>
+            <div className="text-sm sm:text-right">
+              <p>
+                Abrió {r.abiertoPor} · {fechaHora.format(r.abiertoEn)}
+              </p>
+              {r.cerradoEn ? (
+                <p>
+                  Cerró {r.cerradoPor} · {soloHora.format(r.cerradoEn)}
+                </p>
+              ) : (
+                <p className="font-semibold text-verde">Sigue abierta</p>
+              )}
+            </div>
+          </header>
+
+          {cuadre !== null && (
+            <p
+              className={`rounded-2xl px-5 py-4 text-center text-lg font-semibold ${
+                cuadre === "cuadra"
+                  ? "bg-verde/10 text-verde"
+                  : "bg-fucsia-50 text-fucsia-700"
+              }`}
+            >
+              {cuadre === "cuadra"
+                ? "Cuadró exacto"
+                : `${cuadre === "sobra" ? "Sobraron" : "Faltaron"} ${formatearDolares(Math.abs(r.diferenciaCentavos ?? 0))}`}
+            </p>
+          )}
+          {r.nota && (
+            <p className="rounded-2xl bg-crema px-5 py-3 text-sm">
+              <span className="font-semibold">Nota: </span>
+              {r.nota}
+            </p>
+          )}
+
+          <div className="grid gap-8 sm:grid-cols-2">
+            <section aria-labelledby="t-efectivo">
+              <h2 id="t-efectivo" className="mb-2 font-titulo text-xl">
+                Efectivo
+              </h2>
+              <dl className="text-sm">
+                {fila("Fondo inicial", r.fondoCentavos)}
+                {fila("Ventas en efectivo", r.efectivoCentavos)}
+                {fila("Entradas", r.entradasCentavos)}
+                {fila("Salidas", r.salidasCentavos, "−")}
+                <div className="flex justify-between border-t border-chocolate/10 py-1 font-semibold">
+                  <dt>Debía haber</dt>
+                  <dd className="tabular-nums">
+                    {formatearDolares(r.esperadoCentavos)}
+                  </dd>
+                </div>
+                {r.contadoCentavos !== null && (
+                  <div className="flex justify-between py-1 font-semibold">
+                    <dt>Se contó</dt>
+                    <dd className="tabular-nums">
+                      {formatearDolares(r.contadoCentavos)}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+            <section aria-labelledby="t-otros">
+              <h2 id="t-otros" className="mb-2 font-titulo text-xl">
+                Ventas
+              </h2>
+              <dl className="text-sm">
+                <div className="flex justify-between py-1">
+                  <dt className="text-chocolate-600">Ventas cobradas</dt>
+                  <dd className="tabular-nums">{r.ventas}</dd>
+                </div>
+                {fila(`Tarjeta (${r.tarjetaVentas})`, r.tarjetaCentavos)}
+                {fila(
+                  `Transferencia (${r.transferenciaVentas})`,
+                  r.transferenciaCentavos,
+                )}
+                {r.anuladas > 0 && (
+                  <div className="flex justify-between py-1">
+                    <dt className="text-chocolate-600">Anuladas</dt>
+                    <dd className="tabular-nums">{r.anuladas}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          </div>
+
+          {r.conteo && Object.keys(r.conteo).length > 0 && (
+            <section aria-labelledby="t-conteo">
+              <h2 id="t-conteo" className="mb-2 font-titulo text-xl">
+                Conteo
+              </h2>
+              <table className="w-full text-sm">
+                <tbody>
+                  {DENOMINACIONES.filter((d) => r.conteo?.[d.clave]).map(
+                    (d) => (
+                      <tr key={d.clave} className="border-b border-chocolate/5">
+                        <td className="py-1.5">
+                          {d.forma === "billete" ? "Billete" : "Moneda"} de{" "}
+                          {d.nombre}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums">
+                          × {r.conteo?.[d.clave]}
+                        </td>
+                        <td className="w-24 py-1.5 text-right tabular-nums">
+                          {formatearDolares(
+                            (r.conteo?.[d.clave] ?? 0) * d.valorCentavos,
+                          )}
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {r.movimientos.length > 0 && (
+            <section aria-labelledby="t-movimientos">
+              <h2 id="t-movimientos" className="mb-2 font-titulo text-xl">
+                Entradas y salidas
+              </h2>
+              <ul className="text-sm">
+                {r.movimientos.map((m) => (
+                  <li
+                    key={m.id}
+                    className="flex gap-3 border-b border-chocolate/5 py-1.5"
+                  >
+                    <span className="shrink-0 whitespace-nowrap text-chocolate-600 tabular-nums">
+                      {soloHora.format(m.creadoEn)}
+                    </span>
+                    <span className="flex-1">
+                      {m.motivo}{" "}
+                      <span className="text-chocolate-600">· {m.usuario}</span>
+                    </span>
+                    <span className="tabular-nums">
+                      {m.tipo === "entrada" ? "+" : "−"}
+                      {formatearDolares(m.montoCentavos)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>
+      </section>
+    </Escena>
+  );
+}
