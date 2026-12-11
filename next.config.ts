@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  // Oculta la burbuja de Next.js en desarrollo (en producción nunca aparece).
+  // Los errores de compilación y de ejecución se siguen mostrando.
+  devIndicators: false,
   // Permite forbidden() para mostrar la pantalla 403 cuando falta permiso.
   experimental: { authInterrupts: true },
   images: {
