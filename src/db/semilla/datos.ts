@@ -798,18 +798,22 @@ export const USUARIOS = [
   {
     nombre: "Administración Rosinelda",
     correo: "admin@rosinelda.test",
+    /** Dibujo de perfil (ver components/usuarios/avatar). */
+    avatar: "copa",
     contrasena: "Admin-Rosinelda-2026",
     rol: "admin" as const,
   },
   {
     nombre: "Mayra Andrade",
     correo: "caja@rosinelda.test",
+    avatar: "cono-fresa",
     contrasena: "Caja-Rosinelda-2026",
     rol: "cajero" as const,
   },
   {
     nombre: "Luis Cevallos",
     correo: "caja2@rosinelda.test",
+    avatar: "cafe",
     contrasena: "Caja2-Rosinelda-2026",
     rol: "cajero" as const,
   },

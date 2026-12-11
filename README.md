@@ -11,7 +11,7 @@ Una sola aplicación con dos caras:
 
 | | |
 |---|---|
-| Producción | _pendiente_ |
+| Producción | https://rosinelda-vibethon.vercel.app |
 | Video del pitch | _pendiente_ |
 
 ---

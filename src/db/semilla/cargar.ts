@@ -129,6 +129,7 @@ export async function cargarSemilla(
         email: u.correo,
         emailVerified: true,
         role: u.rol,
+        image: u.avatar,
       });
       await tx.insert(t.cuenta).values({
         id: randomUUID(),
