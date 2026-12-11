@@ -19,11 +19,11 @@ Cada parte tiene su **propio layout raíz**. Así el código del panel nunca se 
 
 | Ruta | Contenido |
 |---|---|
-| `/` | Portada con video, destacados, «helado del día», historia corta, promociones activas, contacto |
+| `/` | Portada con video, destacados, «helado del día», historia corta, promociones activas, publicaciones de redes, mapa y contacto |
 | `/menu` | Catálogo completo por categoría |
 | `/menu/[slug]` | Ficha de producto: foto, video, precio, ingredientes |
 | `/promociones` | Promociones vigentes |
-| `/contacto` | Dirección, mapa, horario, WhatsApp |
+| `/contacto` | Dirección, mapa de Google, «Cómo llegar», horario, WhatsApp |
 | `/privacidad` | Política de privacidad (provisional, editable) |
 | `/terminos` | Términos y condiciones (provisional, editable) |
 | cualquier otra | Página 404 con la identidad de la marca |
@@ -41,6 +41,7 @@ Cada parte tiene su **propio layout raíz**. Así el código del panel nunca se 
 | `/panel/catalogo` | 1 · Catálogo y recetas | ✓ | ✗ |
 | `/panel/inventario` | 5 · Insumos, ingresos, movimientos | ✓ | ✗ |
 | `/panel/promociones` | 8 · Contenido del sitio | ✓ | ✗ |
+| `/panel/redes` | 8 · Publicaciones de redes en el sitio | ✓ | ✗ |
 | `/panel/usuarios` | 7 · Usuarios y roles | ✓ | ✗ |
 | `/panel/ajustes` | IVA, datos del local | ✓ | ✗ |
 
@@ -121,6 +122,6 @@ Pruebas que demuestran que la app funciona, no solo que la página carga.
 | 4 | Venta completa | POS, pagos, factura, descuento de stock, anulación |
 | 5 | Panel de gestión | Cifras del día, gráficos, alertas |
 | 6 | Sitio público | Portada, menú, promociones, contacto, legales, 404 |
-| 7 | Vibe Pack | Logo SVG, paleta y la interacción pedida |
+| 7 | Identidad e interacción | Logo PNG oficial, paleta del manual y la interacción del Vibe Pack |
 | 8 | Pulido | Animaciones, estados de carga y error, accesibilidad |
 | 9 | Entrega | README final, mapa de la base, pruebas en producción, pitch |
