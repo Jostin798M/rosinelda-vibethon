@@ -187,7 +187,7 @@ export function FormularioProducto({
           inputMode="decimal"
           sufijo="USD"
           defaultValue={comoTexto(producto.precioCentavos)}
-          ayuda="IVA incluido."
+          ayuda="Sin IVA: se suma al cobrar."
           required
         />
         <div className="space-y-1.5">
