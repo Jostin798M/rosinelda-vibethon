@@ -65,7 +65,7 @@ export default async function PaginaFactura({
 
         <article
           aria-label={`Factura ${f.numeroCompleto}`}
-          className="entrada relative overflow-hidden rounded-3xl border border-chocolate/10 bg-white p-6 [--paso:1] sm:p-8 print:border-0 print:p-0"
+          className="entrada relative overflow-hidden rounded-3xl border border-chocolate/10 bg-white p-6 [--paso:1] sm:p-8 print:rounded-none print:border-0 print:p-0"
         >
           {anulada && (
             <p
@@ -75,7 +75,7 @@ export default async function PaginaFactura({
               ANULADA
             </p>
           )}
-          <header className="flex flex-wrap justify-between gap-4 border-b border-chocolate/10 pb-5">
+          <header className="flex flex-col gap-4 border-b border-chocolate/10 pb-5 sm:flex-row sm:justify-between print:flex-row print:justify-between">
             <div>
               <p className="font-titulo text-2xl">{f.local.razonSocial}</p>
               <p className="text-sm text-chocolate-600">RUC {f.local.ruc}</p>
@@ -83,7 +83,7 @@ export default async function PaginaFactura({
                 {f.local.direccion}, {f.local.ciudad}
               </p>
             </div>
-            <div className="text-right">
+            <div className="shrink-0 sm:text-right print:text-right">
               <p className="text-sm font-semibold tracking-wide uppercase">
                 Factura
               </p>
