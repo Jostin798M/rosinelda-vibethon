@@ -138,7 +138,7 @@ export function FormularioAjustes({ valores }: { valores: ValoresAjustes }) {
         </div>
       </Seccion>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-chocolate/10 bg-crema/95 px-4 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
+      <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-chocolate/10 bg-crema px-4 py-4 sm:flex-row sm:items-center sm:justify-between lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
         <Aviso estado={estado} />
         <BotonGuardar>Guardar ajustes</BotonGuardar>
       </div>

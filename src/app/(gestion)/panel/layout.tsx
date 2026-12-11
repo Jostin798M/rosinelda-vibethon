@@ -72,7 +72,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <Escena>
       <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr] print:block">
-        <aside className="sticky top-0 z-10 flex flex-col gap-3 print:hidden border-b border-chocolate/10 bg-crema-200/95 px-4 pt-3 pb-2 backdrop-blur lg:h-dvh lg:gap-6 lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
+        <aside className="sticky top-0 z-10 flex flex-col gap-3 print:hidden border-b border-chocolate/10 bg-crema-200 px-4 pt-3 pb-2 lg:h-dvh lg:gap-6 lg:border-r lg:border-b-0 lg:px-4 lg:py-6">
           <div className="flex items-center justify-between">
             <Link href="/panel" className="flex items-center gap-2.5">
               <Compartido nombre="logo-rosinelda">

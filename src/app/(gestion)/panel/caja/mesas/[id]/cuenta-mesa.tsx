@@ -8,6 +8,7 @@ import {
   type ProductoCaja,
   usePedido,
 } from "@/components/caja/pedido";
+import { Flotante } from "@/components/ui/flotante";
 import { Aviso, BotonGuardar } from "@/components/ui/formulario";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { calcularTotales, formatearDolares, type Totales } from "@/lib/dinero";
@@ -236,25 +237,27 @@ export function CuentaMesa({
         {panel}
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-chocolate/10 bg-crema/95 p-3 backdrop-blur lg:hidden">
-        <button
-          type="button"
-          onClick={() => setVerPanel((v) => !v)}
-          aria-expanded={verPanel}
-          className="flex h-12 w-full items-center justify-between rounded-full bg-chocolate px-5 font-semibold text-crema"
-        >
-          <span>
-            {verPanel
-              ? "Ocultar"
-              : unidadesRonda > 0
-                ? `Ver ronda · ${unidadesRonda} ${unidadesRonda === 1 ? "producto" : "productos"}`
-                : "Ver cuenta"}
-          </span>
-          <span className="tabular-nums">
-            {formatearDolares(unidadesRonda > 0 ? totalRonda : totalCuenta)}
-          </span>
-        </button>
-      </div>
+      <Flotante>
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-chocolate/10 bg-crema p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <button
+            type="button"
+            onClick={() => setVerPanel((v) => !v)}
+            aria-expanded={verPanel}
+            className="flex h-12 w-full items-center justify-between rounded-full bg-chocolate px-5 font-semibold text-crema"
+          >
+            <span>
+              {verPanel
+                ? "Ocultar"
+                : unidadesRonda > 0
+                  ? `Ver ronda · ${unidadesRonda} ${unidadesRonda === 1 ? "producto" : "productos"}`
+                  : "Ver cuenta"}
+            </span>
+            <span className="tabular-nums">
+              {formatearDolares(unidadesRonda > 0 ? totalRonda : totalCuenta)}
+            </span>
+          </button>
+        </div>
+      </Flotante>
 
       {cuenta && (
         <Cobro

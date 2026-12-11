@@ -52,7 +52,7 @@ function Insignia({ p }: { p: ProductoDisponible }) {
     );
   }
   return (
-    <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-verde backdrop-blur">
+    <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-verde">
       {p.porciones > 99 ? "+99" : p.porciones} porciones
     </span>
   );

@@ -8,6 +8,7 @@ import {
   type ProductoCaja,
   usePedido,
 } from "@/components/caja/pedido";
+import { Flotante } from "@/components/ui/flotante";
 import { calcularTotales, formatearDolares } from "@/lib/dinero";
 import { cobrarVentaRapida } from "./acciones";
 
@@ -105,22 +106,24 @@ export function VentaRapida({
       </aside>
 
       {/* Celular: barra abajo que abre el pedido. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-chocolate/10 bg-crema/95 p-3 backdrop-blur lg:hidden">
-        <button
-          type="button"
-          onClick={() => setVerPedido((v) => !v)}
-          aria-expanded={verPedido}
-          className="flex h-12 w-full items-center justify-between rounded-full bg-chocolate px-5 font-semibold text-crema"
-        >
-          <span>
-            {verPedido ? "Ocultar pedido" : "Ver pedido"} · {unidades}{" "}
-            {unidades === 1 ? "producto" : "productos"}
-          </span>
-          <span className="tabular-nums">
-            {formatearDolares(totales.totalCentavos)}
-          </span>
-        </button>
-      </div>
+      <Flotante>
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-chocolate/10 bg-crema p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <button
+            type="button"
+            onClick={() => setVerPedido((v) => !v)}
+            aria-expanded={verPedido}
+            className="flex h-12 w-full items-center justify-between rounded-full bg-chocolate px-5 font-semibold text-crema"
+          >
+            <span>
+              {verPedido ? "Ocultar pedido" : "Ver pedido"} · {unidades}{" "}
+              {unidades === 1 ? "producto" : "productos"}
+            </span>
+            <span className="tabular-nums">
+              {formatearDolares(totales.totalCentavos)}
+            </span>
+          </button>
+        </div>
+      </Flotante>
 
       <Cobro
         accion={cobrarVentaRapida}

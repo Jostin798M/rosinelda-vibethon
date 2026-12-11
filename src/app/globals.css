@@ -117,7 +117,14 @@
  * pantalla guardada y las animaciones CSS vuelven a empezar.
  */
 .entrada {
-  animation: construir 400ms var(--ease-suave) both;
+  /*
+   * «backwards» y no «both»: la animación solo se mantiene antes de
+   * empezar (durante el retraso). Si se queda aplicada al terminar, el
+   * bloque sigue «animado» para siempre: el navegador lo trata como
+   * contenedor de los elementos fijos (la barra del pedido dejaba de
+   * quedar pegada abajo) y gasta trabajo de más en celulares.
+   */
+  animation: construir 400ms var(--ease-suave) backwards;
   animation-delay: calc(var(--paso, 0) * 40ms + 40ms);
 }
 
