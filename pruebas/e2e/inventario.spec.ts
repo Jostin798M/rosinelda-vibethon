@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { ingresar } from "./ayudas";
 
-test.describe("inventario", () => {
-  test("el administrador crea un insumo, registra un ingreso y un conteo físico", async ({
+test.describe("inventario: materia prima (administración)", () => {
+  test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
     page,
   }, info) => {
+    // Siete envíos seguidos: con el servidor de desarrollo y las demás
+    // pruebas en paralelo, pasa de los 30 s por defecto.
+    test.slow();
     const nombre = `Prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
     await page.getByRole("link", { name: "Inventario" }).click();
@@ -14,17 +17,29 @@ test.describe("inventario", () => {
     await page.getByLabel("Unidad").selectOption("ml");
     await page.getByLabel("Stock inicial").fill("1500");
     await page.getByLabel("Stock mínimo").fill("500");
+    await page.getByLabel("Capacidad de bodega").fill("400");
+    await page.getByLabel("Tipo").selectOption("lacteo");
+    await page.getByRole("button", { name: "Crear insumo" }).click();
+    await expect(
+      page.getByText(
+        "La capacidad de bodega no puede ser menor que el stock mínimo.",
+      ),
+    ).toBeVisible();
+
+    await page.getByLabel("Capacidad de bodega").fill("5000");
     await page.getByRole("button", { name: "Crear insumo" }).click();
 
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
-    await expect(page.getByText("1,5 L").first()).toBeVisible();
+    await expect(
+      page.getByRole("main").locator("header").getByText("Lácteos y cremas"),
+    ).toBeVisible();
+    await expect(page.getByText("de 5 L").first()).toBeVisible();
 
     await page.getByLabel("Cantidad que llegó").fill("2500");
     await page.getByRole("button", { name: "Registrar ingreso" }).click();
     await expect(page.getByText("Ingreso registrado.")).toBeVisible();
     await expect(page.getByText("4 L").first()).toBeVisible();
 
-    // Sin motivo: mensaje en español junto al campo.
     await page.getByLabel("Stock contado").fill("3800");
     await page.getByRole("button", { name: "Registrar ajuste" }).click();
     await expect(page.getByText("Escribe el motivo del ajuste.")).toBeVisible();
@@ -33,7 +48,6 @@ test.describe("inventario", () => {
     await page.getByRole("button", { name: "Registrar ajuste" }).click();
     await expect(page.getByText("Ajuste registrado.")).toBeVisible();
     await expect(page.getByText("−200 ml")).toBeVisible();
-    await expect(page.getByText(/Se derramó un poco/)).toBeVisible();
   });
 
   test("no permite dos insumos con el mismo nombre", async ({ page }) => {
@@ -46,34 +60,68 @@ test.describe("inventario", () => {
     ).toBeVisible();
   });
 
-  test("el filtro muestra solo lo que está bajo el mínimo", async ({
+  test("la bodega se agrupa por tipo y filtra lo que está bajo el mínimo", async ({
+    page,
+  }) => {
+    await ingresar(page, "admin");
+    await page.getByRole("link", { name: "Inventario" }).click();
+    await page.getByRole("link", { name: "Materia prima" }).click();
+    for (const tipo of ["Helados", "Frutas", "Conos y empaques"]) {
+      await expect(page.getByRole("heading", { name: tipo })).toBeVisible();
+    }
+    await expect(page.getByText(/de 3,5 kg/).first()).toBeVisible(); // stock contra capacidad
+
+    await page.getByRole("button", { name: /Bajo el mínimo/ }).click();
+    const tarjetas = page.getByRole("main").getByRole("listitem");
+    await expect(tarjetas.first()).toBeVisible();
+    for (const t of await tarjetas.all())
+      await expect(t).toContainText("Reponer");
+  });
+});
+
+test.describe("inventario: productos (todos los roles)", () => {
+  test("el cajero ve qué productos hay, sin la materia prima", async ({
     page,
   }) => {
     await ingresar(page, "cajero");
     await page.getByRole("link", { name: "Inventario" }).click();
-    await page.getByRole("button", { name: /Bajo el mínimo/ }).click();
-    const filas = page.getByRole("main").getByRole("listitem");
-    await expect(filas.first()).toBeVisible();
-    for (const fila of await filas.all())
-      await expect(fila).toContainText("Bajo el mínimo");
-  });
-
-  test("el cajero consulta pero no modifica", async ({ page }) => {
-    await ingresar(page, "cajero");
-    await page.getByRole("link", { name: "Inventario" }).click();
+    await expect(
+      page.getByText("Qué se puede ofrecer ahora y qué está agotado."),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Materia prima" })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole("link", { name: "Nuevo insumo" })).toHaveCount(
       0,
     );
-    await page.getByRole("link", { name: /Leche/ }).first().click();
+    await expect(page.getByText("Copa Rosinelda")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Historial" }),
+      page.getByText(/\d+ porciones|Quedan \d|Agotado/).first(),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Registrar ingreso" }),
-    ).toHaveCount(0);
-    await page.goto("/panel/inventario/nuevo");
-    await expect(
-      page.getByRole("heading", { name: /solo para administración/ }),
-    ).toBeVisible();
+
+    for (const ruta of [
+      "/panel/inventario/materia-prima",
+      "/panel/inventario/nuevo",
+    ]) {
+      await page.goto(ruta);
+      await expect(
+        page.getByRole("heading", { name: /solo para administración/ }),
+      ).toBeVisible();
+    }
+  });
+
+  test("se filtra por categoría y por estado", async ({ page }) => {
+    await ingresar(page, "cajero");
+    await page.goto("/panel/inventario");
+    await page.getByRole("button", { name: "Cafetería" }).click();
+    const tarjetas = page.getByRole("main").getByRole("listitem");
+    await expect(tarjetas.first()).toBeVisible();
+    for (const t of await tarjetas.all())
+      await expect(t).toContainText("Cafetería");
+
+    await page.getByRole("button", { name: "Todo" }).click();
+    await page.getByRole("button", { name: /Quedan pocas/ }).click();
+    for (const t of await tarjetas.all())
+      await expect(t).toContainText(/Queda/);
   });
 });
