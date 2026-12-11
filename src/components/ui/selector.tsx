@@ -125,17 +125,33 @@ export function Selector({
     if (abierto) {
       if (!p.matches(":popover-open")) p.showPopover();
       colocar();
-      (buscar ? buscador.current : lista.current)?.focus();
+      // Sin mover la página: si se moviera, el panel se cerraría solo
+      // (se cierra al desplazar, como un select) en botones al fondo.
+      (buscar ? buscador.current : lista.current)?.focus({
+        preventScroll: true,
+      });
     } else if (p.matches(":popover-open")) {
       p.hidePopover();
     }
   }, [abierto, buscar, colocar]);
 
   // Al bajar la página o cambiar el tamaño, se cierra (como un select).
+  // Un movimiento pequeño (el navegador acomoda la vista al enfocar, o el
+  // dedo tiembla) solo reacomoda el panel: si no, en un botón al fondo de
+  // la pantalla se cerraba en cuanto se abría.
+  const yAlAbrir = useRef(0);
+  useEffect(() => {
+    if (abierto) yAlAbrir.current = window.scrollY;
+  }, [abierto]);
   useEffect(() => {
     if (!abierto) return;
     const alMover = (e: Event) => {
       if (panel.current?.contains(e.target as Node)) return;
+      const pagina = e.target === document || e.type === "resize";
+      if (pagina && Math.abs(window.scrollY - yAlAbrir.current) < 32) {
+        colocar();
+        return;
+      }
       cerrar(false);
     };
     window.addEventListener("scroll", alMover, true);
@@ -149,9 +165,13 @@ export function Selector({
   // Mantener visible la opción activa.
   useEffect(() => {
     if (!abierto) return;
-    lista.current
-      ?.querySelector<HTMLElement>(`[data-indice="${activa}"]`)
-      ?.scrollIntoView({ block: "nearest" });
+    // Se desplaza solo la lista (scrollIntoView movería también la página).
+    const l = lista.current;
+    const o = l?.querySelector<HTMLElement>(`[data-indice="${activa}"]`);
+    if (!l || !o) return;
+    if (o.offsetTop < l.scrollTop) l.scrollTop = o.offsetTop;
+    else if (o.offsetTop + o.offsetHeight > l.scrollTop + l.clientHeight)
+      l.scrollTop = o.offsetTop + o.offsetHeight - l.clientHeight;
   }, [activa, abierto]);
 
   // Tras filtrar, la activa es la primera que coincide.
@@ -287,7 +307,7 @@ export function Selector({
             !buscar && activaOpcion ? idOpcion(activaOpcion) : undefined
           }
           onKeyDown={buscar ? undefined : alTeclear}
-          className="max-h-72 overflow-y-auto overscroll-contain p-1.5 outline-none"
+          className="relative max-h-72 overflow-y-auto overscroll-contain p-1.5 outline-none"
         >
           {visibles.length === 0 && (
             <p className="px-3 py-3 text-sm text-chocolate-600">

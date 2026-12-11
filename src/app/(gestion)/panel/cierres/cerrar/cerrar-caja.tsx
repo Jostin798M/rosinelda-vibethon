@@ -53,7 +53,10 @@ export function CerrarCaja({
     setCantidades((c) => ({ ...c, [clave]: Math.max(0, Math.min(9999, n)) }));
 
   return (
-    <form action={enviar} className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+    <form
+      action={enviar}
+      className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
+    >
       <section aria-labelledby="titulo-conteo" className="space-y-6">
         <h2 id="titulo-conteo" className="sr-only">
           Conteo del efectivo
@@ -70,7 +73,7 @@ export function CerrarCaja({
                 return (
                   <li
                     key={d.clave}
-                    className="flex items-center gap-3 rounded-2xl bg-papel p-2 pl-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
+                    className="flex min-w-0 items-center gap-3 rounded-2xl bg-papel p-2 pl-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
                   >
                     <span
                       aria-hidden
@@ -82,7 +85,7 @@ export function CerrarCaja({
                     >
                       {d.nombre}
                     </span>
-                    <span className="flex flex-1 items-center justify-end gap-1">
+                    <span className="flex flex-1 items-center justify-end min-[22rem]:gap-1">
                       <button
                         type="button"
                         onClick={() => poner(d.clave, n - 1)}
@@ -104,7 +107,7 @@ export function CerrarCaja({
                           )
                         }
                         onFocus={(e) => e.target.select()}
-                        className="h-10 w-16 rounded-xl border border-chocolate/15 bg-crema text-center font-semibold tabular-nums outline-none focus:border-fucsia-700"
+                        className="h-10 w-12 rounded-xl border min-[22rem]:w-16 border-chocolate/15 bg-crema text-center font-semibold tabular-nums outline-none focus:border-fucsia-700"
                       />
                       <button
                         type="button"
@@ -115,7 +118,7 @@ export function CerrarCaja({
                         +
                       </button>
                     </span>
-                    <span className="w-20 text-right text-sm text-chocolate-600 tabular-nums">
+                    <span className="w-20 min-w-0 shrink text-right text-sm text-chocolate-600 tabular-nums">
                       {n > 0 ? formatearDolares(n * d.valorCentavos) : ""}
                     </span>
                   </li>

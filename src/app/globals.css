@@ -69,6 +69,12 @@
 }
 
 @layer base {
+  /* Un fieldset por defecto no se encoge más que su contenido
+     (min-inline-size: min-content) y desbordaba en celulares angostos. */
+  fieldset {
+    min-inline-size: 0;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
