@@ -2,12 +2,11 @@ import { expect, test } from "@playwright/test";
 import { abrirMenu, ingresar, irA } from "./ayudas";
 
 test.describe("ajustes", () => {
-  test("el administrador cambia el IVA; los errores se explican junto al campo", async ({
+  test("el administrador cambia el IVA; los errores se explican junto al campo @al-final", async ({
     page,
   }, info) => {
-    // Cambia datos compartidos: se ejecuta en un solo dispositivo para no
-    // chocar con la misma prueba corriendo en paralelo en el otro.
-    test.skip(info.project.name !== "computador", "Modifica el IVA compartido");
+    // Cambia el IVA que usan todas: corre sola, al final (proyecto «al-final»).
+    test.skip(info.project.name !== "al-final", "Modifica el IVA compartido");
     await ingresar(page, "admin");
     await irA(page, "Ajustes");
     const iva = page.getByLabel("IVA", { exact: true });
