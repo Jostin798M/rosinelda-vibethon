@@ -127,7 +127,7 @@ pnpm install
 cp .env.example .env.local   # completar BETTER_AUTH_SECRET; la base local no necesita token
 pnpm db:migrar               # crea las tablas en local.db
 pnpm db:semilla              # carga el catálogo, insumos, recetas y usuarios de demostración
-pnpm dev                     # http://localhost:3000
+pnpm dev                     # http://localhost:3210
 ```
 
 Pruebas:
@@ -136,7 +136,10 @@ Pruebas:
 pnpm test        # lógica de dinero e integración contra una base SQLite real
 pnpm typecheck   # tipos
 pnpm lint        # estilo y errores comunes
+pnpm test:e2e    # recorridos reales en el navegador, en celular (Pixel 7) y computador
 ```
+
+Las pruebas de navegador usan el servidor de `pnpm dev` y la base local con la semilla cargada. La primera vez hay que instalar el navegador con `pnpm exec playwright install chromium`.
 
 ## Credenciales de demostración
 
@@ -145,7 +148,9 @@ pnpm lint        # estilo y errores comunes
 | Administrador | `admin@rosinelda.test` | `Admin-Rosinelda-2026` |
 | Cajero | `caja@rosinelda.test` | `Caja-Rosinelda-2026` |
 
-Son cuentas ficticias que crea `pnpm db:semilla`.
+Son cuentas ficticias que crea `pnpm db:semilla`. Se ingresa en `/ingresar`; el enlace «Ingreso del personal» está al pie de la portada.
+
+El cajero vende y consulta. Editar catálogo, precios e inventario, anular facturas y administrar usuarios es solo del administrador: si un cajero abre esas direcciones a mano, recibe un 403.
 
 ## Uso de inteligencia artificial
 

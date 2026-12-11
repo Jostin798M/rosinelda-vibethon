@@ -75,3 +75,10 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 
 - **Decisión:** dos bases en Turso, `rosinelda` (producción) y `rosinelda-preview` (vistas previas de cada rama en Vercel). En la computadora se usa un archivo local (`file:local.db`).
 - **Por qué:** probar una rama nunca debe tocar los datos que verá el jurado.
+
+### D16 · Acceso: permisos en el servidor, el proxy solo redirige
+
+- **Decisión:** Better Auth con correo y contraseña, sin registro público. Los permisos de cada rol están en una sola tabla (`src/lib/permisos.ts`) que usan el menú, las páginas y la API. Cada página y cada ruta de API comprueba sesión y rol en el servidor (`src/lib/sesion.ts`); `src/proxy.ts` solo manda al login a quien llega sin cookie.
+- **Por qué:** es el patrón que recomienda la guía de autenticación de Next.js 16. Si alguien se salta el menú y escribe la URL, el servidor responde 403 de todas formas.
+- **Límite de intentos guardado en la base:** 5 intentos de ingreso por minuto por IP. Se guarda en Turso y no en memoria, porque en Vercel cada instancia tiene su propia memoria y el límite se podría esquivar.
+- **Sesión de 12 horas:** cubre un turno de caja sin pedir la contraseña a mitad de la atención.
