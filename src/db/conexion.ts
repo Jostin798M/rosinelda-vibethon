@@ -30,5 +30,5 @@ export function urlDesdeEntorno() {
       "Falta TURSO_DATABASE_URL. Copia .env.example a .env.local y completa los valores.",
     );
   }
-  return { url, authToken: process.env.TURSO_AUTH_TOKEN };
+  return { url, authToken: process.env.TURSO_AUTH_TOKEN || undefined };
 }
