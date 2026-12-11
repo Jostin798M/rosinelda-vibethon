@@ -174,21 +174,20 @@ export async function cobrarMesaAccion(
   return despuesDeCobrar(r, valores);
 }
 
-export async function abrirMesaAccion(mesaId: number) {
-  const { user } = await exigirPermiso("venta:crear");
-  await abrirCuenta(db, mesaId, user.id);
-  revalidatePath("/panel/caja", "layout");
-  redirect(`/panel/caja/mesas/${mesaId}`);
-}
-
+/**
+ * Envía una ronda a la mesa. Si la mesa está libre, la cuenta se abre en
+ * ese momento: no hace falta un paso aparte para «abrir la mesa».
+ */
 export async function enviarRondaAccion(
-  pedidoId: number,
+  mesaId: number,
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("venta:crear");
   try {
-    await agregarRonda(db, pedidoId, leerLineas(formData), user.id);
+    const lineasRonda = leerLineas(formData);
+    const pedidoId = await abrirCuenta(db, mesaId, user.id);
+    await agregarRonda(db, pedidoId, lineasRonda, user.id);
   } catch (error) {
     return fallo(error);
   }

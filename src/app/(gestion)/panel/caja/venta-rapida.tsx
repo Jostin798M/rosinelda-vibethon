@@ -93,19 +93,19 @@ export function VentaRapida({
         lineas={pedido.lineas}
         alAgregar={pedido.agregar}
       />
-
-      {/* Computador: el pedido siempre a la vista. */}
-      <aside className="sticky top-6 hidden max-h-[calc(100dvh-3rem)] lg:flex lg:flex-col rounded-3xl border border-chocolate/10 bg-white p-5">
+      {/*
+        Un solo panel: en computador queda fijo a la derecha; en celular
+        sube desde la barra de abajo cuando se toca.
+      */}
+      <aside
+        aria-label="Pedido"
+        className={`${verPedido ? "fixed inset-x-0 bottom-[4.5rem] z-20 max-h-[65dvh] overflow-y-auto border-t border-chocolate/10 bg-crema px-4 py-4 shadow-[0_-12px_30px_-20px_rgb(0_0_0/0.4)] animate-[aparecer_0.2s_var(--ease-suave)]" : "hidden"} lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:max-h-[calc(100dvh-3rem)] lg:animate-none lg:rounded-3xl lg:border lg:border-chocolate/10 lg:bg-white lg:p-5 lg:shadow-none lg:flex lg:flex-col`}
+      >
         {resumen}
       </aside>
 
       {/* Celular: barra abajo que abre el pedido. */}
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-chocolate/10 bg-crema/95 p-3 backdrop-blur lg:hidden">
-        {verPedido && (
-          <div className="mb-3 max-h-[60dvh] overflow-y-auto px-1">
-            {resumen}
-          </div>
-        )}
         <button
           type="button"
           onClick={() => setVerPedido((v) => !v)}

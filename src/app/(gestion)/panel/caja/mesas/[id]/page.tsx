@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Escena } from "@/components/movimiento/escena";
+import { VOLVER } from "@/components/movimiento/tipos";
+import { obtenerAjustes } from "@/datos/ajustes";
+import { disponibilidadDeProductos } from "@/datos/disponibilidad";
+import { cuentaDeMesa } from "@/datos/mesas";
+import { db } from "@/db";
+import { exigirPermiso } from "@/lib/sesion";
+import { CuentaMesa } from "./cuenta-mesa";
+
+export const metadata = { title: "Mesa" };
+
+export default async function PaginaMesa({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  await exigirPermiso("venta:crear");
+  const id = Number((await params).id);
+  if (!Number.isSafeInteger(id)) notFound();
+  const [datos, productos, ajustes] = await Promise.all([
+    cuentaDeMesa(db, id),
+    disponibilidadDeProductos(db),
+    obtenerAjustes(db),
+  ]);
+  if (!datos?.mesa.activa) notFound();
+  return (
+    <Escena>
+      <div className="entrada mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 [--paso:1]">
+        <Link
+          href="/panel/caja/mesas"
+          transitionTypes={VOLVER}
+          className="text-sm font-semibold text-chocolate-600 underline-offset-4 hover:underline"
+        >
+          ← Mesas
+        </Link>
+        <h2 className="text-3xl">{datos.mesa.nombre}</h2>
+        <span className="text-chocolate-600">
+          {datos.cuenta ? "Cuenta abierta" : "Libre"}
+        </span>
+      </div>
+      <div className="entrada [--paso:2]">
+        <CuentaMesa
+          mesaId={datos.mesa.id}
+          cuenta={datos.cuenta}
+          productos={productos}
+          ivaBp={ajustes.ivaBp}
+        />
+      </div>
+    </Escena>
+  );
+}
