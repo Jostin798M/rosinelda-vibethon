@@ -20,7 +20,7 @@ test.describe("caja", () => {
     const copa = page.getByRole("button", { name: "Agregar Copa Tropical" });
     await copa.click();
     await copa.click();
-    const pedido = page.getByRole("complementary");
+    const pedido = page.getByRole("complementary", { name: "Pedido" });
     await expect(pedido.getByText("Copa Tropical")).toBeVisible();
     // 2 × 4,75 = 9,50 + IVA 15 % = 10,93
     await expect(pedido.getByText("$10,93")).toBeVisible();
@@ -55,5 +55,83 @@ test.describe("caja", () => {
     await expect(
       page.getByRole("button", { name: "Anular factura" }),
     ).toHaveCount(0);
+  });
+
+  test("mesa: dos rondas con nota, quitar, cobrar con datos y anular", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name !== "computador",
+      "Crea ventas: se prueba una vez.",
+    );
+    test.slow();
+    await ingresar(page, "admin");
+    await page.goto("/panel/caja/mesas");
+    // La última mesa libre, para no depender de lo que dejaron otras pruebas.
+    const libre = page.getByRole("link", { name: /: libre$/ }).last();
+    const nombre = ((await libre.getAttribute("aria-label")) ?? "").replace(
+      /: libre$/,
+      "",
+    );
+    await libre.click();
+    await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Mesas", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+
+    const panel = page.getByRole("complementary", { name: "Ronda y cuenta" });
+    await page.getByLabel("Buscar producto").fill("copa mix");
+    await page.getByRole("button", { name: "Agregar Copa Mix" }).click();
+    await panel.getByLabel("Nota para Copa Mix").fill("sin crema");
+    await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
+    await expect(panel.getByText("Ronda agregada a la cuenta.")).toBeVisible();
+    await expect(panel.getByText("sin crema")).toBeVisible();
+
+    await page.getByLabel("Buscar producto").fill("cono");
+    await page.getByRole("button", { name: "Agregar Cono" }).click();
+    await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
+    await expect(panel.getByText(/^Ronda 2/)).toBeVisible();
+
+    await page.goto("/panel/caja/mesas");
+    const ocupada = page.getByRole("link", {
+      name: `${nombre}: ocupada, $5,46`,
+    });
+    await expect(ocupada).toBeVisible();
+    await ocupada.click();
+
+    await panel
+      .getByRole("button", { name: "Quitar Cono de la cuenta" })
+      .click();
+    await expect(panel.getByText(/^Ronda 2/)).toHaveCount(0);
+    // Copa Mix $4,50 + IVA = $5,18
+    await expect(panel.getByText("$5,18")).toBeVisible();
+
+    await panel.getByRole("button", { name: "Cobrar cuenta" }).click();
+    const cobro = page.getByRole("dialog", { name: "Cobrar" });
+    await cobro.getByRole("button", { name: "Transferencia" }).click();
+    await cobro.getByLabel("Número de transferencia").fill("TRX-2026-1");
+    await cobro.getByLabel("Factura con datos").check();
+    await cobro.getByLabel("Número de identificación").fill("1710034066");
+    await cobro.getByLabel("Nombre o razón social").fill("Ana Pérez");
+    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+    await expect(cobro.getByRole("alert")).toContainText("cédula no es válido");
+    await cobro.getByLabel("Número de identificación").fill("1710034065");
+    await cobro.getByRole("button", { name: /Cobrar \$/ }).click();
+
+    await page.waitForURL(/\/panel\/facturas\/\d+/);
+    const factura = page.getByRole("article");
+    await expect(factura.getByText("Ana Pérez")).toBeVisible();
+    await expect(factura.getByText(nombre, { exact: true })).toBeVisible();
+    await expect(factura.getByText(/Ref\. TRX-2026-1/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Anular factura" }).click();
+    await page.getByLabel("Motivo de la anulación").fill("Prueba automática");
+    await page.getByRole("button", { name: "Anular", exact: true }).click();
+    await expect(page.getByText("Anulada: Prueba automática")).toBeVisible();
+
+    await page.goto("/panel/caja/mesas");
+    await expect(
+      page.getByRole("link", { name: `${nombre}: libre` }),
+    ).toBeVisible();
   });
 });
