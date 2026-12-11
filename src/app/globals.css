@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Tokens de Rosinelda. Colores del manual de marca; el contraste de cada
+ * uno sobre el fondo crema está medido en docs/diseno.md.
+ */
+@theme {
+  --color-crema: #fff7ec;
+  --color-crema-200: #f6ebda;
+  --color-crema-300: #ead9c0;
+
+  --color-chocolate: #3d1c0c;
+  --color-chocolate-700: #5c3317;
+  --color-chocolate-600: #6e5040; /* texto secundario: 6,85 */
+
+  --color-fucsia: #e81f76; /* fondos y titulares grandes */
+  --color-fucsia-700: #c0145f; /* botones y enlaces: 5,64 */
+  --color-fucsia-50: #fde8f1;
+
+  --color-azul: #2b5597;
+  --color-rojo: #f32735;
+  --color-celeste: #6bc4e8;
+  --color-amarillo: #f5ce3e;
+  --color-verde: #1f7a4d; /* solo estados de éxito en el panel */
+
+  --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    @apply bg-crema font-sans text-chocolate antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo text-balance;
+    font-optical-sizing: auto;
+  }
+
+  p {
+    @apply text-pretty;
+  }
+
+  ::selection {
+    @apply bg-fucsia text-white;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-fucsia-700;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Quien pide menos movimiento en su sistema no ve animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore-start lint/complexity/noImportantStyles: debe ganarle a toda animación */
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
+  }
 }
