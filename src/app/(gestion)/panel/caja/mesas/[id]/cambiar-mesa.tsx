@@ -66,7 +66,7 @@ export function CambiarMesa({
       <dialog
         ref={dialogo}
         aria-labelledby="titulo-cambiar"
-        className="m-auto max-h-[90dvh] w-[min(100%-2rem,32rem)] overflow-y-auto rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-chocolate/50 open:animate-[aparecer_0.2s_var(--ease-suave)]"
+        className="m-auto max-h-[90dvh] w-[min(100%-2rem,32rem)] overflow-y-auto rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-velo/50 open:animate-[aparecer_0.2s_var(--ease-suave)]"
       >
         <form action={enviar} className="space-y-4 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">

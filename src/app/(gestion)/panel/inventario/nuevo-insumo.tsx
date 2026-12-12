@@ -90,7 +90,7 @@ function Dialogo({
         if (!dialogo.current?.open) alCerrar();
       }}
       aria-labelledby="titulo-nuevo-inventario"
-      className="m-auto max-h-[100dvh] w-full max-w-2xl overflow-y-auto rounded-none bg-crema p-0 text-chocolate backdrop:bg-chocolate/60 open:animate-[aparecer_0.25s_var(--ease-suave)] sm:max-h-[92dvh] sm:rounded-3xl"
+      className="m-auto max-h-[100dvh] w-full max-w-2xl overflow-y-auto rounded-none bg-crema p-0 text-chocolate backdrop:bg-velo/60 open:animate-[aparecer_0.25s_var(--ease-suave)] sm:max-h-[92dvh] sm:rounded-3xl"
     >
       <div className="space-y-5 p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4">

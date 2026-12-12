@@ -151,7 +151,7 @@ function Dialogo({
     <dialog
       ref={ref}
       aria-label={titulo}
-      className={`m-auto max-h-[92dvh] ${estrecho ? "w-[min(100%-1.5rem,32rem)]" : "w-[min(100%-1.5rem,60rem)]"} overflow-y-auto rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-chocolate/50 open:animate-[aparecer_0.2s_var(--ease-suave)]`}
+      className={`m-auto max-h-[92dvh] ${estrecho ? "w-[min(100%-1.5rem,32rem)]" : "w-[min(100%-1.5rem,60rem)]"} overflow-y-auto rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-velo/50 open:animate-[aparecer_0.2s_var(--ease-suave)]`}
     >
       <div className="space-y-5 p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4">

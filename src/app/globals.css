@@ -10,6 +10,8 @@
   --color-crema-300: #ead9c0;
 
   --color-chocolate: #3d1c0c;
+  /* Velo detrás de las ventanas: oscuro en los dos temas. */
+  --color-velo: #3d1c0c;
   --color-chocolate-700: #5c3317;
   --color-chocolate-600: #6e5040; /* texto secundario: 6,85 */
 
@@ -68,6 +70,7 @@
     --color-serie-2: #5b9be0;
     --color-serie-3: #c08f00;
     --color-cacao: #0f0703;
+    --color-velo: #050201;
   }
 }
 
