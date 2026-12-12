@@ -3,8 +3,9 @@
  * propia del local: insumos y sabores. Están en Blob bajo libres/<slug>.
  * Autores y licencias: docs/creditos-fotos.md.
  *
- * Un sabor usa la foto de su fruta («Helado de mora», «Bola de mora» y
- * «Mora» comparten la de la mora), como en los menús de sabores.
+ * El insumo de un sabor usa la foto de su fruta («Helado de mora» y «Mora»
+ * comparten la de la mora); la bola que se vende, una foto de una bola de
+ * helado de ese color (bola-<slug>).
  */
 const SABOR: Record<string, string> = {
   babaco: "babaco",
@@ -27,6 +28,13 @@ const SABOR: Record<string, string> = {
   "tomate de árbol": "tomate-de-arbol",
   uva: "uva",
   vainilla: "vainilla",
+};
+
+/** Slug de la foto de la bola cuando no coincide con el de la fruta. */
+const BOLA: Record<string, string> = {
+  "cafe-grano": "cafe",
+  cacao: "chocolate",
+  pasas: "ron-pasas",
 };
 
 const POR_NOMBRE: Record<string, string> = {
@@ -86,6 +94,8 @@ const POR_NOMBRE: Record<string, string> = {
 /** Slug de la foto libre que corresponde a un insumo o producto, si hay. */
 export function fotoLibre(nombre: string): string | null {
   if (POR_NOMBRE[nombre]) return POR_NOMBRE[nombre];
-  const sabor = /^(?:Helado|Bola) de (.+)$/.exec(nombre)?.[1]?.toLowerCase();
-  return (sabor && SABOR[sabor]) || null;
+  const [, tipo, nombre_] = /^(Helado|Bola) de (.+)$/.exec(nombre) ?? [];
+  const sabor = nombre_ && SABOR[nombre_.toLowerCase()];
+  if (!sabor) return null;
+  return tipo === "Bola" ? `bola-${BOLA[sabor] ?? sabor}` : sabor;
 }
