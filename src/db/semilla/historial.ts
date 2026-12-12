@@ -478,7 +478,7 @@ export async function cargarHistorial(
       if (diferencia !== 0) resumen.descuadres++;
     }
 
-    // Al final del día: mermas con su motivo y, los lunes, el conteo
+    // Mermas con su motivo y, al final de los lunes, el conteo
     // físico (lo que falta sin explicación: fugas pequeñas, más en lo
     // que se sirve a ojo).
     const [{ antes }] = await db
@@ -497,7 +497,7 @@ export async function cargarHistorial(
         await registrarMerma(
           db,
           { insumoId: id, cantidad: c, motivo, nota },
-          admin.id,
+          mayra.id,
         );
     };
     const alguno = (l: string[]) => l[Math.floor(r() * l.length)];
@@ -525,6 +525,16 @@ export async function cargarHistorial(
       await mermar(sabor(), 40, "cortesia", "Probadita para un cliente");
     if (r() < 0.6)
       await mermar("Café en grano", 18, "personal", "Café del personal");
+    // Las mermas las anota la cajera a media tarde.
+    await db
+      .update(t.movimientoInventario)
+      .set({
+        creadoEn: new Date(dia + 16 * HORA + Math.floor(r() * 90) * MINUTO),
+      })
+      .where(gt(t.movimientoInventario.id, antes ?? 0));
+    const [{ antesConteo }] = await db
+      .select({ antesConteo: max(t.movimientoInventario.id) })
+      .from(t.movimientoInventario);
     if (semana === 1) {
       for (const i of inicial.values()) {
         const fuga = FUGA[i.nombre] ?? (i.tipo === "helado" ? 0.015 : 0.006);
@@ -545,7 +555,7 @@ export async function cargarHistorial(
     await db
       .update(t.movimientoInventario)
       .set({ creadoEn: new Date(dia + 20 * HORA + 15 * MINUTO) })
-      .where(gt(t.movimientoInventario.id, antes ?? 0));
+      .where(gt(t.movimientoInventario.id, antesConteo ?? 0));
   }
 
   // Un lote de leche que quedó atrás en la bodega y ya venció, y queso
