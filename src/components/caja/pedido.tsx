@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useDeferredValue, useState, useTransition } from "react";
+import { useDeferredValue, useRef, useState, useTransition } from "react";
 import {
   pedirReposicionAccion,
   type RespuestaReposicion,
@@ -391,45 +391,117 @@ function vivoDe(p: ProductoCaja, restante: ReadonlyMap<number, number>) {
 }
 
 /**
- * Botón sobre la tarjeta de un producto agotado o por agotarse: avisa a
- * administración que lo reponga (o lo que lleva). Va fuera del botón de
- * la tarjeta, que agrega al pedido.
+ * Botón sobre la tarjeta de un producto agotado o por agotarse: abre una
+ * ventana que dice qué se va a pedir (el producto, cómo está y qué
+ * ingrediente falta) y, al confirmar, avisa a administración. Va fuera
+ * del botón de la tarjeta, que agrega al pedido.
  */
 function PedirReposicion({
   productoId,
   nombre,
+  agotado,
+  porciones,
+  faltan,
 }: {
   productoId: number;
   nombre: string;
+  agotado: boolean;
+  porciones: number;
+  faltan: string[];
 }) {
+  const dialogo = useRef<HTMLDialogElement>(null);
   const [pidiendo, empezar] = useTransition();
   const [respuesta, setRespuesta] = useState<RespuestaReposicion | null>(null);
   const pedido = respuesta?.ok === true;
   return (
-    <button
-      type="button"
-      disabled={pidiendo || pedido}
-      title={respuesta?.ok === false ? respuesta.mensaje : undefined}
-      onClick={() =>
-        empezar(async () =>
-          setRespuesta(await pedirReposicionAccion(productoId)),
-        )
-      }
-      aria-label={
-        pedido
-          ? `Ya se pidió reponer ${nombre}`
-          : `Pedir a administración que reponga ${nombre}`
-      }
-      className={`absolute top-[calc(0.375rem+(100cqw-0.75rem)*0.75-2.5rem)] right-3.5 z-10 inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-white" : respuesta?.ok === false ? "bg-rojo text-white" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
-    >
-      {pidiendo
-        ? "Pidiendo…"
-        : pedido
-          ? "Pedido"
-          : respuesta?.ok === false
-            ? "No se pudo"
-            : "Pedir"}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => dialogo.current?.showModal()}
+        aria-label={
+          pedido
+            ? `Ya se pidió reponer ${nombre}`
+            : `Pedir que repongan ${nombre}`
+        }
+        className={`absolute top-[calc(0.375rem+(100cqw-0.75rem)*0.75-2.5rem)] right-3.5 z-10 inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-white" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
+      >
+        {pedido ? "Pedido" : "Pedir más"}
+      </button>
+      <dialog
+        ref={dialogo}
+        aria-label={`Pedir que repongan ${nombre}`}
+        className="m-auto w-[min(100%-2rem,26rem)] rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-velo/60 open:animate-[aparecer_0.2s_var(--ease-suave)]"
+      >
+        <div className="space-y-4 p-6">
+          {pedido ? (
+            <>
+              <h2 className="text-2xl">Listo</h2>
+              <p className="text-chocolate-600">
+                Administración ya sabe que hay que reponer{" "}
+                <span className="font-semibold text-chocolate">{nombre}</span>
+                {respuesta.veces > 1
+                  ? `. Ya lo han pedido ${respuesta.veces} veces.`
+                  : "."}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-2xl">Pedir que repongan</h2>
+              <div className="rounded-2xl bg-papel p-4">
+                <p className="text-lg font-semibold">{nombre}</p>
+                <p className="mt-1 text-sm text-chocolate-600">
+                  {agotado
+                    ? "Está agotado: no se puede vender."
+                    : faltan.length > 0
+                      ? "Se puede vender, pero incompleto."
+                      : `Quedan ${porciones} ${porciones === 1 ? "porción" : "porciones"}.`}
+                </p>
+                {faltan.length > 0 && (
+                  <p className="mt-2 text-sm">
+                    Falta:{" "}
+                    <span className="font-semibold text-fucsia-700">
+                      {faltan.map((f) => f.toLowerCase()).join(", ")}
+                    </span>
+                  </p>
+                )}
+              </div>
+              <p className="text-sm text-chocolate-600">
+                A administración le llega un aviso con tu nombre y tu caja para
+                que lo reponga lo antes posible.
+              </p>
+              {respuesta?.ok === false && (
+                <p role="alert" className="text-sm font-semibold text-rojo">
+                  {respuesta.mensaje}
+                </p>
+              )}
+            </>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => dialogo.current?.close()}
+              className="h-11 rounded-full px-5 text-sm font-semibold text-chocolate-600 hover:bg-crema-300/60"
+            >
+              {pedido ? "Cerrar" : "Cancelar"}
+            </button>
+            {!pedido && (
+              <button
+                type="button"
+                disabled={pidiendo}
+                onClick={() =>
+                  empezar(async () =>
+                    setRespuesta(await pedirReposicionAccion(productoId)),
+                  )
+                }
+                className="h-11 rounded-full bg-chocolate px-5 text-sm font-semibold text-crema transition-opacity disabled:opacity-60"
+              >
+                {pidiendo ? "Pidiendo…" : "Pedir reposición"}
+              </button>
+            )}
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -465,7 +537,13 @@ function TarjetaCaja({
   return (
     <li className="@container relative [contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
       {(agotado || porciones <= POCAS_PORCIONES) && (
-        <PedirReposicion productoId={p.id} nombre={p.nombre} />
+        <PedirReposicion
+          productoId={p.id}
+          nombre={p.nombre}
+          agotado={agotado}
+          porciones={porciones}
+          faltan={faltanNombres}
+        />
       )}
       <button
         type="button"
