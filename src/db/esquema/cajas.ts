@@ -22,6 +22,14 @@ import { usuario } from "./auth";
 import { fecha, marcasDeTiempo, soloValores } from "./comun";
 
 export const ESTADOS_TURNO = ["abierto", "cerrado"] as const;
+/**
+ * Revisión de un cierre que no cuadró: administración da el visto bueno
+ * (lo que faltó se descuenta a quienes atendieron, en los montos que
+ * decida; lo que sobró queda como sobrante) o no lo da (queda anotado,
+ * sin descuento).
+ */
+export const REVISIONES_CIERRE = ["aprobado", "no_aprobado"] as const;
+export type RevisionCierre = (typeof REVISIONES_CIERRE)[number];
 export const TIPOS_MOVIMIENTO_CAJA = ["entrada", "salida"] as const;
 export type TipoMovimientoCaja = (typeof TIPOS_MOVIMIENTO_CAJA)[number];
 
@@ -57,6 +65,11 @@ export const turnoCaja = sqliteTable(
     conteo: text(),
     /** Obligatoria si el cierre no cuadra. */
     nota: text(),
+    /** Si no cuadró: la revisión de administración (null = pendiente). */
+    revision: text({ enum: REVISIONES_CIERRE }),
+    revisadoPor: text().references(() => usuario.id, { onDelete: "restrict" }),
+    revisadoEn: integer({ mode: "timestamp_ms" }),
+    revisionNota: text(),
   },
   (t) => [
     // Una caja tiene a lo sumo un turno abierto.
@@ -181,5 +194,33 @@ export const trasladoTurno = sqliteTable(
       "traslado_turno_cajas_distintas",
       sql`${t.desdeCajaId} <> ${t.haciaCajaId}`,
     ),
+  ],
+);
+
+/**
+ * Lo que se descuenta a cada persona por un faltante con visto bueno.
+ * Una fila por persona y cierre; la suma no pasa de lo que faltó.
+ */
+export const descuentoCaja = sqliteTable(
+  "descuento_caja",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    turnoId: integer()
+      .notNull()
+      .references(() => turnoCaja.id, { onDelete: "cascade" }),
+    usuarioId: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    montoCentavos: integer().notNull(),
+    /** Quién lo decidió (administración). */
+    decididoPor: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [
+    uniqueIndex("descuento_caja_turno_usuario").on(t.turnoId, t.usuarioId),
+    index("descuento_caja_usuario_idx").on(t.usuarioId, t.creadoEn),
+    check("descuento_caja_monto_positivo", sql`${t.montoCentavos} > 0`),
   ],
 );

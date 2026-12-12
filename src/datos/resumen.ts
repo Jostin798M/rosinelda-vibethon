@@ -375,6 +375,7 @@ export async function cierresDescuadrados(db: DbOTx, r: Rango, limite = 5) {
       esperado: turnoCaja.esperadoCentavos,
       contado: turnoCaja.contadoCentavos,
       nota: turnoCaja.nota,
+      revision: turnoCaja.revision,
     })
     .from(turnoCaja)
     .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))

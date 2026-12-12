@@ -86,6 +86,7 @@ const TABLAS_EN_ORDEN_DE_BORRADO = [
   t.factura,
   t.ventaDetalle,
   t.venta,
+  t.descuentoCaja,
   t.trasladoTurno,
   t.cambioPuesto,
   t.puestoCaja,

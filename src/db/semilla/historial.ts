@@ -11,7 +11,7 @@
  *
  * Es determinista: la misma semilla da el mismo historial.
  */
-import { and, eq, gt, inArray, isNotNull, max, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, max, sql } from "drizzle-orm";
 import {
   abrirTurno,
   cerrarTurno,
@@ -20,6 +20,7 @@ import {
 } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { registrarIngreso } from "@/datos/inventario";
+import { repartir, revisarDescuadre } from "@/datos/revision";
 import { anularVenta, cobrarPedido } from "@/datos/ventas";
 import type { Db } from "@/db/conexion";
 import * as t from "@/db/esquema";
@@ -126,12 +127,15 @@ export async function cargarHistorial(
     semilla = 2026,
     /** Foto del comprobante para las transferencias; sin ella, no hay. */
     comprobanteUrl = null,
+    /** Revisar los descuadres viejos (el más reciente queda pendiente). */
+    revisar = true,
     alAvanzar,
   }: {
     dias?: number;
     ahora?: number;
     semilla?: number;
     comprobanteUrl?: string | null;
+    revisar?: boolean;
     alAvanzar?: (dia: string, ventas: number) => void;
   } = {},
 ): Promise<ResumenHistorial> {
@@ -177,6 +181,7 @@ export async function cargarHistorial(
   const descuadre = new Map<number, [number, string]>([
     [3, [-250, "Creo que di mal un vuelto en la tarde"]],
     [6, [100, "Un cliente dejó el cambio"]],
+    [10, [-150, "Conté dos veces y me sale igual"]],
   ]);
   const resumen: ResumenHistorial = {
     dias: 0,
@@ -402,22 +407,44 @@ export async function cargarHistorial(
     }
   }
 
-  // Administración ya revisó los avisos viejos; queda sin ver el más reciente.
-  const avisos = await db
-    .select({ id: t.aviso.id })
-    .from(t.aviso)
-    .where(isNotNull(t.aviso.turnoId))
-    .orderBy(sql`${t.aviso.creadoEn} desc`);
-  if (avisos.length > 1)
-    await db
-      .update(t.aviso)
-      .set({ vistoEn: new Date(hoy - DIA), vistoPor: admin.id })
+  // Administración ya revisó los descuadres viejos con visto bueno (lo
+  // que faltó, repartido entre quienes atendieron); el más reciente queda
+  // pendiente, con su aviso sin ver.
+  if (revisar) {
+    const descuadrados = await db
+      .select({ id: t.turnoCaja.id, cerradoEn: t.turnoCaja.cerradoEn })
+      .from(t.turnoCaja)
       .where(
-        inArray(
-          t.aviso.id,
-          avisos.slice(1).map((a) => a.id),
+        and(
+          eq(t.turnoCaja.estado, "cerrado"),
+          sql`${t.turnoCaja.contadoCentavos} <> ${t.turnoCaja.esperadoCentavos}`,
         ),
-      );
+      )
+      .orderBy(sql`${t.turnoCaja.cerradoEn} desc`);
+    for (const d of descuadrados.slice(1)) {
+      const rt = await resumenDeTurno(db, d.id);
+      const faltante = -(rt.diferenciaCentavos ?? 0);
+      await revisarDescuadre(db, {
+        turnoId: d.id,
+        aprobado: true,
+        descuentos: faltante > 0 ? repartir(faltante, rt.cajeros) : [],
+        adminId: admin.id,
+      });
+      const revisado = new Date((d.cerradoEn?.getTime() ?? hoy) + 14 * HORA);
+      await db
+        .update(t.turnoCaja)
+        .set({ revisadoEn: revisado })
+        .where(eq(t.turnoCaja.id, d.id));
+      await db
+        .update(t.descuentoCaja)
+        .set({ creadoEn: revisado })
+        .where(eq(t.descuentoCaja.turnoId, d.id));
+      await db
+        .update(t.aviso)
+        .set({ vistoEn: revisado })
+        .where(eq(t.aviso.turnoId, d.id));
+    }
+  }
 
   return resumen;
 }

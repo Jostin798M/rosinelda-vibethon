@@ -53,7 +53,8 @@ describe("historial de demostración", () => {
       (x) => x.contadoCentavos !== x.esperadoCentavos,
     );
     expect(descuadrados.length).toBe(resumen.descuadres);
-    // Un aviso por descuadre; solo el más reciente queda sin ver.
+    // Un aviso por descuadre; solo el más reciente queda sin ver (los
+    // demás ya se revisaron con visto bueno).
     const avisos = await db.select().from(t.aviso);
     expect(avisos.length).toBe(resumen.descuadres);
     expect(avisos.filter((a) => a.vistoEn === null).length).toBe(1);

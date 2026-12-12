@@ -92,6 +92,13 @@
       "when": 1797051106213,
       "tag": "0012_avisos_para_administracion",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797054142374,
+      "tag": "0013_revision_de_descuadres",
+      "breakpoints": true
     }
   ]
 }
