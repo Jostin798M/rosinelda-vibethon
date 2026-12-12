@@ -3,10 +3,12 @@
  * la misma transacción que los provoca: si el cierre falla, no queda un
  * aviso suelto.
  */
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
-import { aviso } from "@/db/esquema";
+import { aviso, insumo, producto, receta } from "@/db/esquema";
 import { formatearDolares } from "@/lib/dinero";
+import { POCAS_PORCIONES } from "@/lib/faltantes";
+import { ErrorDeNegocio } from "./errores";
 
 /** Una caja cerró con dinero de más o de menos. */
 export async function avisarDescuadre(
@@ -31,6 +33,69 @@ export async function avisarDescuadre(
   });
 }
 
+/**
+ * Desde la caja piden que se reponga un producto (agotado o con pocas
+ * porciones). Dice qué ingredientes están bajos, para que administración
+ * sepa qué traer. Si ya hay un pedido sin ver del mismo producto, no se
+ * repite: se suma una vez más y sube arriba en la lista.
+ */
+export async function pedirReposicion(
+  db: DbOTx,
+  datos: { productoId: number; quien: string; caja: string | null },
+) {
+  const [p] = await db
+    .select({ nombre: producto.nombre })
+    .from(producto)
+    .where(eq(producto.id, datos.productoId));
+  if (!p) throw new ErrorDeNegocio("Ese producto no existe.");
+
+  const bajos = await db
+    .select({ nombre: insumo.nombre })
+    .from(receta)
+    .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+    .where(
+      and(
+        eq(receta.productoId, datos.productoId),
+        sql`(${insumo.stockActual} <= ${insumo.stockMinimo} or ${insumo.stockActual} < ${receta.cantidad} * ${POCAS_PORCIONES})`,
+      ),
+    );
+  const desde = datos.caja ? ` desde ${datos.caja}` : "";
+  const traer = bajos.length
+    ? ` Falta: ${bajos.map((b) => b.nombre.toLowerCase()).join(", ")}.`
+    : "";
+
+  const [previo] = await db
+    .select({ id: aviso.id, veces: aviso.veces })
+    .from(aviso)
+    .where(
+      and(
+        eq(aviso.tipo, "reposicion"),
+        eq(aviso.productoId, datos.productoId),
+        isNull(aviso.vistoEn),
+      ),
+    );
+  if (previo) {
+    const veces = previo.veces + 1;
+    await db
+      .update(aviso)
+      .set({
+        veces,
+        creadoEn: new Date(),
+        detalle: `Lo pidieron ${veces} veces; la última, ${datos.quien}${desde}.${traer}`,
+      })
+      .where(eq(aviso.id, previo.id));
+    return { veces };
+  }
+  await db.insert(aviso).values({
+    tipo: "reposicion",
+    titulo: `Reponer ${p.nombre}`,
+    detalle: `Lo pidió ${datos.quien}${desde}.${traer}`,
+    enlace: `/panel/inventario/producto/${datos.productoId}`,
+    productoId: datos.productoId,
+  });
+  return { veces: 1 };
+}
+
 export async function avisosPendientes(db: DbOTx, limite = 20) {
   const [filas, [total]] = await Promise.all([
     db
@@ -41,6 +106,7 @@ export async function avisosPendientes(db: DbOTx, limite = 20) {
         detalle: aviso.detalle,
         enlace: aviso.enlace,
         diferenciaCentavos: aviso.diferenciaCentavos,
+        veces: aviso.veces,
         creadoEn: aviso.creadoEn,
       })
       .from(aviso)

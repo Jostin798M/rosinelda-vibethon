@@ -1,7 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, useTransition } from "react";
+import {
+  pedirReposicionAccion,
+  type RespuestaReposicion,
+} from "@/app/(gestion)/panel/caja/reposicion-accion";
 import { PRIMERAS, useListaCompleta } from "@/components/movimiento/progresivo";
 import { claseCampo } from "@/components/ui/formulario";
 import type {
@@ -387,6 +391,49 @@ function vivoDe(p: ProductoCaja, restante: ReadonlyMap<number, number>) {
 }
 
 /**
+ * Botón sobre la tarjeta de un producto agotado o por agotarse: avisa a
+ * administración que lo reponga (o lo que lleva). Va fuera del botón de
+ * la tarjeta, que agrega al pedido.
+ */
+function PedirReposicion({
+  productoId,
+  nombre,
+}: {
+  productoId: number;
+  nombre: string;
+}) {
+  const [pidiendo, empezar] = useTransition();
+  const [respuesta, setRespuesta] = useState<RespuestaReposicion | null>(null);
+  const pedido = respuesta?.ok === true;
+  return (
+    <button
+      type="button"
+      disabled={pidiendo || pedido}
+      title={respuesta?.ok === false ? respuesta.mensaje : undefined}
+      onClick={() =>
+        empezar(async () =>
+          setRespuesta(await pedirReposicionAccion(productoId)),
+        )
+      }
+      aria-label={
+        pedido
+          ? `Ya se pidió reponer ${nombre}`
+          : `Pedir a administración que reponga ${nombre}`
+      }
+      className={`absolute top-[calc(0.375rem+(100cqw-0.75rem)*0.75-2.5rem)] right-3.5 z-10 inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-white" : respuesta?.ok === false ? "bg-rojo text-white" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
+    >
+      {pidiendo
+        ? "Pidiendo…"
+        : pedido
+          ? "Pedido"
+          : respuesta?.ok === false
+            ? "No se pudo"
+            : "Pedir"}
+    </button>
+  );
+}
+
+/**
  * Una tarjeta del catálogo. Va aparte para que, al tocar un producto,
  * React vuelva a dibujar solo esa tarjeta y no las 60. Las que están
  * fuera de la pantalla no se pintan (content-visibility).
@@ -416,7 +463,10 @@ function TarjetaCaja({
       ? `${n > 0 ? "No alcanza más" : "Falta"} ${faltanNombres[0].toLowerCase()}`
       : "Sin receta";
   return (
-    <li className="[contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
+    <li className="@container relative [contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
+      {(agotado || porciones <= POCAS_PORCIONES) && (
+        <PedirReposicion productoId={p.id} nombre={p.nombre} />
+      )}
       <button
         type="button"
         disabled={agotado}

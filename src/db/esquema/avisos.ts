@@ -7,9 +7,15 @@
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { usuario } from "./auth";
 import { turnoCaja } from "./cajas";
+import { producto } from "./catalogo";
 import { fecha, soloValores } from "./comun";
 
-export const TIPOS_AVISO = ["descuadre"] as const;
+/**
+ * - descuadre: una caja cerró sin cuadrar;
+ * - reposicion: desde la caja piden que se reponga un producto agotado o
+ *   por agotarse (o lo que lleva).
+ */
+export const TIPOS_AVISO = ["descuadre", "reposicion"] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 
 export const aviso = sqliteTable(
@@ -26,6 +32,12 @@ export const aviso = sqliteTable(
     /** Descuadre: lo contado menos lo esperado (negativo si falta). */
     diferenciaCentavos: integer(),
     turnoId: integer().references(() => turnoCaja.id, { onDelete: "cascade" }),
+    /** Reposición: el producto que piden. */
+    productoId: integer().references(() => producto.id, {
+      onDelete: "cascade",
+    }),
+    /** Reposición: cuántas veces lo pidieron mientras seguía sin ver. */
+    veces: integer().notNull().default(1),
     creadoEn: fecha().notNull(),
     vistoEn: integer({ mode: "timestamp_ms" }),
     vistoPor: text().references(() => usuario.id, { onDelete: "set null" }),

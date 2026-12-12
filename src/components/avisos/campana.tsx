@@ -38,8 +38,36 @@ function IconoCampana({ className = "size-5" }: { className?: string }) {
   );
 }
 
-/** Círculo de color: rojo si falta dinero, amarillo si sobra. */
+/**
+ * Círculo de color: rojo si falta dinero, amarillo si sobra; una caja
+ * fucsia si piden reponer un producto (con cuántas veces lo pidieron).
+ */
 function Marca({ aviso }: { aviso: AvisoPendiente }) {
+  if (aviso.tipo === "reposicion")
+    return (
+      <span
+        aria-hidden="true"
+        className="relative grid size-9 shrink-0 place-items-center rounded-full bg-fucsia/15 text-fucsia-700"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="size-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 8 12 3 3 8v8l9 5 9-5ZM3 8l9 5 9-5M12 13v8" />
+        </svg>
+        {aviso.veces > 1 && (
+          <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-fucsia-700 text-[0.65rem] font-bold text-white">
+            {aviso.veces}
+          </span>
+        )}
+      </span>
+    );
   const falta = (aviso.diferenciaCentavos ?? 0) < 0;
   return (
     <span

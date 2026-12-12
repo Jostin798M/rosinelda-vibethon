@@ -127,6 +127,13 @@
       "when": 1797066795657,
       "tag": "0017_un_cajero_por_caja",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797111147499,
+      "tag": "0018_pedir_reposicion",
+      "breakpoints": true
     }
   ]
 }
