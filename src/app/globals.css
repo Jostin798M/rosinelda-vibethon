@@ -613,6 +613,15 @@ html.derritiendo::view-transition-new(root) {
     --p: 1;
   }
 }
+/* Mientras la carga inicial tapa el login, lo que vive en la columna de
+   chocolate (el chorreado, el saludo, los textos) espera en su primer
+   cuadro: así, cuando el barrido termina, el chocolate se derrite y los
+   textos aparecen en vez de estar ya ahí de golpe. Se usa el hermano
+   «~» (no :has(), que es caro en Safari). */
+.carga-inicial ~ aside .tras-carga {
+  animation-play-state: paused;
+}
+
 /* Al entrar al panel: el chocolate sube y cubre todo, con la ola arriba
    moviéndose de lado mientras carga. */
 @keyframes subir-chocolate {
