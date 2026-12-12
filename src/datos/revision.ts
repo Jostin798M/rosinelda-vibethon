@@ -179,8 +179,7 @@ export async function revisarDescuadre(
     return {
       diferenciaCentavos: diferencia,
       descontadoCentavos: suma,
-      localCentavos:
-        datos.decision === "visto_bueno" ? 0 : -diferencia - suma,
+      localCentavos: datos.decision === "visto_bueno" ? 0 : -diferencia - suma,
     };
   });
 }
@@ -258,10 +257,14 @@ export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
   const suma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
   return {
     sobranteCentavos: suma(
-      historial.filter((h) => h.diferenciaCentavos > 0).map((h) => h.diferenciaCentavos),
+      historial
+        .filter((h) => h.diferenciaCentavos > 0)
+        .map((h) => h.diferenciaCentavos),
     ),
     faltanteCentavos: suma(
-      historial.filter((h) => h.diferenciaCentavos < 0).map((h) => -h.diferenciaCentavos),
+      historial
+        .filter((h) => h.diferenciaCentavos < 0)
+        .map((h) => -h.diferenciaCentavos),
     ),
     localCentavos: suma(historial.map((h) => h.localCentavos)),
     descontadoCentavos: suma(historial.map((h) => h.descontadoCentavos)),
