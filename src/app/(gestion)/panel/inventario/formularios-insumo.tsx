@@ -17,6 +17,7 @@ import {
   NOMBRE_UNIDAD,
   sufijoUnidad,
 } from "@/lib/cantidades";
+import { deDiaDeEcuador, diaDeEcuador } from "@/lib/fechas";
 import { Nivel } from "./nivel";
 
 type Accion = (
@@ -62,15 +63,28 @@ export const tarjeta =
 export function FormularioIngreso({
   accion,
   unidad,
+  vidaUtilDias,
 }: {
   accion: Accion;
   unidad: Unidad;
+  vidaUtilDias: number | null;
 }) {
   const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  const hoy = diaDeEcuador();
+  const [entrada, setEntrada] = useState(estado.valores?.entrada ?? hoy);
+  // El vencimiento se propone con la vida útil hasta que se escriba otro.
+  const [expiraEscrita, setExpiraEscrita] = useState<string | null>(null);
+  const propuesta = (() => {
+    const f = deDiaDeEcuador(entrada);
+    return f && vidaUtilDias
+      ? diaDeEcuador(f.getTime() + vidaUtilDias * 86_400_000)
+      : "";
+  })();
+  const expira = expiraEscrita ?? propuesta;
   return (
     <form action={enviar} noValidate className="space-y-4">
       <p className="text-sm text-chocolate-600">
-        Cuando llega mercadería. Se suma al stock.
+        Cuando llega mercadería. Se suma al stock como un lote nuevo.
       </p>
       <Campo
         etiqueta="Cantidad que llegó"
@@ -81,6 +95,39 @@ export function FormularioIngreso({
         required
       />
       <Campo
+        etiqueta="Cuánto pagaste por todo"
+        nombre="costo"
+        estado={estado}
+        inputMode="decimal"
+        sufijo="USD"
+        ayuda="Opcional, pero con esto el análisis calcula en dólares."
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo
+          etiqueta="Llegó el"
+          nombre="entrada"
+          type="date"
+          max={hoy}
+          estado={estado}
+          value={entrada}
+          onChange={(e) => setEntrada(e.target.value)}
+        />
+        <Campo
+          etiqueta="Vence el"
+          nombre="expira"
+          type="date"
+          min={entrada}
+          estado={estado}
+          value={expira}
+          onChange={(e) => setExpiraEscrita(e.target.value)}
+          ayuda={
+            vidaUtilDias
+              ? `Propuesto: dura ${vidaUtilDias} ${vidaUtilDias === 1 ? "día" : "días"}.`
+              : "Vacío si no vence."
+          }
+        />
+      </div>
+      <Campo
         etiqueta="Nota"
         nombre="nota"
         estado={estado}
@@ -88,6 +135,75 @@ export function FormularioIngreso({
       />
       <Aviso estado={estado} />
       <BotonGuardar enviando="Registrando…">Registrar ingreso</BotonGuardar>
+    </form>
+  );
+}
+
+const MOTIVOS_MERMA: { valor: string; titulo: string }[] = [
+  { valor: "vencido", titulo: "Vencido" },
+  { valor: "danado", titulo: "Dañado o derretido" },
+  { valor: "preparacion", titulo: "Error al preparar" },
+  { valor: "cortesia", titulo: "Cortesía" },
+  { valor: "personal", titulo: "Consumo del personal" },
+  { valor: "otro", titulo: "Otro" },
+];
+
+/** Se botó, se regaló o se consumió algo fuera de una venta. */
+export function FormularioMerma({
+  accion,
+  unidad,
+}: {
+  accion: Accion;
+  unidad: Unidad;
+}) {
+  const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  const [motivo, setMotivo] = useState(estado.valores?.motivo ?? "");
+  return (
+    <form action={enviar} noValidate className="space-y-4">
+      <p className="text-sm text-chocolate-600">
+        Lo que se botó o se dio sin venderse. Saber por qué ayuda a ver dónde se
+        pierde plata.
+      </p>
+      <input type="hidden" name="motivo" value={motivo} />
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">¿Qué pasó?</legend>
+        <div className="flex flex-wrap gap-2">
+          {MOTIVOS_MERMA.map((m) => (
+            <label key={m.valor} className={claseFicha}>
+              <input
+                type="radio"
+                name="motivo-eleccion"
+                value={m.valor}
+                checked={motivo === m.valor}
+                onChange={() => setMotivo(m.valor)}
+                className="sr-only"
+              />
+              {m.titulo}
+            </label>
+          ))}
+        </div>
+        {estado.errores?.motivo && (
+          <p className="mt-1.5 text-sm text-fucsia-700">
+            {estado.errores.motivo}
+          </p>
+        )}
+      </fieldset>
+      <Campo
+        etiqueta="Cantidad"
+        nombre="cantidad"
+        estado={estado}
+        inputMode="numeric"
+        sufijo={sufijoUnidad(unidad)}
+        required
+      />
+      <Campo
+        etiqueta="Nota"
+        nombre="nota"
+        estado={estado}
+        placeholder={motivo === "otro" ? "Cuenta qué pasó" : "Opcional"}
+      />
+      <Aviso estado={estado} />
+      <BotonGuardar enviando="Registrando…">Registrar merma</BotonGuardar>
     </form>
   );
 }
@@ -105,8 +221,9 @@ export function FormularioAjuste({
   return (
     <form action={enviar} noValidate className="space-y-4">
       <p className="text-sm text-chocolate-600">
-        Escribe lo que hay de verdad. Se registra la diferencia con lo que dice
-        el sistema.
+        Escribe lo que hay de verdad. La diferencia con lo que dice el sistema
+        es lo que se perdió sin explicación (o sobró). Para una merma conocida,
+        usa «Merma».
       </p>
       <Campo
         etiqueta="Stock contado"
@@ -121,7 +238,7 @@ export function FormularioAjuste({
         etiqueta="Motivo"
         nombre="nota"
         estado={estado}
-        placeholder="Merma, producto dañado, conteo…"
+        placeholder="Conteo semanal, revisión de bodega…"
         required
       />
       <Aviso estado={estado} />
@@ -131,21 +248,25 @@ export function FormularioAjuste({
 }
 
 /**
- * Ingreso y conteo físico en una sola tarjeta con pestañas: son las dos
- * formas de mover el stock a mano y casi nunca se usan a la vez.
+ * Ingreso, merma y conteo físico en una sola tarjeta con pestañas: son
+ * las formas de mover el stock a mano y casi nunca se usan a la vez.
  */
 export function TarjetaMovimiento({
   ingreso,
+  merma,
   ajuste,
   unidad,
   actual,
+  vidaUtilDias,
 }: {
   ingreso: Accion;
+  merma: Accion;
   ajuste: Accion;
   unidad: Unidad;
   actual: number;
+  vidaUtilDias: number | null;
 }) {
-  const [vista, setVista] = useState<"ingreso" | "conteo">("ingreso");
+  const [vista, setVista] = useState<"ingreso" | "merma" | "conteo">("ingreso");
   return (
     <section aria-labelledby="titulo-movimiento" className={tarjeta}>
       <h2 id="titulo-movimiento" className="text-xl">
@@ -154,12 +275,13 @@ export function TarjetaMovimiento({
       <div
         role="tablist"
         aria-label="Tipo de movimiento"
-        className="grid grid-cols-2 gap-1 rounded-2xl bg-crema-300/60 p-1"
+        className="grid grid-cols-3 gap-1 rounded-2xl bg-crema-300/60 p-1"
       >
         {(
           [
             ["ingreso", "Ingreso"],
-            ["conteo", "Conteo físico"],
+            ["merma", "Merma"],
+            ["conteo", "Conteo"],
           ] as const
         ).map(([valor, titulo]) => (
           <button
@@ -180,7 +302,13 @@ export function TarjetaMovimiento({
         className="animate-[aparecer_0.2s_var(--ease-suave)]"
       >
         {vista === "ingreso" ? (
-          <FormularioIngreso accion={ingreso} unidad={unidad} />
+          <FormularioIngreso
+            accion={ingreso}
+            unidad={unidad}
+            vidaUtilDias={vidaUtilDias}
+          />
+        ) : vista === "merma" ? (
+          <FormularioMerma accion={merma} unidad={unidad} />
         ) : (
           <FormularioAjuste accion={ajuste} unidad={unidad} actual={actual} />
         )}
@@ -200,6 +328,8 @@ export function FormularioEdicion({
     tipo: TipoInsumo;
     stockMinimo: number;
     capacidad: number | null;
+    diasEntrega: number | null;
+    vidaUtilDias: number | null;
     activo: boolean;
     imagenUrl: string | null;
   };
@@ -235,6 +365,28 @@ export function FormularioEdicion({
         defaultValue={valores.capacidad ? String(valores.capacidad) : ""}
         ayuda="Lo que cabe con la bodega llena. Opcional."
       />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo
+          etiqueta="El proveedor tarda"
+          nombre="diasEntrega"
+          estado={estado}
+          inputMode="numeric"
+          sufijo="días"
+          defaultValue={valores.diasEntrega ? String(valores.diasEntrega) : ""}
+          ayuda="Para avisar a tiempo cuándo pedir."
+        />
+        <Campo
+          etiqueta="Dura desde que llega"
+          nombre="vidaUtilDias"
+          estado={estado}
+          inputMode="numeric"
+          sufijo="días"
+          defaultValue={
+            valores.vidaUtilDias ? String(valores.vidaUtilDias) : ""
+          }
+          ayuda="Propone el vencimiento. Vacío si no vence."
+        />
+      </div>
       <SelectorTipo estado={estado} valor={valores.tipo} />
       <CampoImagen key={estado.vez ?? 0} actual={valores.imagenUrl} />
       <p className="text-sm text-chocolate-600">

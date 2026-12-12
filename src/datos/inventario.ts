@@ -524,6 +524,7 @@ export async function historialDeInsumo(
       tipo: movimientoInventario.tipo,
       cantidad: movimientoInventario.cantidad,
       stockResultante: movimientoInventario.stockResultante,
+      motivo: movimientoInventario.motivo,
       nota: movimientoInventario.nota,
       ventaId: movimientoInventario.ventaId,
       creadoEn: movimientoInventario.creadoEn,

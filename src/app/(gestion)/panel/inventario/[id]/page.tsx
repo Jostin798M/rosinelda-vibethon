@@ -3,16 +3,27 @@ import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
-import { historialDeInsumo, obtenerInsumo } from "@/datos/inventario";
+import {
+  historialDeInsumo,
+  lotesDeInsumo,
+  NOMBRE_MOTIVO,
+  obtenerInsumo,
+} from "@/datos/inventario";
 import { db } from "@/db";
 import type { TipoMovimiento } from "@/db/esquema";
 import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
-import { ajusteAccion, editarInsumoAccion, ingresoAccion } from "../acciones";
+import {
+  ajusteAccion,
+  editarInsumoAccion,
+  ingresoAccion,
+  mermaAccion,
+} from "../acciones";
 import { FormularioEdicion, TarjetaMovimiento } from "../formularios-insumo";
 import { estadoStock, Nivel } from "../nivel";
 import { Retrato } from "../retrato";
+import { Lotes } from "./lotes";
 
 export const metadata = { title: "Insumo" };
 
@@ -35,9 +46,10 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await exigirPermiso("insumos:consultar");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
-  const [insumo, movimientos] = await Promise.all([
+  const [insumo, movimientos, lotes] = await Promise.all([
     obtenerInsumo(db, id),
     historialDeInsumo(db, id),
+    lotesDeInsumo(db, id),
   ]);
   if (!insumo) notFound();
   const editable = puede(user.role, "inventario:editar");
@@ -98,15 +110,22 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         <div className="entrada [--paso:1]">
           <TarjetaMovimiento
             ingreso={ingresoAccion.bind(null, id)}
+            merma={mermaAccion.bind(null, id)}
             ajuste={ajusteAccion.bind(null, id)}
             unidad={insumo.unidad}
             actual={insumo.stockActual}
+            vidaUtilDias={insumo.vidaUtilDias}
           />
         </div>
       )}
 
       <section className="entrada [--paso:2]">
-        <h2 className="mb-3 text-2xl">Historial</h2>
+        <h2 className="mb-1 text-2xl">En bodega por lote</h2>
+        <p className="mb-3 text-sm text-chocolate-600">
+          Se usa primero lo que vence antes.
+        </p>
+        <Lotes lotes={lotes} unidad={insumo.unidad} editable={editable} />
+        <h2 className="mt-8 mb-3 text-2xl">Historial</h2>
         {movimientos.length === 0 ? (
           <p className="text-chocolate-600">Todavía no hay movimientos.</p>
         ) : (
@@ -117,7 +136,11 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
                 className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-5 py-3"
               >
                 <span className="font-semibold">
-                  {TIPO[m.tipo]}
+                  {m.tipo === "ajuste" && m.motivo
+                    ? m.motivo === "conteo"
+                      ? "Conteo físico"
+                      : `Merma · ${NOMBRE_MOTIVO[m.motivo]}`
+                    : TIPO[m.tipo]}
                   {m.ventaId && (
                     <span className="font-normal text-chocolate-600">
                       {" "}
@@ -155,6 +178,8 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               tipo: insumo.tipo,
               stockMinimo: insumo.stockMinimo,
               capacidad: insumo.capacidad,
+              diasEntrega: insumo.diasEntrega,
+              vidaUtilDias: insumo.vidaUtilDias,
               activo: insumo.activo,
               imagenUrl: insumo.imagenUrl,
             }}

@@ -6,9 +6,11 @@ import { z } from "zod";
 import {
   cambiarImagenInsumo,
   crearInsumo,
+  darDeBajaLote,
   editarInsumo,
   registrarAjuste,
   registrarIngreso,
+  registrarMerma,
 } from "@/datos/inventario";
 import {
   borrarImagen,
@@ -17,7 +19,7 @@ import {
   validarImagen,
 } from "@/datos/medios";
 import { db } from "@/db";
-import { TIPOS_INSUMO, UNIDADES } from "@/db/esquema";
+import { MOTIVOS_AJUSTE, TIPOS_INSUMO, UNIDADES } from "@/db/esquema";
 import {
   type EstadoAccion,
   exito,
@@ -25,6 +27,8 @@ import {
   falloDeValidacion,
   textos,
 } from "@/lib/acciones";
+import { aCentavos } from "@/lib/dinero";
+import { deDiaDeEcuador, diaDeEcuador } from "@/lib/fechas";
 import { exigirPermiso } from "@/lib/sesion";
 
 const entero = (mensaje: string, minimo = 0) =>
@@ -52,6 +56,52 @@ const capacidad = z
 
 const tipo = z.enum(TIPOS_INSUMO, { message: "Elige el tipo." });
 
+/** Días opcionales (vacío = sin definir). */
+const dias = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    if (!/^\d+$/.test(v) || Number(v) <= 0 || Number(v) > 3650) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Escribe un número de días mayor que cero, o déjalo vacío.",
+      });
+      return z.NEVER;
+    }
+    return Number(v);
+  });
+
+const dineroOpcional = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    try {
+      return aCentavos(v);
+    } catch {
+      ctx.addIssue({
+        code: "custom",
+        message: "Escribe un monto como 12 o 12,50.",
+      });
+      return z.NEVER;
+    }
+  });
+
+const fechaOpcional = (hora: number, minuto = 0) =>
+  z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === "") return null;
+      const f = deDiaDeEcuador(v, hora, minuto);
+      if (!f) {
+        ctx.addIssue({ code: "custom", message: "Elige una fecha válida." });
+        return z.NEVER;
+      }
+      return f;
+    });
+
 const esquemaNuevo = z.object({
   nombre: z.string().trim().min(1, "Escribe el nombre del insumo.").max(80),
   unidad: z.enum(UNIDADES, { message: "Elige la unidad." }),
@@ -66,10 +116,31 @@ const esquemaEdicion = z.object({
   tipo,
   capacidad,
   stockMinimo: entero("Escribe un número entero, cero o mayor."),
+  diasEntrega: dias,
+  vidaUtilDias: dias,
 });
 
 const esquemaIngreso = z.object({
   cantidad: entero("Escribe cuánto llegó: un número entero mayor que cero.", 1),
+  nota: z.string().trim().max(200),
+  costo: dineroOpcional,
+  entrada: fechaOpcional(12),
+  // Vence al terminar ese día.
+  expira: fechaOpcional(23, 59),
+});
+
+const esquemaMerma = z.object({
+  cantidad: entero(
+    "Escribe cuánto se perdió: un número entero mayor que cero.",
+    1,
+  ),
+  motivo: z.enum(
+    MOTIVOS_AJUSTE.filter((m) => m !== "conteo") as [
+      Exclude<(typeof MOTIVOS_AJUSTE)[number], "conteo">,
+      ...Exclude<(typeof MOTIVOS_AJUSTE)[number], "conteo">[],
+    ],
+    { message: "Elige qué pasó." },
+  ),
   nota: z.string().trim().max(200),
 });
 
@@ -158,7 +229,23 @@ export async function ingresoAccion(
   const r = esquemaIngreso.safeParse(valores);
   if (!r.success) return falloDeValidacion(r.error, valores);
   try {
-    await registrarIngreso(db, { insumoId: id, ...r.data }, user.id);
+    const { costo, entrada, expira, ...resto } = r.data;
+    // Si entra hoy, con la hora de ahora (para el orden del historial).
+    const entradaEn =
+      entrada && diaDeEcuador(entrada) !== diaDeEcuador()
+        ? entrada
+        : new Date();
+    await registrarIngreso(
+      db,
+      {
+        insumoId: id,
+        ...resto,
+        costoCentavos: costo,
+        entradaEn,
+        expiraEn: expira,
+      },
+      user.id,
+    );
   } catch (error) {
     return fallo(error, valores);
   }
@@ -182,4 +269,39 @@ export async function ajusteAccion(
   }
   refrescar();
   return exito("Ajuste registrado.");
+}
+
+export async function mermaAccion(
+  id: number,
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("inventario:editar");
+  const valores = textos(formData);
+  const r = esquemaMerma.safeParse(valores);
+  if (!r.success) return falloDeValidacion(r.error, valores);
+  try {
+    await registrarMerma(db, { insumoId: id, ...r.data }, user.id);
+  } catch (error) {
+    return fallo(error, valores);
+  }
+  refrescar();
+  return exito("Merma registrada.");
+}
+
+/** Bota lo que queda de un lote (botón en la lista de lotes). */
+export async function bajaLoteAccion(
+  loteId: number,
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  const { user } = await exigirPermiso("inventario:editar");
+  const motivo = formData.get("motivo") === "danado" ? "danado" : "vencido";
+  try {
+    await darDeBajaLote(db, loteId, motivo, user.id);
+  } catch (error) {
+    return fallo(error);
+  }
+  refrescar();
+  return exito("Lote dado de baja.");
 }
