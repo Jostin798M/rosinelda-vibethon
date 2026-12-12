@@ -12,6 +12,7 @@ import type {
   TotalesDeVentas,
   ventasPorCajero,
 } from "@/datos/resumen";
+import type { diferenciasDeCaja } from "@/datos/revision";
 import { formatearCantidad } from "./cantidades";
 import { encabezado, filaDeTitulos } from "./excel-facturas";
 
@@ -42,6 +43,7 @@ export type DatosResumen = {
   cajeros: Awaited<ReturnType<typeof ventasPorCajero>>;
   bajos: Awaited<ReturnType<typeof insumosBajos>>;
   descuadres: Awaited<ReturnType<typeof cierresDescuadrados>>;
+  diferencias: Awaited<ReturnType<typeof diferenciasDeCaja>>;
 };
 
 function hoja(
@@ -234,6 +236,7 @@ export async function libroDeResumen(datos: DatosResumen) {
     { titulo: "Se contó", ancho: 14, formato: DOLARES },
     { titulo: "Diferencia", ancho: 14, formato: DOLARES },
     { titulo: "Nota", ancho: 40 },
+    { titulo: "Revisión", ancho: 16 },
   ]);
   for (const x of datos.descuadres)
     d.addRow([
@@ -244,8 +247,35 @@ export async function libroDeResumen(datos: DatosResumen) {
       dolares(x.contado ?? 0),
       dolares(x.diferenciaCentavos),
       x.nota,
+      x.revision === "aprobado"
+        ? "Visto bueno"
+        : x.revision === "no_aprobado"
+          ? "Sin visto bueno"
+          : "Por revisar",
     ]);
   if (datos.descuadres.length === 0) d.addRow(["Todos los cierres cuadraron."]);
+
+  // 7. A descontar del sueldo (faltantes con visto bueno).
+  const ds = hoja(libro, "A descontar", datos, "A descontar por faltantes", [
+    { titulo: "Persona", ancho: 28 },
+    { titulo: "A descontar", ancho: 14, formato: DOLARES },
+  ]);
+  for (const x of datos.diferencias.descuentos)
+    ds.addRow([x.nombre, dolares(x.totalCentavos)]);
+  if (datos.diferencias.descuentos.length === 0) ds.addRow(["A nadie."]);
+  ds.addRow([]);
+  const so = ds.addRow([
+    "Sobrante con visto bueno",
+    dolares(datos.diferencias.sobranteCentavos),
+  ]);
+  so.getCell(2).numFmt = DOLARES;
+  const fa = ds.addRow([
+    "Faltante con visto bueno",
+    dolares(datos.diferencias.faltanteCentavos),
+  ]);
+  fa.getCell(2).numFmt = DOLARES;
+  if (datos.diferencias.pendientes > 0)
+    ds.addRow([`${datos.diferencias.pendientes} cierre(s) por revisar`]);
 
   return Buffer.from(await libro.xlsx.writeBuffer());
 }

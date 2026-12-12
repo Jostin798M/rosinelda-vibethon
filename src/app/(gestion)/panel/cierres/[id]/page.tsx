@@ -4,12 +4,15 @@ import { Escena } from "@/components/movimiento/escena";
 import { Flecha } from "@/components/ui/flecha";
 import { resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
+import { repartir, revisionDeCierre } from "@/datos/revision";
 import { db } from "@/db";
 import { cuadreDe, DENOMINACIONES } from "@/lib/cajas";
 import { formatearDolares } from "@/lib/dinero";
+import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { BotonImprimir } from "../../facturas/[id]/acciones-factura";
 import { fechaHora, soloHora } from "../formato";
+import { RevisarDescuadre } from "./revisar-descuadre";
 
 export const metadata = { title: "Cierre de caja" };
 
@@ -20,14 +23,25 @@ export default async function Cierre({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ nuevo?: string }>;
 }) {
-  await exigirPermiso("cierres:consultar");
+  const { user } = await exigirPermiso("cierres:consultar");
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const r = await resumenDeTurno(db, id).catch((e) => {
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
   });
-  const traslados = await trasladosDeTurno(db, id);
+  const [traslados, revision] = await Promise.all([
+    trasladosDeTurno(db, id),
+    revisionDeCierre(db, id),
+  ]);
+  const descuadre =
+    r.estado === "cerrado" &&
+    r.diferenciaCentavos !== null &&
+    r.diferenciaCentavos !== 0
+      ? r.diferenciaCentavos
+      : null;
+  const reparto =
+    descuadre !== null && descuadre < 0 ? repartir(-descuadre, r.cajeros) : [];
   const nuevo = (await searchParams).nuevo === "1";
   const cuadre =
     r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
@@ -111,6 +125,63 @@ export default async function Cierre({
               {r.nota}
             </p>
           )}
+          {descuadre !== null && revision.revision && (
+            <div
+              className={`rounded-2xl px-5 py-4 text-sm ${revision.revision === "aprobado" ? "bg-verde/10" : "bg-crema-200"}`}
+            >
+              <p className="font-semibold">
+                {revision.revision === "aprobado"
+                  ? "Con visto bueno"
+                  : "Sin visto bueno: no se descontó nada"}
+                <span className="font-normal text-chocolate-600">
+                  {" "}
+                  · {revision.revisadoPor}
+                  {revision.revisadoEn
+                    ? `, ${fechaHora.format(revision.revisadoEn)}`
+                    : ""}
+                </span>
+              </p>
+              {revision.revision === "aprobado" && descuadre > 0 && (
+                <p className="mt-1">
+                  Sobrante registrado: {formatearDolares(descuadre)}.
+                </p>
+              )}
+              {revision.revision === "aprobado" && descuadre < 0 && (
+                <ul className="mt-2 space-y-1">
+                  {revision.descuentos.length === 0 && (
+                    <li>
+                      No se descontó a nadie: el local asume{" "}
+                      {formatearDolares(-descuadre)}.
+                    </li>
+                  )}
+                  {revision.descuentos.map((d) => (
+                    <li
+                      key={d.usuarioId}
+                      className="flex justify-between gap-3"
+                    >
+                      <span>Se le descuenta a {d.nombre}</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatearDolares(d.montoCentavos)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {revision.revisionNota && (
+                <p className="mt-2 text-chocolate-600">
+                  «{revision.revisionNota}»
+                </p>
+              )}
+            </div>
+          )}
+          {descuadre !== null &&
+            !revision.revision &&
+            !puede(user.role, "cierres:revisar") && (
+              <p className="rounded-2xl bg-crema-200 px-5 py-3 text-sm">
+                Administración debe revisar este cierre y decidir si se
+                descuenta.
+              </p>
+            )}
 
           <div className="grid gap-8 sm:grid-cols-2">
             <section aria-labelledby="t-efectivo">
@@ -282,6 +353,24 @@ export default async function Cierre({
             </section>
           )}
         </article>
+        {descuadre !== null &&
+          !revision.revision &&
+          puede(user.role, "cierres:revisar") && (
+            <div className="entrada [--paso:2]">
+              <RevisarDescuadre
+                turnoId={id}
+                diferenciaCentavos={descuadre}
+                personas={r.cajeros.map((c) => ({
+                  usuarioId: c.usuarioId,
+                  nombre: c.nombre,
+                  cobroCentavos: c.totalCentavos,
+                  sugeridoCentavos:
+                    reparto.find((x) => x.usuarioId === c.usuarioId)
+                      ?.montoCentavos ?? 0,
+                }))}
+              />
+            </div>
+          )}
       </section>
     </Escena>
   );

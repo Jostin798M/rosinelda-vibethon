@@ -36,6 +36,11 @@ export const PERMISOS = {
    * y bodega. Caja ve solo lo suyo.
    */
   "resumen:local": ["admin"],
+  /**
+   * Dar o no el visto bueno a un cierre que no cuadró, y decidir cuánto
+   * se descuenta a cada persona.
+   */
+  "cierres:revisar": ["admin"],
   /** Avisos de lo que hay que revisar (por ejemplo, cajas que no cuadran). */
   "avisos:ver": ["admin"],
   /** Crear, renombrar, quitar, dividir y unir mesas. */

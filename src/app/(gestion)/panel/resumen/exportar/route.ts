@@ -15,6 +15,7 @@ import {
   ventasPorDia,
   ventasPorHora,
 } from "@/datos/resumen";
+import { diferenciasDeCaja } from "@/datos/revision";
 import { db } from "@/db";
 import { libroDeResumen } from "@/lib/excel-resumen";
 import { autorizarApi } from "@/lib/sesion";
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
     bajos,
     descuadres,
     ajustes,
+    diferencias,
   ] = await Promise.all([
     totalesDeVentas(db, rango.actual),
     totalesDeVentas(db, rango.anterior),
@@ -49,6 +51,7 @@ export async function GET(request: Request) {
     insumosBajos(db, 500),
     cierresDescuadrados(db, rango.actual, 200),
     db.query.ajusteLocal.findFirst({ columns: { nombre: true } }),
+    diferenciasDeCaja(db, rango.actual),
   ]);
   const desde = claveDeDia(rango.actual.desde.getTime());
   const hasta = claveDeDia(rango.actual.hasta.getTime() - 1);
@@ -67,6 +70,7 @@ export async function GET(request: Request) {
     cajeros,
     bajos,
     descuadres,
+    diferencias,
   });
   return new Response(new Uint8Array(archivo), {
     headers: {

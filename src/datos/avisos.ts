@@ -24,9 +24,7 @@ export async function avisarDescuadre(
   await db.insert(aviso).values({
     tipo: "descuadre",
     titulo: `${datos.caja} cerró con ${monto} de ${falta ? "menos" : "más"}`,
-    detalle: datos.nota
-      ? `${datos.cerradoPor} escribió: «${datos.nota}»`
-      : `Cerró ${datos.cerradoPor}.`,
+    detalle: `${datos.nota ? `${datos.cerradoPor} escribió: «${datos.nota}». ` : `Cerró ${datos.cerradoPor}. `}Falta tu visto bueno.`,
     enlace: `/panel/cierres/${datos.turnoId}`,
     diferenciaCentavos: datos.diferenciaCentavos,
     turnoId: datos.turnoId,

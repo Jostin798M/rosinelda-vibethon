@@ -78,10 +78,30 @@ test.describe("cuadre de caja", () => {
       await expect(delCierre).toContainText(
         /^.*Caja 2 cerró con \$[\d,]+ de (menos|más)/,
       );
-      await delCierre.getByRole("link", { name: "Ver cierre" }).click();
+      await delCierre.getByRole("link", { name: "Revisar" }).click();
       await expect(
         admin.getByRole("heading", { name: /Caja 2/ }).first(),
       ).toBeVisible();
+      // Visto bueno: si faltó, se propone descontárselo a Luis.
+      await expect(
+        admin.getByRole("heading", { name: "¿Das el visto bueno?" }),
+      ).toBeVisible();
+      await admin
+        .getByRole("button", { name: "Dar visto bueno", exact: true })
+        .click();
+      await expect(admin.getByText("Con visto bueno").first()).toBeVisible();
+      await expect(
+        admin.getByRole("heading", { name: "¿Das el visto bueno?" }),
+      ).toHaveCount(0);
+      // Ya no queda en la campana.
+      const enlace = new URL(admin.url()).pathname;
+      await admin.reload();
+      await admin.getByRole("button", { name: /^Avisos/ }).click();
+      await expect(
+        admin
+          .getByRole("region", { name: "Avisos" })
+          .locator(`a[href="${enlace}"]`),
+      ).toHaveCount(0);
       await admin.close();
     }
 

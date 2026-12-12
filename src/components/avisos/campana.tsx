@@ -53,7 +53,8 @@ function Marca({ aviso }: { aviso: AvisoPendiente }) {
 
 /**
  * Campana de avisos para administración. Muestra cuántos hay sin ver;
- * al tocarla, la lista con «Ver cierre» y «Listo». Pregunta cada 20 s
+ * al tocarla, la lista. Un cierre que no cuadró lleva a «Revisar» y
+ * sigue en la lista hasta que se da (o no) el visto bueno. Pregunta cada 20 s
  * (y al cambiar de página) si llegó algo; si llega algo nuevo mientras
  * está abierto el panel, suena la campana y sale un aviso abajo.
  */
@@ -182,7 +183,7 @@ export function Campana({
         >
           <header className="flex items-center justify-between gap-3 border-b border-chocolate/10 px-5 py-4">
             <h2 className="font-titulo text-xl">Avisos</h2>
-            {datos.avisos.length > 1 && (
+            {datos.avisos.filter((a) => a.tipo !== "descuadre").length > 1 && (
               <button
                 type="button"
                 onClick={() => marcar()}
@@ -219,20 +220,23 @@ export function Campana({
                           href={a.enlace}
                           onClick={() => {
                             setAbierta(false);
-                            marcar(a.id);
+                            // Un descuadre queda pendiente hasta revisarlo.
+                            if (a.tipo !== "descuadre") marcar(a.id);
                           }}
                           className="rounded-full bg-chocolate px-4 py-2 text-sm font-semibold text-crema"
                         >
-                          Ver cierre
+                          {a.tipo === "descuadre" ? "Revisar" : "Ver"}
                         </Link>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => marcar(a.id)}
-                        className="rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold hover:border-chocolate"
-                      >
-                        Listo
-                      </button>
+                      {a.tipo !== "descuadre" && (
+                        <button
+                          type="button"
+                          onClick={() => marcar(a.id)}
+                          className="rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold hover:border-chocolate"
+                        >
+                          Listo
+                        </button>
+                      )}
                     </div>
                   </div>
                 </li>

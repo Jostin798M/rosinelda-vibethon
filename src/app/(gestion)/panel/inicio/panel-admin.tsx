@@ -21,6 +21,7 @@ import {
   ventasPorDia,
   ventasPorHora,
 } from "@/datos/resumen";
+import { diferenciasDeCaja } from "@/datos/revision";
 import { db } from "@/db";
 import { formatearCantidad } from "@/lib/cantidades";
 import { formatearDolares } from "@/lib/dinero";
@@ -97,6 +98,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
     bajos,
     cajas,
     descuadres,
+    diferencias,
   ] = await Promise.all([
     totalesDeVentas(db, rango.actual),
     totalesDeVentas(db, rango.anterior),
@@ -107,7 +109,8 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
     ventasPorCajero(db, rango.actual),
     insumosBajos(db),
     listarCajas(db, { soloActivas: true }),
-    cierresDescuadrados(db, ultimosCierres),
+    cierresDescuadrados(db, ultimosCierres, 8),
+    diferenciasDeCaja(db, ultimosCierres),
   ]);
   const abiertas = await Promise.all(
     cajas
@@ -350,7 +353,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
         </Bloque>
         <Bloque
           titulo="Cajas"
-          ayuda="Las que están abiertas ahora y los últimos cierres que no cuadraron."
+          ayuda="Las que están abiertas ahora."
           accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
         >
           {abiertas.length === 0 ? (
@@ -392,12 +395,58 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
               ))}
             </ul>
           )}
-          <h3 className="mt-6 mb-2 text-sm font-semibold">
-            No cuadraron{" "}
-            <span className="font-normal text-chocolate-600">
-              ({rango.dias >= 7 ? EN_PERIODO[periodo] : "últimos 7 días"})
-            </span>
-          </h3>
+        </Bloque>
+      </div>
+
+      <Bloque
+        titulo="Sobrantes y faltantes"
+        ayuda={`Cierres que no cuadraron (${rango.dias >= 7 ? EN_PERIODO[periodo] : "últimos 7 días"}). Lo que faltó con visto bueno se descuenta a quienes atendieron.`}
+        className="entrada [--paso:8]"
+      >
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+          <div className="space-y-4">
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-crema-200/70 p-4">
+                <dt className="text-sm text-chocolate-600">Sobró</dt>
+                <dd className="font-titulo text-2xl tabular-nums">
+                  {formatearDolares(diferencias.sobranteCentavos)}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-crema-200/70 p-4">
+                <dt className="text-sm text-chocolate-600">Faltó</dt>
+                <dd className="font-titulo text-2xl tabular-nums">
+                  {formatearDolares(diferencias.faltanteCentavos)}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs text-chocolate-600">
+              Solo los cierres con visto bueno.
+              {diferencias.pendientes > 0 &&
+                ` ${diferencias.pendientes === 1 ? "1 cierre espera" : `${diferencias.pendientes} cierres esperan`} tu revisión.`}
+            </p>
+            <div>
+              <h3 className="mb-2 text-sm font-semibold">
+                A descontar del sueldo
+              </h3>
+              {diferencias.descuentos.length === 0 ? (
+                <p className="text-sm text-chocolate-600">A nadie.</p>
+              ) : (
+                <ul className="space-y-1.5 text-sm">
+                  {diferencias.descuentos.map((d) => (
+                    <li
+                      key={d.usuarioId}
+                      className="flex justify-between gap-3"
+                    >
+                      <span>{d.nombre}</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatearDolares(d.totalCentavos)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
           {descuadres.length === 0 ? (
             <p className="text-sm text-chocolate-600">
               Todos los cierres cuadraron.
@@ -408,7 +457,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
                 <li key={d.turnoId}>
                   <Link
                     href={`/panel/cierres/${d.turnoId}`}
-                    className="flex items-start gap-3 py-2.5 hover:underline"
+                    className="group flex items-start gap-3 py-2.5"
                   >
                     <span
                       aria-hidden="true"
@@ -417,7 +466,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
                       {d.diferenciaCentavos < 0 ? "−" : "+"}
                     </span>
                     <span className="min-w-0 flex-1 text-sm">
-                      <span className="block font-semibold">
+                      <span className="block font-semibold group-hover:underline">
                         {d.caja}:{" "}
                         {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
                         {formatearDolares(Math.abs(d.diferenciaCentavos))}
@@ -428,13 +477,28 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
                         {d.nota ? ` · «${d.nota}»` : ""}
                       </span>
                     </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        d.revision === null
+                          ? "bg-fucsia-700 text-white"
+                          : d.revision === "aprobado"
+                            ? "bg-verde/15 text-verde"
+                            : "bg-crema-300 text-chocolate"
+                      }`}
+                    >
+                      {d.revision === null
+                        ? "Revisar"
+                        : d.revision === "aprobado"
+                          ? "Visto bueno"
+                          : "Sin visto bueno"}
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </Bloque>
-      </div>
+        </div>
+      </Bloque>
     </div>
   );
 }

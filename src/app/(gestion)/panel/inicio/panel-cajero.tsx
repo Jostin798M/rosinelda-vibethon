@@ -5,11 +5,18 @@ import { disponibilidadDeProductos } from "@/datos/disponibilidad";
 import { listarMesas } from "@/datos/mesas";
 import { reglasActivas } from "@/datos/promociones";
 import { masVendidos, rangoDePeriodo, totalesDeVentas } from "@/datos/resumen";
+import { descuentosDe } from "@/datos/revision";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { estadoDePromocion } from "@/lib/promociones";
 import { Bloque, Cifra, COLOR_PAGO, FORMA_PAGO } from "./piezas";
 
+const fecha = new Intl.DateTimeFormat("es-EC", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "America/Guayaquil",
+});
 const hora = new Intl.DateTimeFormat("es-EC", {
   hour: "2-digit",
   minute: "2-digit",
@@ -24,14 +31,17 @@ const hora = new Intl.DateTimeFormat("es-EC", {
  */
 export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
   const hoy = rangoDePeriodo("hoy").actual;
-  const [puesto, mias, top, productos, mesas, promos] = await Promise.all([
-    puestoDe(db, usuarioId),
-    totalesDeVentas(db, hoy, usuarioId),
-    masVendidos(db, hoy, { limite: 5 }),
-    disponibilidadDeProductos(db),
-    listarMesas(db),
-    reglasActivas(db),
-  ]);
+  const mes = rangoDePeriodo("mes").actual;
+  const [puesto, mias, top, productos, mesas, promos, descuentos] =
+    await Promise.all([
+      puestoDe(db, usuarioId),
+      totalesDeVentas(db, hoy, usuarioId),
+      masVendidos(db, hoy, { limite: 5 }),
+      disponibilidadDeProductos(db),
+      listarMesas(db),
+      reglasActivas(db),
+      descuentosDe(db, usuarioId, mes),
+    ]);
   const agotados = productos.filter((p) => p.estado === "agotado");
   const pocos = productos.filter((p) => p.estado === "pocas");
   const abiertas = mesas.filter((m) => m.cuenta);
@@ -202,6 +212,36 @@ export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
           </Bloque>
         </div>
       </div>
+      {descuentos.filas.length > 0 && (
+        <Bloque
+          titulo="Descuentos por faltantes"
+          ayuda="Este mes, con visto bueno de administración. Se descuentan de tu sueldo."
+          className="entrada [--paso:6]"
+        >
+          <ul className="divide-y divide-chocolate/10 text-sm">
+            {descuentos.filas.map((d) => (
+              <li key={d.turnoId} className="flex justify-between gap-3 py-2">
+                <span>
+                  {d.caja}
+                  <span className="text-chocolate-600">
+                    {" "}
+                    · {d.cerradoEn ? fecha.format(d.cerradoEn) : ""}
+                  </span>
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {formatearDolares(d.montoCentavos)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 flex justify-between border-t border-chocolate/15 pt-3 font-semibold">
+            <span>Total del mes</span>
+            <span className="tabular-nums">
+              {formatearDolares(descuentos.totalCentavos)}
+            </span>
+          </p>
+        </Bloque>
+      )}
     </div>
   );
 }
