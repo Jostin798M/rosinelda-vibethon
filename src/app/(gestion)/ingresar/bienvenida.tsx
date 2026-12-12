@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-function saludoDeLaHora(hora: number) {
+export function saludoDeLaHora(hora: number) {
   if (hora < 12) return "Buenos días";
   if (hora < 19) return "Buenas tardes";
   return "Buenas noches";

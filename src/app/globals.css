@@ -559,6 +559,106 @@ html.derritiendo::view-transition-new(root) {
 .cajon[data-cerrando] .cajon-papel > * {
   animation: desvanecer 120ms ease-out both;
 }
+/*
+ * Pantallas de carga del ingreso (ver ingresar/carga-*.tsx).
+ */
+/* Red de seguridad: si JavaScript no llegara a correr, la capa de carga
+   se quita sola y nunca bloquea el login. */
+.carga-inicial {
+  animation: carga-respaldo 0s 10s forwards;
+}
+@keyframes carga-respaldo {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+/* El color sube por el logo con borde ondulado, como chocolate. --p va de
+   0 a 1 y lo anima el propio CSS desde que se pinta la página (no espera
+   a JavaScript): sube rápido al principio y frena cerca del 85 %. Cuando
+   todo cargó, JavaScript lo termina desde donde iba (--desde) hasta 1.
+   100cqh es el alto del logo (container-type: size). */
+@property --p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.carga-llenado {
+  --tope: calc((1 - var(--p)) * 100cqh);
+  --ola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 19V16C12 16 10 4 22 4C34 4 32 16 44 16V19Z'/%3E%3C/svg%3E");
+  -webkit-mask:
+    var(--ola) 0 calc(var(--tope) - 9px) / 44px 10px repeat-x,
+    linear-gradient(#000 0 0) 0 var(--tope) / 100% 100% no-repeat;
+  mask:
+    var(--ola) 0 calc(var(--tope) - 9px) / 44px 10px repeat-x,
+    linear-gradient(#000 0 0) 0 var(--tope) / 100% 100% no-repeat;
+  animation: llenar 7s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+.carga-llenado[data-lleno] {
+  animation: llenar-fin 550ms var(--ease-suave) both;
+}
+@keyframes llenar {
+  from {
+    --p: 0.04;
+  }
+  to {
+    --p: 0.85;
+  }
+}
+@keyframes llenar-fin {
+  from {
+    --p: var(--desde, 0.85);
+  }
+  to {
+    --p: 1;
+  }
+}
+/* El logo viaja de la carga a su lugar en el login; la capa de carga se
+   desvanece encima del login, que ya está listo debajo. */
+::view-transition-group(logo-carga) {
+  animation-duration: 800ms;
+  animation-timing-function: var(--ease-suave);
+}
+html.saliendo-carga::view-transition-old(root) {
+  animation: desvanecer 600ms ease both;
+}
+html.saliendo-carga::view-transition-new(root) {
+  animation: none;
+}
+/* Al entrar al panel: el chocolate sube y cubre todo, con la ola arriba
+   moviéndose de lado mientras carga. */
+@keyframes subir-chocolate {
+  from {
+    translate: 0 calc(100% + 20px);
+  }
+}
+.ola-chocolate {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 19V16C12 16 10 4 22 4C34 4 32 16 44 16V19Z'/%3E%3C/svg%3E")
+    0 0 / 44px 19px repeat-x;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 19V16C12 16 10 4 22 4C34 4 32 16 44 16V19Z'/%3E%3C/svg%3E")
+    0 0 / 44px 19px repeat-x;
+  animation: ola-de-lado 1.2s linear infinite;
+}
+@keyframes ola-de-lado {
+  to {
+    -webkit-mask-position: 44px 0;
+    mask-position: 44px 0;
+  }
+}
+@keyframes punto {
+  0%,
+  100% {
+    opacity: 0.3;
+    translate: 0 0;
+  }
+  40% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+
 /* Login en computadores con pantalla baja (laptops de 700 px): la tarjeta
    se compacta para no tocar los bordes. */
 @media (min-width: 1024px) and (max-height: 50rem) {

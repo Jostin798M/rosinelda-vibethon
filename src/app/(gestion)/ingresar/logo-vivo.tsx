@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnilloTexto } from "./anillo";
 
 /** Lo que el formulario le avisa al logo. */
 export type EventoIngreso = "error" | "entrando";
@@ -39,35 +40,10 @@ export function LogoVivo({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative grid size-32 shrink-0 place-items-center min-[400px]:size-40 sm:size-48 lg:size-[min(20rem,38vh)] 2xl:size-[min(26rem,40vh)]">
-      {/* Anillo de texto que gira despacio alrededor del logo. */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 200 200"
-        className="absolute -inset-[17%] animate-[girar_60s_linear_infinite] text-leche/55"
-      >
-        <defs>
-          <path
-            id="anillo-ingreso"
-            d="M100,100 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0"
-          />
-        </defs>
-        <text
-          fill="currentColor"
-          fontSize="9.5"
-          fontWeight="600"
-          letterSpacing="1.5"
-        >
-          <textPath
-            href="#anillo-ingreso"
-            textLength="550"
-            lengthAdjust="spacing"
-          >
-            CAJA · ADMINISTRACIÓN · TURNO · DESDE 1988 · IBARRA ·
-          </textPath>
-        </text>
-      </svg>
+      <AnilloTexto className="text-leche/55" />
       <div
         key={estado.n}
+        id="logo-ingreso"
         className={`relative size-full rounded-full shadow-[0_30px_60px_-20px_rgb(0_0_0/0.55)] ${ANIMACION[estado.tipo]}`}
       >
         {children}

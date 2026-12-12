@@ -10,6 +10,7 @@ import { Flecha } from "@/components/ui/flecha";
 import { urlMedio } from "@/lib/medios";
 import { obtenerSesion } from "@/lib/sesion";
 import { Bienvenida } from "./bienvenida";
+import { CargaInicial } from "./carga-inicial";
 import { FormularioIngreso } from "./formulario-ingreso";
 import { LogoVivo } from "./logo-vivo";
 
@@ -33,6 +34,8 @@ export default function Ingresar() {
         <Suspense>
           <RedirigirSiHaySesion />
         </Suspense>
+
+        <CargaInicial logo={urlMedio("sitio/logo-insignia.png")} />
 
         {/* Columna de chocolate con el logo como protagonista: franja de
             arriba en el celular (borde ondulado abajo) y columna izquierda en
@@ -95,7 +98,7 @@ export default function Ingresar() {
 
             <div className="entrada [--paso:2]">
               <Suspense>
-                <FormularioIngreso />
+                <FormularioIngreso logo={urlMedio("sitio/logo-insignia.png")} />
               </Suspense>
             </div>
 
