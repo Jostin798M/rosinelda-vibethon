@@ -5,8 +5,10 @@
  *
  * La usan el script `pnpm db:semilla` y las pruebas de integración.
  */
+
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
+import { isNotNull } from "drizzle-orm";
 import type { Db } from "../conexion";
 import * as t from "../esquema";
 import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
@@ -121,7 +123,12 @@ export async function cargarSemilla(
   );
 
   return db.transaction(async (tx) => {
-    for (const tabla of TABLAS_EN_ORDEN_DE_BORRADO) await tx.delete(tabla);
+    for (const tabla of TABLAS_EN_ORDEN_DE_BORRADO) {
+      // Las partes de una mesa dividida apuntan a su mesa: van primero.
+      if (tabla === t.mesa)
+        await tx.delete(t.mesa).where(isNotNull(t.mesa.padreId));
+      await tx.delete(tabla);
+    }
 
     // Usuarios con cuenta de correo y contraseña (formato de Better Auth).
     for (const u of usuarios) {
