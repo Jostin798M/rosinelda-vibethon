@@ -7,9 +7,6 @@ import { saludoDeLaHora } from "./bienvenida";
 
 const CURVA = "cubic-bezier(0.65, 0, 0.35, 1)";
 
-/** El chorreado de la columna se recogió al entrar; se repone al final. */
-let chorreadoRecogido: Animation | null = null;
-
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const escritorio = () => matchMedia("(min-width: 1024px)").matches;
 
@@ -61,14 +58,36 @@ export function CargaPanel({
     const marca = logoCarga.current;
     if (!hacia || !columna || !telon || !marca || quieto()) return;
 
-    // 1. El chorreado sube (lo contrario a derretirse).
+    // 1. El chorreado sube (lo contrario a derretirse). La capa ya tapa
+    //    la columna desde el primer instante, así que se recoge una copia
+    //    encima de ella, en el mismo lugar.
     const chorreado = columna.querySelector<SVGElement>("svg.tras-carga");
-    chorreadoRecogido =
-      chorreado?.animate([{ scale: "1 1" }, { scale: "1 0" }], {
-        duration: 420,
+    let gotas: SVGElement | null = null;
+    if (chorreado) {
+      const r = chorreado.getBoundingClientRect();
+      gotas = chorreado.cloneNode(true) as SVGElement;
+      gotas.removeAttribute("class");
+      gotas.setAttribute("class", "pointer-events-none text-white/[0.06]");
+      Object.assign(gotas.style, {
+        position: "fixed",
+        left: `${r.left}px`,
+        top: `${r.top}px`,
+        width: `${r.width}px`,
+        height: `${r.height}px`,
+        transformOrigin: "top",
+      });
+      telon.after(gotas);
+      const recoger = gotas.animate([{ scale: "1 1" }, { scale: "1 0" }], {
+        duration: 650,
         easing: "cubic-bezier(0.5, 0, 0.75, 0)",
         fill: "forwards",
-      }) ?? null;
+      });
+      // Ya recogido, sobra (y no debe pasar a la copia de salirAlPanel).
+      recoger.finished.then(
+        () => gotas?.remove(),
+        () => {},
+      );
+    }
 
     // 2. La columna se extiende hasta cubrir la pantalla y el logo viaja
     //    de su lugar en el login al centro, con el anillo en el mismo
@@ -80,7 +99,7 @@ export function CargaPanel({
     if (giroCarga && giroLogin) giroCarga.currentTime = giroLogin.currentTime;
     const opciones: KeyframeAnimationOptions = {
       duration: 900,
-      delay: 250,
+      delay: 450,
       easing: CURVA,
       fill: "backwards",
     };
@@ -97,6 +116,7 @@ export function CargaPanel({
     // Si el efecto se repite, se mide de nuevo sin el movimiento anterior.
     return () => {
       for (const a of animaciones) a.cancel();
+      gotas?.remove();
     };
   }, []);
 
@@ -131,7 +151,7 @@ export function CargaPanel({
         </div>
         <div
           data-textos=""
-          className="animate-[aparecer_500ms_var(--ease-suave)_950ms_both] text-center"
+          className="animate-[aparecer_500ms_var(--ease-suave)_1150ms_both] text-center"
         >
           <p className="mt-14 font-titulo text-4xl sm:text-5xl">
             {saludoDeLaHora(ahora.getHours())},{" "}
@@ -212,8 +232,6 @@ export function salirAlPanel(capa: HTMLElement | null) {
   const terminar = () => {
     copia.remove();
     raiz.classList.remove("entrando-panel");
-    chorreadoRecogido?.cancel();
-    chorreadoRecogido = null;
   };
 
   panelListo().then(async (logoPanel) => {
