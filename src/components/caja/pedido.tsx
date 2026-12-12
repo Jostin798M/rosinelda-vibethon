@@ -317,7 +317,10 @@ export function CatalogoCaja({
           «Armar helado».
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      {/* Las columnas salen del espacio real (no del ancho de pantalla):
+          con el menú y el pedido al lado, en una tablet quedan dos
+          tarjetas anchas en vez de tres angostas. */}
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,calc(50%-0.4rem)),1fr))] gap-2.5">
         {verArmar && (
           <li>
             <button
@@ -423,14 +426,14 @@ function PedirReposicion({
             ? `Ya se pidió reponer ${nombre}`
             : `Pedir que repongan ${nombre}`
         }
-        className={`absolute top-[calc(0.375rem+(100cqw-0.75rem)*0.75-2.5rem)] right-3.5 z-10 inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-white" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
+        className={`pointer-events-auto inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-white" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
       >
         {pedido ? "Pedido" : "Pedir más"}
       </button>
       <dialog
         ref={dialogo}
         aria-label={`Pedir que repongan ${nombre}`}
-        className="m-auto w-[min(100%-2rem,26rem)] rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-velo/60 open:animate-[aparecer_0.2s_var(--ease-suave)]"
+        className="pointer-events-auto m-auto w-[min(100%-2rem,26rem)] rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-velo/60 open:animate-[aparecer_0.2s_var(--ease-suave)]"
       >
         <div className="space-y-4 p-6">
           {pedido ? (
@@ -536,14 +539,28 @@ function TarjetaCaja({
       : "Sin receta";
   return (
     <li className="@container relative [contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
-      {(agotado || porciones <= POCAS_PORCIONES) && (
-        <PedirReposicion
-          productoId={p.id}
-          nombre={p.nombre}
-          agotado={agotado}
-          porciones={porciones}
-          faltan={faltanNombres}
-        />
+      {/* Al pie de la foto, en una fila: el estado a la izquierda y
+          «Pedir más» a la derecha. Si la tarjeta es angosta (tablet),
+          «Pedir más» sube una línea en vez de taparlo. */}
+      {(agotado || incompleto?.length || porciones <= POCAS_PORCIONES) && (
+        <div className="pointer-events-none absolute top-[calc(0.375rem+(100cqw-0.75rem)*0.75)] right-3.5 left-3.5 z-10 flex -translate-y-[calc(100%+0.5rem)] flex-wrap-reverse items-center justify-between gap-1.5">
+          <span className="whitespace-nowrap rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
+            {agotado
+              ? "Agotado"
+              : incompleto?.length
+                ? "Incompleto"
+                : `Quedan ${porciones}`}
+          </span>
+          {(agotado || porciones <= POCAS_PORCIONES) && (
+            <PedirReposicion
+              productoId={p.id}
+              nombre={p.nombre}
+              agotado={agotado}
+              porciones={porciones}
+              faltan={faltanNombres}
+            />
+          )}
+        </div>
       )}
       <button
         type="button"
@@ -576,15 +593,6 @@ function TarjetaCaja({
               className="absolute top-2 left-2 rounded-full bg-fucsia-700 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm"
             >
               {p.promocion.etiqueta ?? "Promo"}
-            </span>
-          )}
-          {(agotado || incompleto?.length || porciones <= POCAS_PORCIONES) && (
-            <span className="absolute bottom-2 left-2 rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
-              {agotado
-                ? "Agotado"
-                : incompleto?.length
-                  ? "Incompleto"
-                  : `Quedan ${porciones}`}
             </span>
           )}
         </span>
