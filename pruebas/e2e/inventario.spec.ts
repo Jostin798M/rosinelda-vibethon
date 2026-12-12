@@ -38,7 +38,10 @@ test.describe("inventario: materia prima (administración)", () => {
 
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
     await expect(
-      page.getByRole("main").locator("header").getByText("Lácteos y cremas"),
+      page
+        .getByRole("main")
+        .locator("header > div > p")
+        .filter({ hasText: /^Lácteos y cremas$/ }),
     ).toBeVisible();
     await expect(page.getByText("de 5 L").first()).toBeVisible();
 

@@ -35,7 +35,12 @@ export function MenuBodega({ veBodega }: { veBodega: boolean }) {
   const items = SUBSECCIONES.filter((s) => veBodega || !s.soloBodega);
   if (items.length < 2) return null;
   return (
-    <nav aria-label="Secciones de bodega" className="xl:sticky xl:top-6">
+    <nav
+      aria-label="Secciones de bodega"
+      // En pastillas (laptop/tablet) deja libre la esquina de la campana y
+      // el modo oscuro, que van arriba a la derecha.
+      className="lg:max-xl:mr-28 xl:sticky xl:top-6"
+    >
       <ul className="flex gap-1 rounded-full bg-crema-200/70 p-1 xl:flex-col xl:gap-0.5 xl:rounded-none xl:bg-transparent xl:p-0">
         {items.map((s) => (
           <li key={s.href} className="max-xl:flex-1">

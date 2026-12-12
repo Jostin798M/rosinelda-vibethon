@@ -6,6 +6,7 @@
 import { type ReactNode, useId } from "react";
 import { useFormStatus } from "react-dom";
 import type { EstadoAccion } from "@/lib/acciones";
+import { SelectorFecha } from "./selector-fecha";
 
 export const claseCampo =
   "h-12 w-full rounded-xl border border-chocolate/20 bg-papel px-4 text-base outline-none transition-colors focus:border-fucsia-700 focus:ring-2 focus:ring-fucsia/20 aria-[invalid=true]:border-fucsia-700 disabled:bg-crema-200 disabled:text-chocolate-600";
@@ -167,5 +168,55 @@ export function Seccion({
       </legend>
       <div className="grid gap-5 sm:grid-cols-2">{children}</div>
     </fieldset>
+  );
+}
+
+/**
+ * Fecha dentro de un formulario, con el mismo calendario de la app (el de
+ * Cierres de caja) en vez del selector del navegador. Envía «AAAA-MM-DD»
+ * en un campo oculto con su nombre.
+ */
+export function CampoFecha({
+  etiqueta,
+  nombre,
+  estado,
+  valor,
+  alCambiar,
+  min,
+  max,
+  ayuda,
+  placeholder = "Sin fecha",
+}: {
+  etiqueta: string;
+  nombre: string;
+  estado?: EstadoAccion;
+  valor: string;
+  alCambiar: (valor: string) => void;
+  min?: string;
+  max?: string;
+  ayuda?: string;
+  placeholder?: string;
+}) {
+  const error = estado?.errores?.[nombre];
+  return (
+    <div className="space-y-1.5">
+      <span className="block text-sm font-semibold">{etiqueta}</span>
+      <SelectorFecha
+        etiqueta={etiqueta}
+        valor={valor}
+        alCambiar={alCambiar}
+        min={min}
+        max={max}
+        placeholder={placeholder}
+      />
+      <input type="hidden" name={nombre} value={valor} />
+      {(error || ayuda) && (
+        <p
+          className={`text-sm ${error ? "text-fucsia-700" : "text-chocolate-600"}`}
+        >
+          {error ?? ayuda}
+        </p>
+      )}
+    </div>
   );
 }
