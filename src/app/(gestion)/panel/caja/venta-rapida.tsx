@@ -123,7 +123,7 @@ export function VentaRapida({
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:pb-0">
       <CatalogoCaja
         productos={productos}
         lineas={pedido.lineas}
