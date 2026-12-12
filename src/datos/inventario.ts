@@ -6,7 +6,17 @@
  * no quede negativo, y deja un movimiento con el stock resultante. Así el
  * historial de cada insumo siempre explica su stock actual.
  */
-import { and, asc, desc, eq, gt, gte, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  sql,
+} from "drizzle-orm";
 import type { DbOTx, Tx } from "@/db/conexion";
 import {
   insumo,
@@ -225,7 +235,7 @@ function validarCapacidad(capacidad: number | null, minimo: number) {
 
 export async function crearInsumo(
   db: DbOTx,
-  datos: DatosInsumo & { stockInicial: number },
+  datos: DatosInsumo & { stockInicial: number; lote?: DatosLote },
   usuarioId: string | null,
 ) {
   validarCapacidad(datos.capacidad, datos.stockMinimo);
@@ -252,6 +262,7 @@ export async function crearInsumo(
           cantidad: datos.stockInicial,
           nota: "Stock inicial",
           usuarioId,
+          lote: datos.lote,
         });
       }
       return nuevo.id;
@@ -535,4 +546,36 @@ export async function historialDeInsumo(
     .where(eq(movimientoInventario.insumoId, insumoId))
     .orderBy(desc(movimientoInventario.creadoEn), desc(movimientoInventario.id))
     .limit(limite);
+}
+
+/**
+ * Lo que cuesta cada unidad (g, ml o unidad) de cada insumo, en centavos
+ * con decimales: lo pagado en los lotes de los últimos 90 días o, si no
+ * hay, desde siempre. Los insumos sin ningún costo no aparecen.
+ */
+export async function costosPorUnidad(db: DbOTx, ahora = Date.now()) {
+  const consulta = (desde?: Date) =>
+    db
+      .select({
+        insumoId: loteInsumo.insumoId,
+        costo: sql<number>`sum(${loteInsumo.costoCentavos})`,
+        cantidad: sql<number>`sum(${loteInsumo.cantidadInicial})`,
+      })
+      .from(loteInsumo)
+      .where(
+        and(
+          isNotNull(loteInsumo.costoCentavos),
+          desde ? gte(loteInsumo.entradaEn, desde) : undefined,
+        ),
+      )
+      .groupBy(loteInsumo.insumoId);
+  const [historicos, recientes] = await Promise.all([
+    consulta(),
+    consulta(new Date(ahora - 90 * DIA_MS)),
+  ]);
+  const costos = new Map<number, number>();
+  for (const c of [...historicos, ...recientes])
+    if (Number(c.cantidad) > 0)
+      costos.set(c.insumoId, Number(c.costo) / Number(c.cantidad));
+  return costos;
 }

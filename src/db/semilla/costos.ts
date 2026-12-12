@@ -1,4 +1,8 @@
 import type { TipoInsumo, Unidad } from "@/db/esquema";
+import {
+  DIAS_ENTREGA_POR_TIPO,
+  VIDA_UTIL_POR_TIPO,
+} from "@/lib/sugerencias-insumo";
 
 /**
  * Precios de compra de referencia en Ibarra (diciembre de 2026), en
@@ -47,19 +51,6 @@ const PRECIO: Record<string, number> = {
 /** Helado de la casa: insumos y mano de obra, por kilo. */
 const PRECIO_HELADO = 4.2;
 
-/** Cuánto dura desde que llega, por tipo (null = no vence). */
-const VIDA_UTIL: Record<TipoInsumo, number | null> = {
-  helado: 30,
-  fruta: 5,
-  lacteo: 8,
-  topping: 90,
-  cafeteria: 180,
-  cocina: 10,
-  preparado: 5,
-  empaque: null,
-  otro: null,
-};
-
 const VIDA_UTIL_NOMBRE: Record<string, number | null> = {
   "Durazno en almíbar": 30,
   Banano: 4,
@@ -76,27 +67,14 @@ const VIDA_UTIL_NOMBRE: Record<string, number | null> = {
   "Mezcla para waffles": 6,
 };
 
-/** Días que tarda el proveedor, por tipo. */
-const DIAS_ENTREGA: Record<TipoInsumo, number> = {
-  helado: 1,
-  fruta: 1,
-  lacteo: 2,
-  topping: 3,
-  cafeteria: 4,
-  cocina: 2,
-  preparado: 1,
-  empaque: 5,
-  otro: 1,
-};
-
 export function vidaUtil(nombre: string, tipo: TipoInsumo) {
   return nombre in VIDA_UTIL_NOMBRE
     ? (VIDA_UTIL_NOMBRE[nombre] ?? null)
-    : VIDA_UTIL[tipo];
+    : VIDA_UTIL_POR_TIPO[tipo];
 }
 
 export function diasEntrega(tipo: TipoInsumo) {
-  return DIAS_ENTREGA[tipo];
+  return DIAS_ENTREGA_POR_TIPO[tipo];
 }
 
 /**

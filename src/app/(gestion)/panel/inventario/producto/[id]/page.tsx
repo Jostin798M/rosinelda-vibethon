@@ -6,7 +6,7 @@ import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
 import { listarCategorias } from "@/datos/catalogo";
 import { detalleDeProducto } from "@/datos/disponibilidad";
-import { listarInsumos } from "@/datos/inventario";
+import { costosPorUnidad, listarInsumos } from "@/datos/inventario";
 import { db } from "@/db";
 import { formatearCantidad } from "@/lib/cantidades";
 import { formatearDolares } from "@/lib/dinero";
@@ -38,10 +38,11 @@ export default async function PaginaProducto({
   const editable = puede(user.role, "catalogo:editar");
   const veBodega = puede(user.role, "insumos:consultar");
 
-  const [p, categorias, insumos] = await Promise.all([
+  const [p, categorias, insumos, costos] = await Promise.all([
     detalleDeProducto(db, id),
     editable ? listarCategorias(db) : null,
     editable ? listarInsumos(db) : null,
+    editable ? costosPorUnidad(db) : null,
   ]);
   if (!p) notFound();
   const mayor = Math.max(1, ...p.receta.map((l) => l.alcanza));
@@ -188,9 +189,12 @@ export default async function PaginaProducto({
                   })),
                 }}
                 categorias={categorias}
-                insumos={insumos.filter(
-                  (i) => i.activo || p.receta.some((l) => l.insumoId === i.id),
-                )}
+                insumos={insumos
+                  .filter(
+                    (i) =>
+                      i.activo || p.receta.some((l) => l.insumoId === i.id),
+                  )
+                  .map((i) => ({ ...i, costo: costos?.get(i.id) ?? null }))}
               />
             </aside>
           )}

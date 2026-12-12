@@ -109,6 +109,11 @@ const esquemaNuevo = z.object({
   capacidad,
   stockMinimo: entero("Escribe un número entero, cero o mayor."),
   stockInicial: entero("Escribe un número entero, cero o mayor."),
+  diasEntrega: dias,
+  vidaUtilDias: dias,
+  costo: dineroOpcional,
+  entrada: fechaOpcional(12),
+  expira: fechaOpcional(23, 59),
 });
 
 const esquemaEdicion = z.object({
@@ -151,6 +156,11 @@ const esquemaAjuste = z.object({
   nota: z.string().trim().min(1, "Escribe el motivo del ajuste.").max(200),
 });
 
+/** Si entra hoy, con la hora de ahora (para el orden del historial). */
+function entradaDe(fecha: Date | null) {
+  return fecha && diaDeEcuador(fecha) !== diaDeEcuador() ? fecha : new Date();
+}
+
 function refrescar() {
   revalidatePath("/panel", "layout");
 }
@@ -176,6 +186,14 @@ export async function crearInsumoAccion(
   // déjalo en 0»).
   for (const campo of ["stockInicial", "stockMinimo"])
     if (!valores[campo]?.trim()) valores[campo] = "0";
+  for (const campo of [
+    "diasEntrega",
+    "vidaUtilDias",
+    "costo",
+    "entrada",
+    "expira",
+  ])
+    valores[campo] ??= "";
   const r = esquemaNuevo.safeParse(valores);
   if (!r.success) return falloDeValidacion(r.error, valores);
   const foto = imagenDelFormulario(formData);
@@ -183,7 +201,19 @@ export async function crearInsumoAccion(
   try {
     // La foto se revisa antes de crear, para no dejar un insumo a medias.
     if (foto) validarImagen(foto);
-    id = await crearInsumo(db, r.data, user.id);
+    const { costo, entrada, expira, ...datos } = r.data;
+    id = await crearInsumo(
+      db,
+      {
+        ...datos,
+        lote: {
+          costoCentavos: costo,
+          entradaEn: entradaDe(entrada),
+          expiraEn: expira,
+        },
+      },
+      user.id,
+    );
   } catch (error) {
     return fallo(error, valores);
   }
@@ -230,11 +260,7 @@ export async function ingresoAccion(
   if (!r.success) return falloDeValidacion(r.error, valores);
   try {
     const { costo, entrada, expira, ...resto } = r.data;
-    // Si entra hoy, con la hora de ahora (para el orden del historial).
-    const entradaEn =
-      entrada && diaDeEcuador(entrada) !== diaDeEcuador()
-        ? entrada
-        : new Date();
+    const entradaEn = entradaDe(entrada);
     await registrarIngreso(
       db,
       {

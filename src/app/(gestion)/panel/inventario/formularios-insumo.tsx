@@ -17,7 +17,12 @@ import {
   NOMBRE_UNIDAD,
   sufijoUnidad,
 } from "@/lib/cantidades";
+import { aCentavos, formatearDolares } from "@/lib/dinero";
 import { deDiaDeEcuador, diaDeEcuador } from "@/lib/fechas";
+import {
+  DIAS_ENTREGA_POR_TIPO,
+  VIDA_UTIL_POR_TIPO,
+} from "@/lib/sugerencias-insumo";
 import { Nivel } from "./nivel";
 
 type Accion = (
@@ -480,12 +485,49 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
   const [stock, setStock] = useState(v?.stockInicial ?? "");
   const [minimo, setMinimo] = useState(v?.stockMinimo ?? "");
   const [capacidad, setCapacidad] = useState(v?.capacidad ?? "");
+  const [costo, setCosto] = useState(v?.costo ?? "");
+  const hoy = diaDeEcuador();
+  const [entrada, setEntrada] = useState(v?.entrada || hoy);
+  const [expiraEscrita, setExpiraEscrita] = useState<string | null>(
+    v?.expira || null,
+  );
+  const [vida, setVida] = useState(v?.vidaUtilDias ?? "");
+  const [entrega, setEntrega] = useState(v?.diasEntrega ?? "");
 
   const nStock = entero(stock || "0");
   const nMinimo = entero(minimo || "0");
   const nCapacidad = capacidad ? entero(capacidad) : null;
   const sufijo = sufijoUnidad(unidad);
   const cantidad = (n: number) => formatearCantidad(n, unidad);
+  const nVida = vida ? entero(vida) : null;
+  const nEntrega = entrega ? entero(entrega) : null;
+  const vidaSugerida = VIDA_UTIL_POR_TIPO[tipo];
+  // El vencimiento se propone con la vida útil hasta que se escriba otro.
+  const propuesta = (() => {
+    const f = deDiaDeEcuador(entrada);
+    return f && nVida ? diaDeEcuador(f.getTime() + nVida * 86_400_000) : "";
+  })();
+  const expira = expiraEscrita ?? propuesta;
+  const costoCentavos = (() => {
+    try {
+      return costo.trim() ? aCentavos(costo) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const fechaBonita = (d: string) =>
+    deDiaDeEcuador(d)?.toLocaleDateString("es-EC", {
+      day: "numeric",
+      month: "long",
+      timeZone: "America/Guayaquil",
+    });
+  // Precio por kilo, litro o unidad, para comparar con el proveedor.
+  const porUnidad =
+    costoCentavos !== null && nStock
+      ? unidad === "unidad"
+        ? `${formatearDolares(Math.round(costoCentavos / nStock))} cada una`
+        : `${formatearDolares(Math.round((costoCentavos / nStock) * 1000))} por ${unidad === "g" ? "kilo" : "litro"}`
+      : null;
   const error = (campo: string) =>
     estado.errores?.[campo] && (
       <p className="text-sm text-fucsia-700">{estado.errores[campo]}</p>
@@ -580,6 +622,49 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
           onChange={(e) => setStock(e.target.value)}
           ayuda="Si todavía no llega, déjalo en 0."
         />
+        {nStock !== null && nStock > 0 && (
+          <>
+            <Campo
+              etiqueta="Cuánto pagaste por eso (opcional)"
+              nombre="costo"
+              estado={estado}
+              inputMode="decimal"
+              sufijo="USD"
+              value={costo}
+              onChange={(e) => setCosto(e.target.value)}
+              ayuda={
+                porUnidad
+                  ? `Sale a ${porUnidad}.`
+                  : "Con esto el análisis calcula las pérdidas en dólares."
+              }
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo
+                etiqueta="Llegó el"
+                nombre="entrada"
+                type="date"
+                max={hoy}
+                estado={estado}
+                value={entrada}
+                onChange={(e) => setEntrada(e.target.value)}
+              />
+              <Campo
+                etiqueta="Vence el"
+                nombre="expira"
+                type="date"
+                min={entrada}
+                estado={estado}
+                value={expira}
+                onChange={(e) => setExpiraEscrita(e.target.value)}
+                ayuda={
+                  nVida
+                    ? `Propuesto: dura ${nVida} ${nVida === 1 ? "día" : "días"}.`
+                    : "Vacío si no vence."
+                }
+              />
+            </div>
+          </>
+        )}
         <Campo
           etiqueta="Avisarme cuando quede menos de"
           nombre="stockMinimo"
@@ -611,6 +696,54 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
       <section className={tarjeta}>
         <Paso
           n={4}
+          titulo="¿Cuánto dura y cuánto tarda?"
+          ayuda="Opcional. Sirve para avisar qué se va a vencer y cuándo pedir."
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo
+            etiqueta="Dura desde que llega"
+            nombre="vidaUtilDias"
+            estado={estado}
+            inputMode="numeric"
+            sufijo="días"
+            placeholder={vidaSugerida ? String(vidaSugerida) : ""}
+            value={vida}
+            onChange={(e) => setVida(e.target.value)}
+            ayuda={
+              vidaSugerida
+                ? `${NOMBRE_TIPO[tipo]}: suele ser ${vidaSugerida} días.`
+                : "Vacío si no vence."
+            }
+          />
+          <Campo
+            etiqueta="El proveedor tarda"
+            nombre="diasEntrega"
+            estado={estado}
+            inputMode="numeric"
+            sufijo="días"
+            placeholder={String(DIAS_ENTREGA_POR_TIPO[tipo])}
+            value={entrega}
+            onChange={(e) => setEntrega(e.target.value)}
+            ayuda="Desde que pides hasta que llega."
+          />
+        </div>
+        {vidaSugerida && !vida && (
+          <button
+            type="button"
+            onClick={() => {
+              setVida(String(vidaSugerida));
+              if (!entrega) setEntrega(String(DIAS_ENTREGA_POR_TIPO[tipo]));
+            }}
+            className="text-sm font-semibold text-fucsia-700 underline-offset-4 hover:underline"
+          >
+            Usar lo de siempre para {NOMBRE_TIPO[tipo].toLowerCase()}
+          </button>
+        )}
+      </section>
+
+      <section className={tarjeta}>
+        <Paso
+          n={5}
           titulo="Foto"
           ayuda="Opcional. Ayuda a reconocerlo rápido."
         />
@@ -653,6 +786,18 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
                 ? `Te avisa cuando baje de ${cantidad(nMinimo)}.`
                 : "No avisará cuando se acabe."}
             </p>
+            {(costoCentavos !== null || (nStock > 0 && expira)) && (
+              <p className="text-sm text-chocolate">
+                {costoCentavos !== null &&
+                  `Costó ${formatearDolares(costoCentavos)}${porUnidad ? ` (${porUnidad})` : ""}. `}
+                {nStock > 0 && expira && `Vence el ${fechaBonita(expira)}.`}
+              </p>
+            )}
+            {nEntrega && (
+              <p className="text-sm text-chocolate">
+                El proveedor tarda {nEntrega} {nEntrega === 1 ? "día" : "días"}.
+              </p>
+            )}
             {yaBajo && (
               <p className="text-sm font-semibold text-fucsia-700">
                 Ya está en el mínimo: aparecerá como «por reponer».

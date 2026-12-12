@@ -1,6 +1,6 @@
 import { Pestanas } from "@/components/panel/pestanas";
 import { listarCategorias } from "@/datos/catalogo";
-import { listarInsumos } from "@/datos/inventario";
+import { costosPorUnidad, listarInsumos } from "@/datos/inventario";
 import { db } from "@/db";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
@@ -18,17 +18,20 @@ async function Encabezado() {
   // Para la ventana «Nuevo producto / Nuevo insumo» (solo administración).
   const datosNuevo =
     puede(user.role, "inventario:editar") && puede(user.role, "catalogo:editar")
-      ? await Promise.all([listarCategorias(db), listarInsumos(db)]).then(
-          ([categorias, insumos]) => ({
-            categorias: categorias.map(({ id, nombre }) => ({ id, nombre })),
-            insumos: insumos.map(({ id, nombre, unidad, tipo }) => ({
-              id,
-              nombre,
-              unidad,
-              tipo,
-            })),
-          }),
-        )
+      ? await Promise.all([
+          listarCategorias(db),
+          listarInsumos(db),
+          costosPorUnidad(db),
+        ]).then(([categorias, insumos, costos]) => ({
+          categorias: categorias.map(({ id, nombre }) => ({ id, nombre })),
+          insumos: insumos.map(({ id, nombre, unidad, tipo }) => ({
+            id,
+            nombre,
+            unidad,
+            tipo,
+            costo: costos.get(id) ?? null,
+          })),
+        }))
       : null;
   return (
     <div className="mb-6 space-y-5">

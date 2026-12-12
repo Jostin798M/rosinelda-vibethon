@@ -14,6 +14,7 @@ import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { esBasicoPorDefecto } from "@/lib/basicos";
 import { NOMBRE_TIPO, sufijoUnidad } from "@/lib/cantidades";
+import { aCentavos, formatearDolares } from "@/lib/dinero";
 
 type Accion = (p: EstadoAccion, f: FormData) => Promise<EstadoAccion>;
 export type InsumoOpcion = {
@@ -21,6 +22,8 @@ export type InsumoOpcion = {
   nombre: string;
   unidad: Unidad;
   tipo: TipoInsumo;
+  /** Centavos por unidad (g, ml o unidad), según lo pagado. null = sin costo. */
+  costo?: number | null;
 };
 type Fila = {
   clave: number;
@@ -37,10 +40,13 @@ export function EditorReceta({
   insumos,
   inicial,
   error,
+  precioCentavos,
 }: {
   insumos: InsumoOpcion[];
   inicial: { insumoId: number; cantidad: number; basico?: boolean }[];
   error?: string;
+  /** Precio sin IVA, para mostrar cuánto deja. */
+  precioCentavos?: number | null;
 }) {
   const [filas, setFilas] = useState<Fila[]>(() =>
     inicial.map((l, i) => ({
@@ -167,7 +173,80 @@ export function EditorReceta({
         + Agregar insumo
       </button>
       {error && <p className="text-sm text-fucsia-700">{error}</p>}
+      <CostoDeReceta
+        filas={filas}
+        porId={porId}
+        precioCentavos={precioCentavos ?? null}
+      />
     </fieldset>
+  );
+}
+
+/**
+ * Lo que cuesta la receta (a lo que se pagó cada insumo) y lo que deja
+ * el precio. En heladerías, la receta suele llevarse entre 20 y 30 %.
+ */
+function CostoDeReceta({
+  filas,
+  porId,
+  precioCentavos,
+}: {
+  filas: Fila[];
+  porId: Map<number, InsumoOpcion>;
+  precioCentavos: number | null;
+}) {
+  const conInsumo = filas.filter((f) => f.insumoId && Number(f.cantidad) > 0);
+  if (conInsumo.length === 0) return null;
+  let costo = 0;
+  const sinCosto: string[] = [];
+  for (const f of conInsumo) {
+    const i = porId.get(f.insumoId as number);
+    if (!i) continue;
+    if (i.costo === null || i.costo === undefined) sinCosto.push(i.nombre);
+    else costo += i.costo * Number(f.cantidad);
+  }
+  const centavos = Math.round(costo);
+  const parte = precioCentavos ? costo / precioCentavos : null;
+  const tono =
+    parte === null
+      ? "bg-crema-200/70"
+      : parte > 0.35
+        ? "bg-rojo/10"
+        : parte > 0.3
+          ? "bg-amarillo/25"
+          : "bg-verde/10";
+  return (
+    <output
+      aria-live="polite"
+      className={`block rounded-2xl px-4 py-3 text-sm ${tono}`}
+    >
+      <span className="block">
+        La receta cuesta{" "}
+        <strong className="tabular-nums">{formatearDolares(centavos)}</strong>{" "}
+        por porción
+        {sinCosto.length > 0 && " (sin contar lo que no tiene costo)"}.
+      </span>
+      {precioCentavos !== null && parte !== null && (
+        <span className="mt-0.5 block">
+          Con el precio de {formatearDolares(precioCentavos)} deja{" "}
+          <strong className="tabular-nums">
+            {formatearDolares(precioCentavos - centavos)}
+          </strong>
+          : la receta se lleva el {Math.round(parte * 100)} %
+          {parte > 0.35
+            ? ". Está cara para su precio (en heladerías se busca 20 a 30 %)."
+            : parte > 0.3
+              ? ", un poco alto."
+              : "."}
+        </span>
+      )}
+      {sinCosto.length > 0 && (
+        <span className="mt-0.5 block text-chocolate-600">
+          Sin costo registrado: {sinCosto.join(", ")}. Se calcula cuando entren
+          con lo que se pagó.
+        </span>
+      )}
+    </output>
   );
 }
 
@@ -192,6 +271,16 @@ export function FormularioProducto({
   insumos: InsumoOpcion[];
 }) {
   const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  const [precio, setPrecio] = useState(
+    estado.valores?.precio ?? comoTexto(producto.precioCentavos),
+  );
+  const precioCentavos = (() => {
+    try {
+      return precio.trim() ? aCentavos(precio) : null;
+    } catch {
+      return null;
+    }
+  })();
   return (
     <form
       action={enviar}
@@ -214,6 +303,7 @@ export function FormularioProducto({
           inputMode="decimal"
           sufijo="USD"
           defaultValue={comoTexto(producto.precioCentavos)}
+          onChange={(e) => setPrecio(e.target.value)}
           ayuda="Sin IVA: se suma al cobrar."
           required
         />
@@ -263,6 +353,7 @@ export function FormularioProducto({
         insumos={insumos}
         inicial={producto.receta}
         error={estado.errores?.receta}
+        precioCentavos={precioCentavos}
       />
       <div className="divide-y divide-chocolate/10 border-y border-chocolate/10">
         <Interruptor

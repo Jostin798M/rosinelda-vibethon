@@ -35,6 +35,7 @@ import {
   sumarDias,
 } from "@/lib/analisis";
 import { diaDeEcuador } from "@/lib/fechas";
+import { costosPorUnidad } from "./inventario";
 
 const DIA = 86_400_000;
 
@@ -58,8 +59,7 @@ export async function analisisDelNegocio(
 
   const [
     insumos,
-    costos,
-    costosHistoricos,
+    costoUnitario,
     movimientos,
     lotes,
     compras,
@@ -72,30 +72,7 @@ export async function analisisDelNegocio(
     ventasDeTurnos,
   ] = await Promise.all([
     db.select().from(insumo).where(eq(insumo.activo, true)),
-    // Costo por unidad: lo pagado en los últimos 90 días (o desde siempre).
-    db
-      .select({
-        insumoId: loteInsumo.insumoId,
-        costo: sql<number>`sum(${loteInsumo.costoCentavos})`,
-        cantidad: sql<number>`sum(${loteInsumo.cantidadInicial})`,
-      })
-      .from(loteInsumo)
-      .where(
-        and(
-          isNotNull(loteInsumo.costoCentavos),
-          gte(loteInsumo.entradaEn, new Date(ahora - 90 * DIA)),
-        ),
-      )
-      .groupBy(loteInsumo.insumoId),
-    db
-      .select({
-        insumoId: loteInsumo.insumoId,
-        costo: sql<number>`sum(${loteInsumo.costoCentavos})`,
-        cantidad: sql<number>`sum(${loteInsumo.cantidadInicial})`,
-      })
-      .from(loteInsumo)
-      .where(isNotNull(loteInsumo.costoCentavos))
-      .groupBy(loteInsumo.insumoId),
+    costosPorUnidad(db, ahora),
     db
       .select({
         insumoId: movimientoInventario.insumoId,
@@ -215,11 +192,6 @@ export async function analisisDelNegocio(
       ),
   ]);
 
-  // --- Costo por unidad de cada insumo (centavos, con decimales) --------
-  const costoUnitario = new Map<number, number>();
-  for (const c of [...costosHistoricos, ...costos])
-    if (Number(c.cantidad) > 0)
-      costoUnitario.set(c.insumoId, Number(c.costo) / Number(c.cantidad));
   const valor = (insumoId: number, cantidad: number) =>
     Math.round(cantidad * (costoUnitario.get(insumoId) ?? 0));
 
