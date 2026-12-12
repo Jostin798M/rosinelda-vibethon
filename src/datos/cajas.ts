@@ -658,6 +658,7 @@ export async function resumenDeTurno(db: DbOTx, turnoId: number) {
     ...t,
     abiertoPor: nombres.get(t.abiertoPor) ?? "—",
     cerradoPor: t.cerradoPor ? (nombres.get(t.cerradoPor) ?? "—") : null,
+    cerradoPorId: t.cerradoPor,
     conteo: t.conteo ? (JSON.parse(t.conteo) as Conteo) : null,
     ventas: porMetodo.reduce((s, p) => s + p.ventas, 0),
     anuladas: anuladas?.n ?? 0,

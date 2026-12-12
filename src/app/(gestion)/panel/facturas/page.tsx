@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { claseCampo } from "@/components/ui/formulario";
+import { puestoDe } from "@/datos/cajas";
 import { listarFacturas, PERIODOS, type Periodo } from "@/datos/ventas";
 import { db } from "@/db";
 import {
@@ -11,6 +12,7 @@ import {
   type MetodoPago,
 } from "@/db/esquema";
 import { formatearDolares } from "@/lib/dinero";
+import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 
 export const metadata = { title: "Facturas" };
@@ -131,7 +133,11 @@ export default async function Facturas({
     estado?: string;
   }>;
 }) {
-  await exigirPermiso("factura:consultar");
+  const { user } = await exigirPermiso("factura:consultar");
+  // El cajero ve solo las facturas de su turno abierto, sin totales (lo
+  // vendido diría cuánto debe haber en el cajón, que cuenta a ciegas).
+  const delLocal = puede(user.role, "resumen:local");
+  const puesto = delLocal ? null : await puestoDe(db, user.id);
   const q = await searchParams;
   const texto = (q.q ?? "").slice(0, 60);
   const periodo = PERIODOS.find((p) => p === q.periodo) ?? "hoy";
@@ -139,9 +145,22 @@ export default async function Facturas({
   const pago = METODOS_PAGO.find((m) => m === q.pago) ?? null;
   const estado = ESTADOS_FACTURA.find((e) => e === q.estado) ?? null;
   const filtros = { texto, periodo, pago, estado };
+  if (!delLocal && !puesto)
+    return (
+      <Escena>
+        <section className="max-w-6xl">
+          <h1 className="entrada mb-6 text-4xl">Facturas</h1>
+          <p className="entrada rounded-3xl bg-papel p-8 text-center text-chocolate-600 [--paso:1]">
+            Aquí aparecen las facturas de tu turno. Entra a una caja para
+            empezar a cobrar.
+          </p>
+        </section>
+      </Escena>
+    );
   const { filas, hayMas, resumen } = await listarFacturas(db, {
     texto,
     periodo,
+    turnoId: puesto?.turnoId,
     pagina,
     formaPago: pago ?? undefined,
     estado: estado ?? undefined,
@@ -154,30 +173,37 @@ export default async function Facturas({
         <div className="entrada mb-6">
           <h1 className="text-4xl">Facturas</h1>
           <p className="mt-2 text-chocolate-600">
-            Todo lo que se cobró, de lo más nuevo a lo más antiguo. Toca una
-            para verla, imprimirla o anularla.
+            {delLocal
+              ? "Todo lo que se cobró, de lo más nuevo a lo más antiguo. Toca una para verla, imprimirla o anularla."
+              : `Las facturas de tu turno en ${puesto?.caja}. Toca una para verla o volver a imprimirla.`}
           </p>
         </div>
 
-        {/* Resumen del periodo */}
-        <dl className="entrada mb-6 grid grid-cols-2 gap-3 [--paso:1] sm:max-w-md">
-          <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
-            <dt className="text-sm text-chocolate-600">
-              {pago
-                ? `${FORMA_PAGO[pago]}, ${EN_PERIODO[periodo]}`
-                : `Vendido ${EN_PERIODO[periodo]}`}
-            </dt>
-            <dd className="font-titulo text-3xl tabular-nums">
-              {formatearDolares(resumen.totalCentavos)}
-            </dd>
-          </div>
-          <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
-            <dt className="text-sm text-chocolate-600">Facturas vigentes</dt>
-            <dd className="font-titulo text-3xl tabular-nums">
-              {resumen.cantidad}
-            </dd>
-          </div>
-        </dl>
+        {delLocal && (
+          <>
+            {/* Resumen del periodo */}
+            <dl className="entrada mb-6 grid grid-cols-2 gap-3 [--paso:1] sm:max-w-md">
+              <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
+                <dt className="text-sm text-chocolate-600">
+                  {pago
+                    ? `${FORMA_PAGO[pago]}, ${EN_PERIODO[periodo]}`
+                    : `Vendido ${EN_PERIODO[periodo]}`}
+                </dt>
+                <dd className="font-titulo text-3xl tabular-nums">
+                  {formatearDolares(resumen.totalCentavos)}
+                </dd>
+              </div>
+              <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
+                <dt className="text-sm text-chocolate-600">
+                  Facturas vigentes
+                </dt>
+                <dd className="font-titulo text-3xl tabular-nums">
+                  {resumen.cantidad}
+                </dd>
+              </div>
+            </dl>
+          </>
+        )}
 
         {/* Filtros */}
         <div className="entrada mb-5 flex flex-col gap-3 [--paso:2] sm:flex-row sm:items-center">
@@ -199,21 +225,23 @@ export default async function Facturas({
               className={claseCampo}
             />
           </form>
-          <nav
-            aria-label="Periodo"
-            className="flex gap-1 sin-barra overflow-x-auto"
-          >
-            {PERIODOS.map((p) => (
-              <Link
-                key={p}
-                href={enlace({ ...filtros, periodo: p })}
-                aria-current={p === periodo ? "page" : undefined}
-                className="shrink-0 rounded-full bg-papel px-4 py-2 text-sm font-semibold text-chocolate-600 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema"
-              >
-                {NOMBRE_PERIODO[p]}
-              </Link>
-            ))}
-          </nav>
+          {delLocal && (
+            <nav
+              aria-label="Periodo"
+              className="flex gap-1 sin-barra overflow-x-auto"
+            >
+              {PERIODOS.map((p) => (
+                <Link
+                  key={p}
+                  href={enlace({ ...filtros, periodo: p })}
+                  aria-current={p === periodo ? "page" : undefined}
+                  className="shrink-0 rounded-full bg-papel px-4 py-2 text-sm font-semibold text-chocolate-600 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema"
+                >
+                  {NOMBRE_PERIODO[p]}
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
         <div className="entrada mb-5 flex flex-col gap-2 [--paso:2] lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-5">
@@ -238,7 +266,7 @@ export default async function Facturas({
               href={(v) => enlace({ ...filtros, estado: v })}
             />
           </div>
-          {filas.length > 0 && (
+          {delLocal && filas.length > 0 && (
             <a
               href={exportar}
               download

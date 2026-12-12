@@ -24,38 +24,25 @@ export default async function Cierre({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ nuevo?: string; volver?: string }>;
 }) {
-  const { user } = await exigirPermiso("cierres:consultar");
+  // Administración ve todos los cierres; el cajero, solo el que él cerró
+  // (lo ve al terminar de contar).
+  const { user } = await exigirPermiso("venta:crear");
+  const esAdmin = puede(user.role, "cierres:consultar");
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   // Vuelve a la lista con los filtros con que se entró.
   const filtros = filtrosDeCierres(
     Object.fromEntries(new URLSearchParams((await searchParams).volver ?? "")),
   );
-  const volver = `/panel/cierres${filtros ? `?${filtros}` : ""}`;
+  const volver = esAdmin
+    ? `/panel/cierres${filtros ? `?${filtros}` : ""}`
+    : "/panel/caja";
   const r = await resumenDeTurno(db, id).catch((e) => {
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
   });
-  // Lo que hay en una caja abierta solo lo ve administración: quien
-  // atiende cuenta a ciegas al cerrar.
-  if (r.estado === "abierto" && !puede(user.role, "cierres:revisar"))
-    return (
-      <Escena>
-        <section className="max-w-3xl space-y-6">
-          <Link
-            href={volver}
-            className="entrada inline-block text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
-          >
-            <Flecha direccion="izquierda" className="mr-1" />
-            Todos los cierres
-          </Link>
-          <p className="entrada rounded-3xl bg-papel p-8 text-center text-chocolate-600 [--paso:1]">
-            {r.caja} sigue abierta. Lo que hay en ella solo lo ve
-            administración; tú lo ves cuando la cierres.
-          </p>
-        </section>
-      </Escena>
-    );
+  if (!esAdmin && (r.estado !== "cerrado" || r.cerradoPorId !== user.id))
+    notFound();
   const [traslados, revision, ocupante] = await Promise.all([
     trasladosDeTurno(db, id),
     revisionDeCierre(db, id),
@@ -106,7 +93,7 @@ export default async function Cierre({
               className="text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
             >
               <Flecha direccion="izquierda" className="mr-1" />
-              Todos los cierres
+              {esAdmin ? "Todos los cierres" : "Volver a caja"}
             </Link>
             <BotonImprimir />
           </div>

@@ -778,6 +778,8 @@ export type FiltrosFacturas = {
   formaPago?: MetodoPago;
   /** «emitida» = vigentes; «anulada» = solo anuladas. */
   estado?: EstadoFactura;
+  /** Solo las de este turno de caja (lo que ve el cajero). */
+  turnoId?: number;
   ahora?: number;
 };
 
@@ -786,9 +788,11 @@ function condicionesDeFacturas({
   periodo = "hoy",
   formaPago,
   estado,
+  turnoId,
   ahora = Date.now(),
 }: FiltrosFacturas) {
-  const desde = inicioDePeriodo(periodo, ahora);
+  const desde = turnoId ? null : inicioDePeriodo(periodo, ahora);
+  const delTurno = turnoId ? eq(venta.turnoId, turnoId) : undefined;
   const enPeriodo = desde ? gte(factura.emitidaEn, desde) : undefined;
   const t = texto.trim();
   const digitos = t.replace(/\D/g, "");
@@ -806,13 +810,14 @@ function condicionesDeFacturas({
   return {
     todas: and(
       enPeriodo,
+      delTurno,
       busqueda,
       pago,
       estado ? eq(factura.estado, estado) : undefined,
     ),
     // El resumen cuenta lo vendido: vigentes del periodo y forma de pago,
     // sin importar la búsqueda.
-    resumen: and(enPeriodo, pago, eq(factura.estado, "emitida")),
+    resumen: and(enPeriodo, delTurno, pago, eq(factura.estado, "emitida")),
   };
 }
 
@@ -867,6 +872,7 @@ export async function listarFacturas(
       totalCentavos: sql<number>`coalesce(sum(${factura.totalCentavos}), 0)`,
     })
     .from(factura)
+    .innerJoin(venta, eq(venta.id, factura.ventaId))
     .where(donde.resumen);
 
   const numerar = await numeracion(db);

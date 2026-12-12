@@ -145,8 +145,7 @@ export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
         </Bloque>
         <Bloque
           titulo="No ofrecer"
-          ayuda="Agotados o con muy poco."
-          accion={{ href: "/panel/inventario", texto: "Ver todo" }}
+          ayuda="Agotados o con muy poco. Desde la caja puedes pedir que se repongan."
         >
           {noOfrecer.length === 0 ? (
             <p className="text-sm text-chocolate-600">Hay de todo.</p>

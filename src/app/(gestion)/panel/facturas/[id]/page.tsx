@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
+import { puestoDe } from "@/datos/cajas";
 import { facturaCompleta } from "@/datos/ventas";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
@@ -36,6 +37,11 @@ export default async function PaginaFactura({
   if (!Number.isSafeInteger(id)) notFound();
   const [f, q] = await Promise.all([facturaCompleta(db, id), searchParams]);
   if (!f) notFound();
+  // El cajero solo abre las facturas de su turno abierto.
+  if (!puede(user.role, "resumen:local")) {
+    const puesto = await puestoDe(db, user.id);
+    if (!puesto || f.venta.turnoId !== puesto.turnoId) notFound();
+  }
 
   const recienCobrada = q.nueva === "1" && f.estado === "emitida";
   const vuelto = Number(q.vuelto);

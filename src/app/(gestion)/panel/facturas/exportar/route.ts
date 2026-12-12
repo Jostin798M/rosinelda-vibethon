@@ -25,7 +25,8 @@ const fechaArchivo = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(d);
 
 export async function GET(request: Request) {
-  const { error } = await autorizarApi("factura:consultar");
+  // Todas las facturas con sus totales: solo administración.
+  const { error } = await autorizarApi("resumen:local");
   if (error) return error;
 
   const q = new URL(request.url).searchParams;

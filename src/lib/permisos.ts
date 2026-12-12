@@ -12,14 +12,18 @@ export const PERMISOS = {
   "panel:ver": ["admin", "cajero"],
   "venta:crear": ["admin", "cajero"],
   "venta:consultar": ["admin", "cajero"],
+  /** El cajero ve solo las facturas de su turno abierto, sin totales. */
   "factura:consultar": ["admin", "cajero"],
   "factura:anular": ["admin"],
-  /** Historial de cierres de caja (el cajero ve el suyo al cerrar). */
-  "cierres:consultar": ["admin", "cajero"],
+  /** Historial de cierres de caja. El cajero solo ve el suyo al cerrar. */
+  "cierres:consultar": ["admin"],
   "catalogo:consultar": ["admin", "cajero"],
   "catalogo:editar": ["admin"],
-  /** Disponibilidad de productos: qué se puede ofrecer y qué está agotado. */
-  "inventario:consultar": ["admin", "cajero"],
+  /**
+   * Bodega (productos e inventario). Caja ve lo agotado en la misma caja
+   * y desde ahí pide que se reponga.
+   */
+  "inventario:consultar": ["admin"],
   /**
    * Materia prima (bodega): stock, capacidad, historial. Caja y meseros no
    * la necesitan para atender; basta con saber qué producto está agotado.
