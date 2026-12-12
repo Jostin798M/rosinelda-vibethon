@@ -134,7 +134,7 @@ export function ElegirPeriodo({ actual }: { actual: PeriodoPanel }) {
           href={p === "hoy" ? "/panel" : `/panel?periodo=${p}`}
           scroll={false}
           aria-current={p === actual ? "page" : undefined}
-          className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-chocolate-600 transition-colors hover:text-chocolate aria-[current=page]:bg-papel aria-[current=page]:text-chocolate aria-[current=page]:shadow-[0_1px_2px_rgb(61_28_12/0.12)]"
+          className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-chocolate-600 transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema"
         >
           {NOMBRE_PERIODO_PANEL[p]}
         </Link>
