@@ -609,6 +609,12 @@ html[data-historial="avanzar"] {
  * arriba (desde 100 % pasaba casi medio segundo sin verse nada) y la
  * curva arranca moviéndose desde el primer cuadro.
  */
+/* Al cambiar de tema nada se anima aparte (menú, pestañas): todo baja con
+   la pantalla. Si no, sus textos con mezcla de colores se veían
+   transparentes o blancos mientras duraba el cambio. */
+html.derritiendo * {
+  view-transition-name: none !important;
+}
 html.derritiendo::view-transition-old(root) {
   animation: none;
 }
@@ -958,4 +964,34 @@ html.menu-abierto {
     scale: 1.5;
     opacity: 0;
   }
+}
+
+/* Tarjeta con forma de factura: el borde de abajo dentado, como papel
+   cortado de la impresora. La sombra va en el padre (drop-shadow), porque
+   la máscara recortaría un box-shadow. */
+.factura-papel {
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+    radial-gradient(circle 7px at 50% 0, #000 97%, transparent) bottom / 14px
+    7px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+    radial-gradient(circle 7px at 50% 0, #000 97%, transparent) bottom / 14px
+    7px repeat-x;
+}
+.factura-sombra {
+  filter: drop-shadow(0 1px 0 rgb(61 28 12 / 0.1))
+    drop-shadow(0 6px 14px rgb(61 28 12 / 0.08));
+  transition:
+    translate 0.2s var(--ease-suave),
+    filter 0.2s var(--ease-suave);
+}
+.factura-sombra:hover {
+  translate: 0 -2px;
+  filter: drop-shadow(0 1px 0 rgb(61 28 12 / 0.12))
+    drop-shadow(0 12px 22px rgb(61 28 12 / 0.14));
+}
+:root[data-tema="oscuro"] .factura-sombra {
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5))
+    drop-shadow(0 8px 18px rgb(0 0 0 / 0.45));
 }

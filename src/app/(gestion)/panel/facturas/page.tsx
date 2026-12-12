@@ -150,7 +150,7 @@ export default async function Facturas({
 
   return (
     <Escena>
-      <section className="max-w-4xl">
+      <section className="max-w-6xl">
         <div className="entrada mb-6">
           <h1 className="text-4xl">Facturas</h1>
           <p className="mt-2 text-chocolate-600">
@@ -270,44 +270,62 @@ export default async function Facturas({
                 : `No hay facturas ${EN_PERIODO[periodo]}.`}
           </p>
         ) : (
-          <ul className="entrada space-y-2 [--paso:3]">
+          <ul className="entrada grid gap-4 [--paso:3] sm:grid-cols-2 lg:grid-cols-3">
             {filas.map((f) => {
               const anulada = f.estado === "anulada";
               return (
-                <li key={f.id}>
+                <li key={f.id} className="factura-sombra">
                   <Link
                     href={`/panel/facturas/${f.id}`}
                     transitionTypes={AVANZAR}
                     aria-label={`Factura ${f.numeroCompleto}, ${f.clienteNombre}, ${formatearDolares(f.totalCentavos)}${anulada ? ", anulada" : ""}`}
-                    className="tarjeta-viva grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-papel px-4 py-3.5 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] sm:grid-cols-[11rem_1fr_auto_auto] sm:px-5"
+                    className="factura-papel relative flex h-full flex-col bg-papel px-5 pt-4 pb-6 rounded-t-2xl"
                   >
-                    <span className="font-mono text-sm text-chocolate-600 tabular-nums sm:row-start-1">
-                      {f.numeroCompleto}
-                    </span>
-                    <span className="col-start-1 min-w-0 sm:col-start-2 sm:row-start-1">
-                      <span className="block truncate font-semibold">
-                        {f.clienteNombre}
+                    <span className="flex items-center justify-between gap-3 text-xs">
+                      <span className="font-semibold tracking-wide text-chocolate-600 uppercase">
+                        Factura
                       </span>
-                      <span className="block text-sm text-chocolate-600">
-                        {hora.format(f.emitidaEn)} · {f.atendio}
-                        {f.caja ? ` · ${f.caja}` : ""}
+                      <span className="font-mono text-chocolate-600 tabular-nums">
+                        {f.numeroCompleto}
                       </span>
                     </span>
-                    <span className="hidden rounded-full bg-crema-300/60 px-3 py-1 text-xs font-semibold text-chocolate-600 sm:col-start-3 sm:row-start-1 sm:block">
-                      {FORMA_PAGO[f.formaPago]}
+                    <span className="my-3 border-t border-dashed border-chocolate/20" />
+                    <span className="block truncate font-semibold">
+                      {f.clienteNombre}
                     </span>
-                    <span className="col-start-2 row-span-2 row-start-1 text-right sm:col-start-4 sm:row-span-1">
-                      <span
-                        className={`block font-titulo text-xl tabular-nums ${anulada ? "text-chocolate-600 line-through" : ""}`}
-                      >
-                        {formatearDolares(f.totalCentavos)}
-                      </span>
-                      {anulada && (
-                        <span className="block text-xs font-semibold text-fucsia-700">
-                          Anulada
+                    <span className="block text-sm text-chocolate-600">
+                      {hora.format(f.emitidaEn)}
+                    </span>
+                    <span className="block truncate text-sm text-chocolate-600">
+                      {f.atendio}
+                      {f.caja ? ` · ${f.caja}` : ""}
+                    </span>
+                    <span className="mt-auto pt-3">
+                      <span className="mb-3 block border-t border-dashed border-chocolate/20" />
+                      <span className="flex items-end justify-between gap-3">
+                        <span className="rounded-full bg-crema-300/60 px-2.5 py-1 text-xs font-semibold text-chocolate-600">
+                          {FORMA_PAGO[f.formaPago]}
                         </span>
-                      )}
+                        <span className="text-right">
+                          <span className="block text-xs text-chocolate-600">
+                            Total
+                          </span>
+                          <span
+                            className={`block font-titulo text-2xl tabular-nums ${anulada ? "text-chocolate-600 line-through" : ""}`}
+                          >
+                            {formatearDolares(f.totalCentavos)}
+                          </span>
+                        </span>
+                      </span>
                     </span>
+                    {anulada && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-2 border-fucsia-700/70 px-3 py-1 text-lg font-bold tracking-[0.2em] text-fucsia-700/80 uppercase"
+                      >
+                        Anulada
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

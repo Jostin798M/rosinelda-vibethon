@@ -14,6 +14,7 @@ import { formatearDolares } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
 import { FiltrosCierres } from "./filtros-cierres";
 import { fechaHora, filtrosDeCierres, soloHora } from "./formato";
+import { IconoCierre } from "./icono-cierre";
 
 export const metadata = { title: "Cierres de caja" };
 
@@ -106,8 +107,21 @@ export default async function Cierres({
                     href={`/panel/cierres/${t.id}${filtrosTexto ? `?${new URLSearchParams({ volver: filtrosTexto })}` : ""}`}
                     transitionTypes={AVANZAR}
                     aria-label={`${t.caja}, ${t.cerradoPor ? `cerró ${t.cerradoPor}` : "sigue abierta"}, ${fechaHora.format(t.abiertoEn)}, ${estado}`}
-                    className="tarjeta-viva grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-papel px-5 py-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
+                    className="tarjeta-viva grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-papel px-4 py-3.5 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] sm:px-5"
                   >
+                    <IconoCierre
+                      estado={
+                        cuadre === null
+                          ? "abierta"
+                          : cuadre === "cuadra"
+                            ? "cuadro"
+                            : t.revision
+                              ? cuadre === "sobra"
+                                ? "sobro"
+                                : "falto"
+                              : "revisar"
+                      }
+                    />
                     <span className="min-w-0">
                       <span className="block text-lg">
                         {t.cerradoPor ? (
