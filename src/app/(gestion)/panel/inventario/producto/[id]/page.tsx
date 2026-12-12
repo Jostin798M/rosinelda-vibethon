@@ -54,6 +54,8 @@ export default async function PaginaProducto({
   // Si el producto es una sola materia prima servida (una bola, un
   // topping, un cono), «Bodega» lleva a esa materia prima para reponerla.
   const deBodega = veBodega && p.receta.length === 1 ? p.receta[0] : null;
+  // El ingrediente que se acabó (o se acaba primero), para ir a reponerlo.
+  const limitante = p.receta.find((l) => l.nombre === p.limitante) ?? null;
   const costo =
     costos && p.receta.every((l) => costos.get(l.insumoId) != null)
       ? Math.round(
@@ -211,9 +213,33 @@ export default async function PaginaProducto({
         </dl>
 
         {p.limitante && p.estado !== "disponible" && (
-          <p className="entrada rounded-2xl bg-fucsia-50 px-5 py-3 text-fucsia-700 [--paso:1]">
-            {p.estado === "agotado" ? "Se acabó" : "Se acaba primero"}:{" "}
-            <span className="font-semibold">{p.limitante.toLowerCase()}</span>
+          <p className="entrada flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-fucsia-50 px-5 py-3 text-fucsia-700 [--paso:1]">
+            <span>
+              {p.estado === "agotado" ? "Se acabó" : "Se acaba primero"}:{" "}
+              {limitante && veBodega ? (
+                <Link
+                  href={`/panel/inventario/${limitante.insumoId}`}
+                  transitionTypes={AVANZAR}
+                  className="font-semibold underline decoration-fucsia-700/40 underline-offset-2 hover:decoration-fucsia-700"
+                >
+                  {p.limitante.toLowerCase()}
+                </Link>
+              ) : (
+                <span className="font-semibold">
+                  {p.limitante.toLowerCase()}
+                </span>
+              )}
+            </span>
+            {limitante && veBodega && (
+              <Link
+                href={`/panel/inventario/${limitante.insumoId}`}
+                transitionTypes={AVANZAR}
+                className="inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+              >
+                Reponer en bodega
+                <Flecha />
+              </Link>
+            )}
           </p>
         )}
 
