@@ -23,6 +23,8 @@ import {
   loteInsumo,
   type MotivoAjuste,
   movimientoInventario,
+  producto,
+  receta,
   type TipoInsumo,
   type TipoMovimiento,
   type Unidad,
@@ -578,4 +580,14 @@ export async function costosPorUnidad(db: DbOTx, ahora = Date.now()) {
     if (Number(c.cantidad) > 0)
       costos.set(c.insumoId, Number(c.costo) / Number(c.cantidad));
   return costos;
+}
+
+/** Los productos cuya receta lleva este insumo (para ir a Productos). */
+export async function productosQueUsan(db: DbOTx, insumoId: number) {
+  return db
+    .select({ id: producto.id, nombre: producto.nombre })
+    .from(receta)
+    .innerJoin(producto, eq(producto.id, receta.productoId))
+    .where(and(eq(receta.insumoId, insumoId), eq(producto.activo, true)))
+    .orderBy(asc(producto.nombre));
 }

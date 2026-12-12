@@ -10,8 +10,8 @@ test.describe("inventario: materia prima (administración)", () => {
     test.slow();
     const nombre = `Prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
-    await irA(page, "Inventario");
-    await page.getByRole("link", { name: "Materia prima" }).click();
+    await irA(page, "Bodega");
+    await page.getByRole("link", { name: /^Inventario/ }).click();
     await page.getByRole("button", { name: "Nuevo insumo" }).click();
     await expect(
       page.getByRole("dialog", { name: "Nuevo insumo" }),
@@ -64,7 +64,7 @@ test.describe("inventario: materia prima (administración)", () => {
     test.slow();
     const nombre = `Copa prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
-    await irA(page, "Inventario");
+    await irA(page, "Bodega");
     await page.getByRole("button", { name: "Nuevo producto" }).click();
     const ventana = page.getByRole("dialog", { name: "Nuevo producto" });
     await ventana.getByLabel("Nombre").fill(nombre);
@@ -101,8 +101,8 @@ test.describe("inventario: materia prima (administración)", () => {
     page,
   }) => {
     await ingresar(page, "admin");
-    await irA(page, "Inventario");
-    await page.getByRole("link", { name: "Materia prima" }).click();
+    await irA(page, "Bodega");
+    await page.getByRole("link", { name: /^Inventario/ }).click();
     for (const tipo of ["Helados", "Frutas", "Conos y empaques"]) {
       await expect(page.getByRole("heading", { name: tipo })).toBeVisible();
     }
@@ -121,11 +121,11 @@ test.describe("inventario: productos (todos los roles)", () => {
     page,
   }) => {
     await ingresar(page, "cajero");
-    await irA(page, "Inventario");
+    await irA(page, "Bodega");
     await expect(
       page.getByText("Qué se puede ofrecer ahora y qué está agotado."),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Materia prima" })).toHaveCount(
+    await expect(page.getByRole("link", { name: /^Inventario/ })).toHaveCount(
       0,
     );
     await expect(

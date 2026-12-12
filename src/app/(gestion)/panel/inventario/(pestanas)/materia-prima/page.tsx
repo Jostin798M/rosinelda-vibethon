@@ -3,9 +3,9 @@ import { exigirPermiso } from "@/lib/sesion";
 import { datosDeInventario } from "../datos-pestanas";
 import { TarjetasInsumos } from "./tarjetas-insumos";
 
-export const metadata = { title: "Materia prima" };
+export const metadata = { title: "Inventario" };
 
-/** Pestaña Materia prima: solo administración. */
+/** Bodega › Inventario: la materia prima. Solo administración. */
 export default async function MateriaPrima({
   searchParams,
 }: {

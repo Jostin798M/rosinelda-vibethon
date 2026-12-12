@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
-import { VOLVER } from "@/components/movimiento/tipos";
+import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
 import {
   historialDeInsumo,
   lotesDeInsumo,
   NOMBRE_MOTIVO,
   obtenerInsumo,
+  productosQueUsan,
 } from "@/datos/inventario";
 import { db } from "@/db";
 import type { TipoMovimiento } from "@/db/esquema";
@@ -46,10 +47,11 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await exigirPermiso("insumos:consultar");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
-  const [insumo, movimientos, lotes] = await Promise.all([
+  const [insumo, movimientos, lotes, usan] = await Promise.all([
     obtenerInsumo(db, id),
     historialDeInsumo(db, id),
     lotesDeInsumo(db, id),
+    productosQueUsan(db, id),
   ]);
   if (!insumo) notFound();
   const editable = puede(user.role, "inventario:editar");
@@ -106,6 +108,31 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               )}
               {!insumo.activo && " · Inactivo"}
             </p>
+            {usan.length > 0 && (
+              <div className="mt-3">
+                <p className="mb-1.5 text-xs font-semibold text-chocolate-600">
+                  Se vende en Productos como
+                </p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {usan.slice(0, 6).map((u) => (
+                    <li key={u.id}>
+                      <Link
+                        href={`/panel/inventario/producto/${u.id}`}
+                        transitionTypes={AVANZAR}
+                        className="inline-block rounded-full bg-crema-200 px-3 py-1 text-sm font-semibold transition-colors hover:bg-fucsia-50 hover:text-fucsia-700"
+                      >
+                        {u.nombre}
+                      </Link>
+                    </li>
+                  ))}
+                  {usan.length > 6 && (
+                    <li className="px-2 py-1 text-sm text-chocolate-600">
+                      y {usan.length - 6} más
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
           </div>
         </header>
 
@@ -197,14 +224,14 @@ export default function PaginaInsumo({
 }: PageProps<"/panel/inventario/[id]">) {
   return (
     <Escena>
-      <section className="max-w-6xl">
+      <section>
         <Link
           href="/panel/inventario/materia-prima"
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
           <Flecha direccion="izquierda" className="mr-1" />
-          Materia prima
+          Inventario
         </Link>
         <Detalle params={params} />
       </section>

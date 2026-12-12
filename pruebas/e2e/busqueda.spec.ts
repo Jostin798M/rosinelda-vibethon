@@ -29,7 +29,7 @@ test.describe("búsquedas por sección", () => {
     await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByLabel("Buscar producto").fill("almíbar");
-    const ir = page.getByRole("link", { name: "Buscar en Materia prima" });
+    const ir = page.getByRole("link", { name: "Buscar en Inventario" });
     await expect(ir).toBeVisible();
     await ir.click();
     await expect(page).toHaveURL(/materia-prima\?q=/);
@@ -51,7 +51,7 @@ test.describe("búsquedas por sección", () => {
       page.getByText("No hay productos con esa búsqueda o filtro."),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Buscar en Materia prima" }),
+      page.getByRole("link", { name: "Buscar en Inventario" }),
     ).toHaveCount(0);
   });
 });

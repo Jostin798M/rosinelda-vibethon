@@ -1,7 +1,6 @@
 /**
- * Lo que comparten las tres pestañas del inventario: Productos (lo que se
- * vende suelto), Armar helado (bases, sabores y toppings: la porción y el
- * precio de cada parte) y Materia prima (el stock).
+ * Lo que comparten las dos listas de Bodega: Productos (lo que se vende
+ * suelto y las partes de «Armar helado») e Inventario (la materia prima).
  */
 import "server-only";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
@@ -13,15 +12,10 @@ import type { OtraSeccion } from "./buscar-en-otra";
 
 export const PESTANA = {
   productos: { seccion: "Productos", href: "/panel/inventario", orden: 0 },
-  armar: {
-    seccion: "Armar helado",
-    href: "/panel/inventario/armar-helado",
-    orden: 1,
-  },
   bodega: {
-    seccion: "Materia prima",
+    seccion: "Inventario",
     href: "/panel/inventario/materia-prima",
-    orden: 2,
+    orden: 1,
   },
 } as const;
 type Clave = keyof typeof PESTANA;
@@ -33,21 +27,20 @@ export async function datosDeInventario({
   conInactivos: boolean;
   conBodega: boolean;
 }) {
-  const [productos, insumos] = await Promise.all([
+  const [todos, insumos] = await Promise.all([
     disponibilidadDeProductos(db, { incluirInactivos: conInactivos }),
     conBodega ? listarInsumos(db) : null,
   ]);
+  // Primero lo que se vende suelto; después las partes de «Armar helado».
   const esParte = (p: { categoriaSlug: string }) =>
     PARTES_DE_HELADO.includes(p.categoriaSlug);
-  const sueltos = productos.filter((p) => !esParte(p));
-  const partes = productos.filter(esParte);
+  const productos = [
+    ...todos.filter((p) => !esParte(p)),
+    ...todos.filter(esParte),
+  ];
   const buscables: Partial<Record<Clave, { nombre: string; texto: string }[]>> =
     {
-      productos: sueltos.map((p) => ({
-        nombre: p.nombre,
-        texto: `${p.nombre} ${p.categoria}`,
-      })),
-      armar: partes.map((p) => ({
+      productos: productos.map((p) => ({
         nombre: p.nombre,
         texto: `${p.nombre} ${p.categoria}`,
       })),
@@ -58,7 +51,7 @@ export async function datosDeInventario({
         })),
       }),
     };
-  /** Las otras pestañas (con lo que tienen), para sugerir la búsqueda. */
+  /** La otra lista (con lo que tiene), para sugerir la búsqueda. */
   const otras = (actual: Clave): OtraSeccion[] =>
     (Object.keys(PESTANA) as Clave[])
       .filter((k) => k !== actual && buscables[k])
@@ -68,5 +61,5 @@ export async function datosDeInventario({
         otros: buscables[k] ?? [],
         haciaAdelante: PESTANA[k].orden > PESTANA[actual].orden,
       }));
-  return { sueltos, partes, insumos, otras };
+  return { productos, insumos, otras };
 }

@@ -5,8 +5,8 @@ import { datosDeInventario } from "./datos-pestanas";
 import { ProductosDisponibles } from "./productos-disponibles";
 
 /**
- * Pestaña Productos: lo que se vende suelto. Las partes del helado (bases,
- * sabores, toppings) están en su propia pestaña. La ven todos los roles.
+ * Bodega › Productos: lo que se vende suelto y las partes de «Armar
+ * helado» (bases, sabores, toppings). La ven todos los roles.
  */
 export default async function InventarioProductos({
   searchParams,
@@ -14,7 +14,7 @@ export default async function InventarioProductos({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { user } = await exigirPermiso("inventario:consultar");
-  const [{ sueltos, otras }, { q }] = await Promise.all([
+  const [{ productos, otras }, { q }] = await Promise.all([
     datosDeInventario({
       // Administración ve también lo que no está a la venta, para reactivarlo.
       conInactivos: puede(user.role, "catalogo:editar"),
@@ -27,7 +27,7 @@ export default async function InventarioProductos({
       <div className="entrada [--paso:1]">
         <ProductosDisponibles
           key={q ?? ""}
-          productos={sueltos}
+          productos={productos}
           otras={otras("productos")}
           busquedaInicial={q?.slice(0, 60) ?? ""}
         />
