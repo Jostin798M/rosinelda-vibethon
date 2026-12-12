@@ -48,6 +48,28 @@ export function MenuMovil({
     setCerrando(true);
   };
 
+  // Red de seguridad: si la animación de salida no termina (por ejemplo,
+  // porque Next ya escondió esta pantalla), se cierra igual. Un diálogo
+  // modal que se queda abierto deja inerte todo lo demás.
+  useEffect(() => {
+    if (!cerrando) return;
+    const t = setTimeout(() => {
+      setCerrando(false);
+      dialogo.current?.close();
+    }, 600);
+    return () => clearTimeout(t);
+  }, [cerrando]);
+
+  // Si el panel se desmonta o Next lo guarda oculto (al cerrar sesión, al
+  // ir al login), el menú se cierra en el acto.
+  useEffect(() => {
+    const d = dialogo.current;
+    return () => {
+      d?.close();
+      document.documentElement.classList.remove("menu-abierto");
+    };
+  }, []);
+
   // Al cambiar de página, el menú se guarda.
   // biome-ignore lint/correctness/useExhaustiveDependencies: debe correr cada vez que cambia la ruta.
   useEffect(() => {
@@ -58,7 +80,10 @@ export function MenuMovil({
     <>
       <button
         type="button"
-        onClick={() => dialogo.current?.showModal()}
+        onClick={() => {
+          dialogo.current?.showModal();
+          document.documentElement.classList.add("menu-abierto");
+        }}
         aria-haspopup="dialog"
         className="flex h-10 items-center gap-2.5 rounded-full bg-white/10 pr-4 pl-3 text-sm font-semibold text-leche active:scale-95"
       >
@@ -73,6 +98,9 @@ export function MenuMovil({
       <dialog
         ref={dialogo}
         aria-label="Menú"
+        onClose={() =>
+          document.documentElement.classList.remove("menu-abierto")
+        }
         onCancel={(e) => {
           e.preventDefault();
           cerrar();

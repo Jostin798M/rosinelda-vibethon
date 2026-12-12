@@ -16,10 +16,15 @@ export function BotonSalir() {
     <button
       type="button"
       disabled={saliendo}
-      onClick={async () => {
+      onClick={async (e) => {
+        // Si está dentro del menú del celular, se cierra ya, sin animación:
+        // la pantalla del panel queda oculta y un menú modal abierto
+        // bloquearía el login.
+        const menu = e.currentTarget.closest("dialog");
         setCerrando(true);
         await authCliente.signOut();
         setCerrando(false);
+        menu?.close();
         iniciarNavegacion(() => {
           router.replace("/ingresar", { transitionTypes: VOLVER });
           router.refresh();

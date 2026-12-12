@@ -263,14 +263,12 @@ html[data-historial="avanzar"] {
   from {
     opacity: 0;
     translate: 40px 0;
-    filter: blur(2px);
   }
 }
 @keyframes entrar-desde-izquierda {
   from {
     opacity: 0;
     translate: -40px 0;
-    filter: blur(2px);
   }
 }
 /* Las gotas del helado armado crecen despacio, como si se derritiera. */
@@ -294,12 +292,14 @@ html[data-historial="avanzar"] {
   from {
     opacity: 0;
     translate: var(--entrada-x, 0px) var(--entrada-y, 18px);
-    scale: 0.985;
   }
 }
+/* Sin desenfoque: en Safari un filter sobre capas de pantalla completa se
+   dibuja cuadro por cuadro sin la tarjeta gráfica y hacía lenta cada
+   navegación. El cruce queda solo con movimiento y opacidad. */
 @keyframes transformar-suave {
   40% {
-    filter: blur(1.5px);
+    opacity: 0.85;
   }
 }
 
@@ -308,6 +308,31 @@ html[data-historial="avanzar"] {
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+/* Logo del ingreso: cae y rebota al llegar, salta al entrar. */
+@keyframes logo-llega {
+  from {
+    opacity: 0;
+    translate: 0 -48px;
+    scale: 0.85;
+    rotate: -12deg;
+  }
+}
+@keyframes logo-celebra {
+  35% {
+    scale: 1.08;
+    rotate: -8deg;
+  }
+  65% {
+    scale: 0.98;
+    rotate: 5deg;
+  }
+}
+@keyframes girar {
+  to {
+    rotate: 360deg;
   }
 }
 
@@ -511,16 +536,163 @@ html.derritiendo::view-transition-new(root) {
   background: rgb(15 7 3 / 0.55);
   animation: aparecer-fondo 300ms ease-out both;
 }
+/* El cajón empieza 3 rem antes del borde de la pantalla: el rebote de
+   entrada lo pasa unos píxeles de su lugar y, sin ese tramo de más, se
+   veía un hueco entre el cajón y el borde del teléfono. */
+.cajon {
+  margin-left: -3rem;
+  width: calc(min(20rem, 86vw) + 3rem);
+}
 .cajon[open] {
   animation: cajon-entra 480ms var(--ease-rebote) both;
 }
+/* Al cerrar, el cajón se recoge acelerando (como algo que se guarda, no
+   que sale disparado) y el fondo se aclara al mismo ritmo, para que el
+   cajón no quede flotando sobre la página ya clara. Lo de adentro se
+   desvanece primero: así no se ve texto cortado cruzando el borde. */
 .cajon[data-cerrando] {
-  animation: cajon-sale 260ms var(--ease-suave) both;
+  animation: cajon-sale 280ms cubic-bezier(0.4, 0, 0.8, 0.4) both;
 }
 .cajon[data-cerrando]::backdrop {
-  animation: aparecer-fondo 260ms ease-in reverse both;
+  animation: desaparecer-fondo 280ms linear both;
 }
+.cajon[data-cerrando] .cajon-papel > * {
+  animation: desvanecer 120ms ease-out both;
+}
+/*
+ * Pantallas de carga del ingreso (ver ingresar/carga-*.tsx).
+ */
+/* Red de seguridad: si JavaScript no llegara a correr, la capa de carga
+   se quita sola y nunca bloquea el login. */
+.carga-inicial {
+  animation: carga-respaldo 0s 10s forwards;
+}
+@keyframes carga-respaldo {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+/* El color sube por el logo con borde ondulado, como chocolate. --p va de
+   0 a 1 y lo anima el propio CSS desde que se pinta la página (no espera
+   a JavaScript): sube rápido al principio y frena cerca del 85 %. Cuando
+   todo cargó, JavaScript lo termina desde donde iba (--desde) hasta 1.
+   100cqh es el alto del logo (container-type: size). */
+@property --p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.carga-llenado {
+  --tope: calc((1 - var(--p)) * 100cqh);
+  --ola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 19V16C12 16 10 4 22 4C34 4 32 16 44 16V19Z'/%3E%3C/svg%3E");
+  -webkit-mask:
+    var(--ola) 0 calc(var(--tope) - 9px) / 44px 10px repeat-x,
+    linear-gradient(#000 0 0) 0 var(--tope) / 100% 100% no-repeat;
+  mask:
+    var(--ola) 0 calc(var(--tope) - 9px) / 44px 10px repeat-x,
+    linear-gradient(#000 0 0) 0 var(--tope) / 100% 100% no-repeat;
+  animation: llenar 7s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+.carga-llenado[data-lleno] {
+  animation: llenar-fin 550ms var(--ease-suave) both;
+}
+@keyframes llenar {
+  from {
+    --p: 0.04;
+  }
+  to {
+    --p: 0.85;
+  }
+}
+@keyframes llenar-fin {
+  from {
+    --p: var(--desde, 0.85);
+  }
+  to {
+    --p: 1;
+  }
+}
+/* Al entrar al panel: el chocolate sube y cubre todo, con la ola arriba
+   moviéndose de lado mientras carga. */
+@keyframes subir-chocolate {
+  from {
+    translate: 0 calc(100% + 20px);
+  }
+}
+.ola-chocolate {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 19V16C12 16 10 4 22 4C34 4 32 16 44 16V19Z'/%3E%3C/svg%3E")
+    0 0 / 44px 19px repeat-x;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 19V16C12 16 10 4 22 4C34 4 32 16 44 16V19Z'/%3E%3C/svg%3E")
+    0 0 / 44px 19px repeat-x;
+  animation: ola-de-lado 1.2s linear infinite;
+}
+@keyframes ola-de-lado {
+  to {
+    -webkit-mask-position: 44px 0;
+    mask-position: 44px 0;
+  }
+}
+@keyframes punto {
+  0%,
+  100% {
+    opacity: 0.3;
+    translate: 0 0;
+  }
+  40% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+
+/* Login en computadores con pantalla baja (laptops de 700 px): la tarjeta
+   se compacta para no tocar los bordes. */
+@media (min-width: 1024px) and (max-height: 50rem) {
+  .ingreso-tarjeta {
+    padding: 2rem;
+  }
+  .ingreso-tarjeta h1 {
+    font-size: 2.5rem;
+  }
+  .ingreso-tarjeta form > :not(:last-child) {
+    margin-block-end: 1rem;
+  }
+}
+
+/* Columna de chocolate del login en computador: el mismo borde ondulado
+   del menú del celular, pintado con máscara en una franja propia para que
+   tome el color del tema (claro u oscuro). */
+.ingreso-cacao::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - 1px);
+  height: 19px;
+  background: var(--color-cacao);
+  --ola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 19'%3E%3Cpath d='M0 0V3C12 3 10 15 22 15C34 15 32 3 44 3V0Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--ola) left top / 44px 19px repeat-x;
+  mask: var(--ola) left top / 44px 19px repeat-x;
+}
+@media (min-width: 1024px) {
+  .ingreso-cacao::after {
+    inset-inline: auto;
+    inset-block: 0;
+    top: 0;
+    left: calc(100% - 1px);
+    width: 19px;
+    height: auto;
+    --ola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 44'%3E%3Cpath d='M0 0H3C3 12 15 10 15 22C15 34 3 32 3 44H0Z'/%3E%3C/svg%3E");
+    -webkit-mask: var(--ola) left top / 19px 44px repeat-y;
+    mask: var(--ola) left top / 19px 44px repeat-y;
+  }
+}
+
 .cajon-papel {
+  /* Los 3 rem de más que el cajón tiene fuera de la pantalla (ver .cajon)
+     también son chocolate. */
+  padding-left: calc(1.25rem + 3rem);
   /* Borde derecho ondulado: una sola onda continua (sale y entra con
      curvas suaves), como chocolate que chorrea, sin cortes entre olas.
      Se pinta como fondo (no como máscara) para que la orilla no deje una
@@ -553,8 +725,10 @@ html.derritiendo::view-transition-new(root) {
     gap: 0.75rem;
   }
 }
-/* Con el menú abierto, la página de atrás no se desplaza. */
-html:has(.cajon[open]) {
+/* Con el menú abierto, la página de atrás no se desplaza. Es una clase que
+   pone el menú (no html:has(...)): Safari vuelve a revisar los estilos de
+   toda la página con cada cambio cuando :has() cuelga de la raíz. */
+html.menu-abierto {
   overflow: hidden;
 }
 /* La lista se desliza sin barra visible, con un leve desvanecido abajo. */
@@ -565,6 +739,9 @@ html:has(.cajon[open]) {
 /* Modo oscuro: el cajón en un café más claro que la página, para que se
    note sobre el fondo y se vea su borde ondulado. */
 @media screen {
+  :root[data-tema="oscuro"] .ingreso-cacao {
+    --color-cacao: #3a2416;
+  }
   :root[data-tema="oscuro"] .cajon-papel {
     --color-cacao: #3a2416;
     --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 44'%3E%3Cpath fill='%233a2416' d='M0 0H3C3 12 15 10 15 22C15 34 3 32 3 44H0Z'/%3E%3C/svg%3E");
@@ -590,7 +767,17 @@ html:has(.cajon[open]) {
 }
 @keyframes cajon-sale {
   to {
-    translate: -105% 0;
+    translate: -110% 0;
+  }
+}
+@keyframes desaparecer-fondo {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes desvanecer {
+  to {
+    opacity: 0;
   }
 }
 @keyframes cajon-item {
