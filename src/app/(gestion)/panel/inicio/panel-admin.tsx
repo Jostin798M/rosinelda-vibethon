@@ -145,7 +145,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
         }
         paso={3}
       >
-        <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <Bloque
             nivel={3}
             titulo="Por reponer"
@@ -175,98 +175,94 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
               />
             )}
           </Bloque>
-          <div className="grid content-start gap-5">
-            <Bloque
-              nivel={3}
-              titulo="Cierres por revisar"
-              ayuda={
-                diferencias.pendientes === 0
-                  ? "Cierres que no cuadraron y esperan tu visto bueno."
-                  : `${diferencias.pendientes === 1 ? "1 cierre no cuadró y espera" : `${diferencias.pendientes} cierres no cuadraron y esperan`} tu visto bueno.`
-              }
-              accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
-            >
-              {porRevisar.length === 0 ? (
-                <p className="text-sm text-chocolate-600">Todo revisado.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {porRevisar.map((d) => (
-                    <li key={d.turnoId}>
-                      <Link
-                        href={`/panel/cierres/${d.turnoId}`}
-                        className="flex items-center gap-3 rounded-2xl bg-fucsia-50 px-4 py-3 text-sm transition-colors hover:bg-fucsia-50/70"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">
-                            {d.caja}:{" "}
-                            {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
-                            {formatearDolares(Math.abs(d.diferenciaCentavos))}
-                          </span>
-                          <span className="block truncate text-chocolate-600">
-                            {d.cerradoEn ? diaYHora.format(d.cerradoEn) : ""} ·{" "}
-                            {d.cerradoPor}
-                          </span>
+          <Bloque
+            nivel={3}
+            titulo="Cierres por revisar"
+            ayuda={
+              diferencias.pendientes === 0
+                ? "Cierres que no cuadraron y esperan tu visto bueno."
+                : `${diferencias.pendientes === 1 ? "1 cierre no cuadró y espera" : `${diferencias.pendientes} cierres no cuadraron y esperan`} tu visto bueno.`
+            }
+            accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
+          >
+            {porRevisar.length === 0 ? (
+              <p className="text-sm text-chocolate-600">Todo revisado.</p>
+            ) : (
+              <ul className="space-y-2">
+                {porRevisar.map((d) => (
+                  <li key={d.turnoId}>
+                    <Link
+                      href={`/panel/cierres/${d.turnoId}`}
+                      className="flex items-center gap-3 rounded-2xl bg-fucsia-50 px-4 py-3 text-sm transition-colors hover:bg-fucsia-50/70"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">
+                          {d.caja}:{" "}
+                          {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
+                          {formatearDolares(Math.abs(d.diferenciaCentavos))}
                         </span>
-                        <span className="shrink-0 font-semibold text-fucsia-700">
-                          Revisar
+                        <span className="block truncate text-chocolate-600">
+                          {d.cerradoEn ? diaYHora.format(d.cerradoEn) : ""} ·{" "}
+                          {d.cerradoPor}
                         </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Bloque>
-            <Bloque
-              nivel={3}
-              titulo="Cajas"
-              ayuda={
-                sinNadie.length > 0
-                  ? `${sinNadie.length === 1 ? "Una quedó" : `${sinNadie.length} quedaron`} abierta${sinNadie.length === 1 ? "" : "s"} sin nadie: hay que cerrarla${sinNadie.length === 1 ? "" : "s"}.`
-                  : "Las que están abiertas ahora."
-              }
-              accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
-            >
-              {abiertas.length === 0 ? (
-                <p className="text-sm text-chocolate-600">
-                  No hay ninguna caja abierta ahora.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {abiertas.map((c) => (
-                    <li key={c.id}>
-                      <Link
-                        href={`/panel/cierres/${c.turno?.id}`}
-                        className="flex items-center gap-3 rounded-2xl bg-crema-200/70 px-4 py-3 transition-colors hover:bg-crema-200"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-2.5 shrink-0 rounded-full bg-verde"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">
-                            {c.nombre}
-                          </span>
-                          <span className="block truncate text-sm text-chocolate-600">
-                            {c.ocupante?.nombre ?? "Sin nadie, falta cerrarla"}{" "}
-                            · desde las{" "}
-                            {c.turno ? hora.format(c.turno.abiertoEn) : ""}
-                          </span>
+                      </span>
+                      <span className="shrink-0 font-semibold text-fucsia-700">
+                        Revisar
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloque>
+          <Bloque
+            nivel={3}
+            titulo="Cajas"
+            ayuda={
+              sinNadie.length > 0
+                ? `${sinNadie.length === 1 ? "Una quedó" : `${sinNadie.length} quedaron`} abierta${sinNadie.length === 1 ? "" : "s"} sin nadie: hay que cerrarla${sinNadie.length === 1 ? "" : "s"}.`
+                : "Las que están abiertas ahora."
+            }
+            accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
+          >
+            {abiertas.length === 0 ? (
+              <p className="text-sm text-chocolate-600">
+                No hay ninguna caja abierta ahora.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {abiertas.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`/panel/cierres/${c.turno?.id}`}
+                      className="flex items-center gap-3 rounded-2xl bg-crema-200/70 px-4 py-3 transition-colors hover:bg-crema-200"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 shrink-0 rounded-full bg-verde"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{c.nombre}</span>
+                        <span className="block text-sm text-chocolate-600">
+                          {c.ocupante?.nombre ?? "Sin nadie, falta cerrarla"} ·
+                          desde las{" "}
+                          {c.turno ? hora.format(c.turno.abiertoEn) : ""}
                         </span>
-                        <span className="text-right">
-                          <span className="block font-semibold tabular-nums">
-                            {formatearDolares(c.resumen?.esperadoCentavos ?? 0)}
-                          </span>
-                          <span className="block text-xs text-chocolate-600">
-                            en efectivo
-                          </span>
+                      </span>
+                      <span className="text-right">
+                        <span className="block font-semibold tabular-nums">
+                          {formatearDolares(c.resumen?.esperadoCentavos ?? 0)}
                         </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Bloque>
-          </div>
+                        <span className="block text-xs text-chocolate-600">
+                          en efectivo
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloque>
         </div>
         <Suspense fallback={<EntradaAnalisisCargando />}>
           <EntradaAnalisis />
