@@ -10,6 +10,7 @@ import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
 import { coincideBusqueda } from "@/lib/texto";
 import { Retrato } from "../retrato";
+import { type Buscable, BuscarEnOtra } from "./buscar-en-otra";
 
 export type ProductoDisponible = {
   id: number;
@@ -64,12 +65,17 @@ const chip =
 
 export function ProductosDisponibles({
   productos,
+  insumos = null,
+  busquedaInicial = "",
 }: {
   productos: ProductoDisponible[];
+  /** Solo administración: la materia prima, para sugerir buscar allá. */
+  insumos?: Buscable[] | null;
+  busquedaInicial?: string;
 }) {
   const [categoria, setCategoria] = useState<number | null>(null);
   const [estado, setEstado] = useState<EstadoDisponibilidad | null>(null);
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
   const completa = useListaCompleta();
   const texto = useDeferredValue(busqueda);
 
@@ -83,6 +89,11 @@ export function ProductosDisponibles({
   );
   const cuenta = (e: EstadoDisponibilidad) =>
     enCategoria.filter((p) => p.activo && p.estado === e).length;
+  const sinCoincidencias =
+    texto.trim() !== "" &&
+    !productos.some((p) =>
+      coincideBusqueda(`${p.nombre} ${p.categoria}`, texto),
+    );
   const visibles = enCategoria.filter(
     (p) => estado === null || (p.activo && p.estado === estado),
   );
@@ -97,6 +108,15 @@ export function ProductosDisponibles({
         aria-label="Buscar producto"
         className={`${claseCampo} sm:max-w-sm`}
       />
+      {sinCoincidencias && (
+        <BuscarEnOtra
+          texto={texto}
+          otros={insumos}
+          seccion="Materia prima"
+          href="/panel/inventario/materia-prima"
+          haciaAdelante
+        />
+      )}
       {/* Resumen que también filtra: lo primero que se mira al empezar el turno. */}
       <div className="grid grid-cols-3 gap-2 sm:max-w-xl">
         {(["disponible", "pocas", "agotado"] as const).map((e) => (

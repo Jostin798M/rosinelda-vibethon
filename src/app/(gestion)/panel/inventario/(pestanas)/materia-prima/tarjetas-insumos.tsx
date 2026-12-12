@@ -11,6 +11,7 @@ import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { coincideBusqueda } from "@/lib/texto";
 import { Nivel } from "../../nivel";
 import { Retrato, type Tono } from "../../retrato";
+import { type Buscable, BuscarEnOtra } from "../buscar-en-otra";
 
 export type InsumoTarjeta = {
   id: number;
@@ -110,8 +111,17 @@ function ordenPorTipo<T extends { tipo: TipoInsumo }>(lista: T[]) {
   );
 }
 
-export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
-  const [busqueda, setBusqueda] = useState("");
+export function TarjetasInsumos({
+  insumos,
+  productos,
+  busquedaInicial = "",
+}: {
+  insumos: InsumoTarjeta[];
+  /** Los productos, para sugerir buscar allá si aquí no hay nada. */
+  productos: Buscable[];
+  busquedaInicial?: string;
+}) {
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
   const [soloBajos, setSoloBajos] = useState(false);
   const [tipo, setTipo] = useState<TipoInsumo | null>(null);
   const texto = useDeferredValue(busqueda);
@@ -123,6 +133,11 @@ export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
       (tipo === null || i.tipo === tipo) &&
       coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
   );
+  const sinCoincidencias =
+    texto.trim() !== "" &&
+    !insumos.some((i) =>
+      coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
+    );
   // Primero los primeros grupos; el resto se dibuja justo después.
   const dibujar = completa
     ? visibles
@@ -156,6 +171,16 @@ export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
           Bajo el mínimo · {bajos}
         </button>
       </div>
+
+      {sinCoincidencias && (
+        <BuscarEnOtra
+          texto={texto}
+          otros={productos}
+          seccion="Productos"
+          href="/panel/inventario"
+          haciaAdelante={false}
+        />
+      )}
 
       <div className="-mx-4 flex gap-2 sin-barra overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         <button
