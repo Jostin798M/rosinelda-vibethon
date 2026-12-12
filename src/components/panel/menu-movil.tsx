@@ -26,11 +26,13 @@ export function MenuMovil({
   nombre,
   rol,
   avatar,
+  logo,
 }: {
   enlaces: Enlace[];
   nombre: string;
   rol: string;
   avatar: string | null | undefined;
+  logo: string;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [cerrando, setCerrando] = useState(false);
@@ -194,7 +196,7 @@ export function MenuMovil({
                 <p className="text-sm text-leche/60">{rol}</p>
               </div>
             </div>
-            <BotonSalir />
+            <BotonSalir logo={logo} nombre={nombre} />
           </div>
         </div>
       </dialog>

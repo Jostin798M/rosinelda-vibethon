@@ -43,6 +43,7 @@ async function Usuario() {
           nombre={user.name}
           rol={NOMBRE_ROL[user.role ?? ""] ?? user.role ?? ""}
           avatar={user.image}
+          logo={urlMedio("sitio/logo-insignia.png")}
         />
       </div>
       <div
@@ -59,7 +60,10 @@ async function Usuario() {
           </div>
         </div>
         <div className="mt-5 space-y-4">
-          <BotonSalir />
+          <BotonSalir
+            logo={urlMedio("sitio/logo-insignia.png")}
+            nombre={user.name}
+          />
         </div>
       </div>
     </div>

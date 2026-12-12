@@ -26,7 +26,16 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * formulario, y el logo con sus letras viaja a su lugar exacto.
  */
 export function CargaInicial({ logo }: { logo: string }) {
-  const [visible, setVisible] = useState(() => !yaSeMostro);
+  // Al llegar cerrando sesión (sin carga completa) tampoco aparece: ya
+  // está la capa de salida encima.
+  const [visible, setVisible] = useState(
+    () =>
+      !yaSeMostro &&
+      !(
+        typeof document !== "undefined" &&
+        document.documentElement.classList.contains("saliendo-panel")
+      ),
+  );
   const [desvanecer, setDesvanecer] = useState(false);
   const logoCarga = useRef<HTMLDivElement>(null);
   const cortinaRef = useRef<HTMLDivElement>(null);
