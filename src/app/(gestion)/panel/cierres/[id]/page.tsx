@@ -94,17 +94,24 @@ export default async function Cierre({
               <p className="text-sm text-chocolate-600">Cierre de caja</p>
               <h1 className="text-3xl">{r.caja}</h1>
             </div>
-            <div className="text-sm sm:text-right">
-              <p>
-                Abrió {r.abiertoPor} · {fechaHora.format(r.abiertoEn)}
-              </p>
+            <div className="sm:text-right">
               {r.cerradoEn ? (
-                <p>
-                  Cerró {r.cerradoPor} · {soloHora.format(r.cerradoEn)}
+                <p className="text-lg">
+                  <span className="text-chocolate-600">Cerró </span>
+                  <span className="font-semibold">{r.cerradoPor}</span>
+                  <span className="text-chocolate-600">
+                    {" "}
+                    · {soloHora.format(r.cerradoEn)}
+                  </span>
                 </p>
               ) : (
-                <p className="font-semibold text-verde">Sigue abierta</p>
+                <p className="text-lg font-semibold text-verde">
+                  Sigue abierta
+                </p>
               )}
+              <p className="text-sm text-chocolate-600">
+                Abrió {r.abiertoPor} · {fechaHora.format(r.abiertoEn)}
+              </p>
             </div>
           </header>
 

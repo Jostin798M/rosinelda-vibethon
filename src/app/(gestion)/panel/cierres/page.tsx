@@ -28,8 +28,8 @@ export default async function Cierres({
         <div className="entrada mb-8">
           <h1 className="text-4xl">Cierres de caja</h1>
           <p className="mt-2 max-w-2xl text-chocolate-600">
-            Cada vez que se abrió una caja: quién, cuánto debía haber, cuánto se
-            contó y si cuadró.
+            Cada vez que se abrió una caja: quién la cerró, cuánto se contó y si
+            cuadró. Los que no cuadraron esperan la revisión de administración.
           </p>
         </div>
         {turnos.length === 0 ? (
@@ -54,39 +54,74 @@ export default async function Cierres({
                   <Link
                     href={`/panel/cierres/${t.id}`}
                     transitionTypes={AVANZAR}
-                    aria-label={`${t.caja}, ${fechaHora.format(t.abiertoEn)}, ${estado}`}
-                    className="tarjeta-viva grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-papel px-5 py-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] sm:grid-cols-[8rem_1fr_auto_auto]"
+                    aria-label={`${t.caja}, ${t.cerradoPor ? `cerró ${t.cerradoPor}` : "sigue abierta"}, ${fechaHora.format(t.abiertoEn)}, ${estado}`}
+                    className="tarjeta-viva grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-papel px-5 py-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
                   >
-                    <span className="font-semibold">{t.caja}</span>
-                    <span className="text-sm text-chocolate-600 sm:order-none">
-                      {fechaHora.format(t.abiertoEn)}
-                      {t.cerradoEn && (
-                        <>
-                          {" "}
-                          <Flecha className="text-chocolate-600/70" />{" "}
-                          {soloHora.format(t.cerradoEn)}
-                        </>
-                      )}{" "}
-                      · {t.abiertoPor}
-                      {t.cerradoPor && t.cerradoPor !== t.abiertoPor
-                        ? ` / ${t.cerradoPor}`
-                        : ""}
+                    <span className="min-w-0">
+                      <span className="block text-lg">
+                        {t.cerradoPor ? (
+                          <>
+                            <span className="text-chocolate-600">Cerró </span>
+                            <span className="font-semibold">
+                              {t.cerradoPor}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-chocolate-600">
+                              La abrió{" "}
+                            </span>
+                            <span className="font-semibold">
+                              {t.abiertoPor}
+                            </span>
+                          </>
+                        )}
+                        <span className="text-chocolate-600"> · {t.caja}</span>
+                      </span>
+                      <span className="block text-sm text-chocolate-600">
+                        {fechaHora.format(t.abiertoEn)}
+                        {t.cerradoEn && (
+                          <>
+                            {" "}
+                            <Flecha className="text-chocolate-600/70" />{" "}
+                            {soloHora.format(t.cerradoEn)}
+                          </>
+                        )}
+                        {t.cerradoPor && t.cerradoPor !== t.abiertoPor
+                          ? ` · la abrió ${t.abiertoPor}`
+                          : ""}
+                      </span>
                     </span>
-                    <span className="text-right tabular-nums max-sm:col-start-2 max-sm:row-start-1">
-                      {t.contadoCentavos !== null
-                        ? formatearDolares(t.contadoCentavos)
-                        : ""}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-center text-xs font-semibold ${
-                        cuadre === null
-                          ? "bg-verde/15 text-verde"
-                          : cuadre === "cuadra"
-                            ? "bg-crema-300 text-chocolate-600"
-                            : "bg-fucsia-50 text-fucsia-700"
-                      }`}
-                    >
-                      {estado}
+                    <span className="flex flex-col items-end gap-1">
+                      {t.contadoCentavos !== null && (
+                        <span className="tabular-nums">
+                          {formatearDolares(t.contadoCentavos)}
+                        </span>
+                      )}
+                      <span className="flex flex-wrap justify-end gap-1">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-center text-xs font-semibold ${
+                            cuadre === null
+                              ? "bg-verde/15 text-verde"
+                              : cuadre === "cuadra"
+                                ? "bg-crema-300 text-chocolate-600"
+                                : "bg-fucsia-50 text-fucsia-700"
+                          }`}
+                        >
+                          {estado}
+                        </span>
+                        {cuadre !== null && cuadre !== "cuadra" && (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                              t.revision
+                                ? "bg-crema-200 text-chocolate-600"
+                                : "bg-amarillo text-chocolate"
+                            }`}
+                          >
+                            {t.revision ? "Revisado" : "Por revisar"}
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </Link>
                 </li>

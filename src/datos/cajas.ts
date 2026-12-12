@@ -768,6 +768,7 @@ export async function listarTurnos(
       cerradoPor: cerro.name,
       esperadoCentavos: turnoCaja.esperadoCentavos,
       contadoCentavos: turnoCaja.contadoCentavos,
+      revision: turnoCaja.revision,
     })
     .from(turnoCaja)
     .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))
