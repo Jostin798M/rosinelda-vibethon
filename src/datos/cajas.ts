@@ -11,7 +11,21 @@
  * Las ventas anuladas no cuentan. Tarjeta y transferencia se muestran
  * aparte: no están en el cajón.
  */
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import type { DbOTx } from "@/db/conexion";
@@ -751,12 +765,80 @@ export async function cerrarTurno(
 export const CIERRES_POR_PAGINA = 30;
 
 /** Turnos, los más recientes primero (abiertos y cerrados). */
+export const ESTADOS_CIERRE = [
+  "abierta",
+  "cuadro",
+  "sobro",
+  "falto",
+  "por_revisar",
+] as const;
+export type EstadoCierre = (typeof ESTADOS_CIERRE)[number];
+
+export type FiltrosCierres = {
+  cajaId?: number;
+  /** Quien la cerró (o la abrió, si sigue abierta). */
+  usuarioId?: string;
+  estado?: EstadoCierre;
+  desde?: Date;
+  hasta?: Date;
+};
+
+/** Cajas y personas que aparecen en los cierres, para los filtros. */
+export async function opcionesDeCierres(db: DbOTx) {
+  const [cajas, personas] = await Promise.all([
+    db
+      .select({ id: caja.id, nombre: caja.nombre })
+      .from(caja)
+      .orderBy(asc(caja.nombre)),
+    db
+      .selectDistinct({ id: usuario.id, nombre: usuario.name })
+      .from(turnoCaja)
+      .innerJoin(
+        usuario,
+        or(
+          eq(usuario.id, turnoCaja.cerradoPor),
+          eq(usuario.id, turnoCaja.abiertoPor),
+        ),
+      )
+      .orderBy(asc(usuario.name)),
+  ]);
+  return { cajas, personas };
+}
+
 export async function listarTurnos(
   db: DbOTx,
-  { pagina = 1 }: { pagina?: number } = {},
+  { pagina = 1, ...f }: { pagina?: number } & FiltrosCierres = {},
 ) {
   const abrio = alias(usuario, "abrio");
   const cerro = alias(usuario, "cerro");
+  const diferencia = sql`(${turnoCaja.contadoCentavos} - ${turnoCaja.esperadoCentavos})`;
+  const cerrado = eq(turnoCaja.estado, "cerrado");
+  const porEstado: Record<EstadoCierre, SQL | undefined> = {
+    abierta: eq(turnoCaja.estado, "abierto"),
+    cuadro: and(cerrado, eq(diferencia, 0)),
+    sobro: and(cerrado, gt(diferencia, 0)),
+    falto: and(cerrado, lt(diferencia, 0)),
+    por_revisar: and(
+      cerrado,
+      sql`${diferencia} <> 0`,
+      isNull(turnoCaja.revision),
+    ),
+  };
+  const filtro = and(
+    f.cajaId ? eq(turnoCaja.cajaId, f.cajaId) : undefined,
+    f.usuarioId
+      ? or(
+          eq(turnoCaja.cerradoPor, f.usuarioId),
+          and(
+            isNull(turnoCaja.cerradoPor),
+            eq(turnoCaja.abiertoPor, f.usuarioId),
+          ),
+        )
+      : undefined,
+    f.estado ? porEstado[f.estado] : undefined,
+    f.desde ? gte(turnoCaja.abiertoEn, f.desde) : undefined,
+    f.hasta ? lt(turnoCaja.abiertoEn, f.hasta) : undefined,
+  );
   const filas = await db
     .select({
       id: turnoCaja.id,
@@ -774,6 +856,7 @@ export async function listarTurnos(
     .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))
     .innerJoin(abrio, eq(abrio.id, turnoCaja.abiertoPor))
     .leftJoin(cerro, eq(cerro.id, turnoCaja.cerradoPor))
+    .where(filtro)
     .orderBy(desc(turnoCaja.abiertoEn), desc(turnoCaja.id))
     .limit(CIERRES_POR_PAGINA + 1)
     .offset((Math.max(1, pagina) - 1) * CIERRES_POR_PAGINA);

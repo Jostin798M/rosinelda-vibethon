@@ -2,26 +2,71 @@ import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
-import { listarTurnos } from "@/datos/cajas";
+import {
+  ESTADOS_CIERRE,
+  type EstadoCierre,
+  listarTurnos,
+  opcionesDeCierres,
+} from "@/datos/cajas";
 import { db } from "@/db";
 import { cuadreDe } from "@/lib/cajas";
 import { formatearDolares } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
+import { FiltrosCierres } from "./filtros-cierres";
 import { fechaHora, soloHora } from "./formato";
 
 export const metadata = { title: "Cierres de caja" };
 
+type Parametros = {
+  pagina?: string;
+  caja?: string;
+  persona?: string;
+  estado?: string;
+  desde?: string;
+  hasta?: string;
+};
+
+/** Un día (AAAA-MM-DD) a la medianoche de Ecuador (UTC−5). */
+const diaEcuador = (dia: string | undefined, masDias = 0) => {
+  if (!dia || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return undefined;
+  const d = new Date(`${dia}T00:00:00-05:00`);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return new Date(d.getTime() + masDias * 86_400_000);
+};
+
 export default async function Cierres({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string }>;
+  searchParams: Promise<Parametros>;
 }) {
   await exigirPermiso("cierres:consultar");
-  const pagina = Math.max(
-    1,
-    Math.floor(Number((await searchParams).pagina) || 1),
-  );
-  const { turnos, hayMas } = await listarTurnos(db, { pagina });
+  const sp = await searchParams;
+  const pagina = Math.max(1, Math.floor(Number(sp.pagina) || 1));
+  const estado = ESTADOS_CIERRE.includes(sp.estado as EstadoCierre)
+    ? (sp.estado as EstadoCierre)
+    : undefined;
+  const filtros = {
+    cajaId: Number(sp.caja) || undefined,
+    usuarioId: sp.persona || undefined,
+    estado,
+    desde: diaEcuador(sp.desde),
+    hasta: diaEcuador(sp.hasta, 1),
+  };
+  const hayFiltros = Object.values(filtros).some(Boolean);
+  const [{ turnos, hayMas }, opciones] = await Promise.all([
+    listarTurnos(db, { pagina, ...filtros }),
+    opcionesDeCierres(db),
+  ]);
+  const aPagina = (n: number) => {
+    const q = new URLSearchParams(
+      Object.entries(sp).filter(([k, v]) => k !== "pagina" && v) as [
+        string,
+        string,
+      ][],
+    );
+    if (n > 1) q.set("pagina", String(n));
+    return `/panel/cierres?${q}`;
+  };
   return (
     <Escena>
       <section className="max-w-5xl">
@@ -32,9 +77,14 @@ export default async function Cierres({
             cuadró. Los que no cuadraron esperan la revisión de administración.
           </p>
         </div>
+        <div className="entrada mb-4 [--paso:1]">
+          <FiltrosCierres {...opciones} />
+        </div>
         {turnos.length === 0 ? (
           <p className="entrada rounded-3xl bg-papel p-8 text-center text-chocolate-600 [--paso:1]">
-            Todavía no se ha abierto ninguna caja.
+            {hayFiltros
+              ? "Ningún cierre coincide con esos filtros."
+              : "Todavía no se ha abierto ninguna caja."}
           </p>
         ) : (
           <ul className="entrada space-y-2 [--paso:1]">
@@ -141,7 +191,7 @@ export default async function Cierres({
             className="mt-6 flex justify-between text-sm font-semibold"
           >
             {pagina > 1 ? (
-              <Link href={`/panel/cierres?pagina=${pagina - 1}`}>
+              <Link href={aPagina(pagina - 1)}>
                 <Flecha direccion="izquierda" className="mr-1" />
                 Más recientes
               </Link>
@@ -149,7 +199,7 @@ export default async function Cierres({
               <span />
             )}
             {hayMas && (
-              <Link href={`/panel/cierres?pagina=${pagina + 1}`}>
+              <Link href={aPagina(pagina + 1)}>
                 Anteriores
                 <Flecha className="ml-1" />
               </Link>
