@@ -46,7 +46,7 @@ export default function Ingresar() {
             aria-hidden="true"
             viewBox="0 0 100 40"
             preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full origin-top animate-[gotear_1.4s_var(--ease-suave)_both] text-white/[0.06] lg:h-28"
+            className="tras-carga pointer-events-none absolute inset-x-0 top-0 h-16 w-full origin-top animate-[gotear_1.8s_cubic-bezier(0.45,0,0.25,1)_both] text-white/[0.06] lg:h-28"
           >
             <path
               fill="currentColor"
@@ -54,7 +54,7 @@ export default function Ingresar() {
             />
           </svg>
 
-          <p className="relative hidden self-start text-sm tracking-wide text-leche/60 lg:block">
+          <p className="tras-carga relative hidden animate-[aparecer_500ms_var(--ease-suave)_300ms_both] self-start text-sm tracking-wide text-leche/60 lg:block">
             Rosinelda · panel del personal
           </p>
 
@@ -75,7 +75,7 @@ export default function Ingresar() {
             <Bienvenida />
           </div>
 
-          <p className="relative hidden self-stretch border-t border-white/10 pt-6 text-center text-sm text-leche/55 lg:block">
+          <p className="tras-carga relative hidden animate-[aparecer_500ms_var(--ease-suave)_500ms_both] self-stretch border-t border-white/10 pt-6 text-center text-sm text-leche/55 lg:block">
             Heladería · frutería · cafetería · Bartolomé García y Teodoro Gómez,
             Ibarra
           </p>

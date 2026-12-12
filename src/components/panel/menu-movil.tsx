@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
@@ -35,6 +35,7 @@ export function MenuMovil({
   const dialogo = useRef<HTMLDialogElement>(null);
   const [cerrando, setCerrando] = useState(false);
   const ruta = usePathname();
+  const router = useRouter();
   const actual = enlaces.findIndex(({ href }) => estaActiva(href, ruta));
 
   const cerrar = () => {
@@ -59,6 +60,26 @@ export function MenuMovil({
     }, 600);
     return () => clearTimeout(t);
   }, [cerrando]);
+
+  // Al elegir una sección, primero se guarda el menú y recién después se
+  // cambia de página. Si se navegara a la vez, la página nueva entraría
+  // (con su transición) por encima del menú que todavía se está cerrando.
+  const ir = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+    tipos: string[],
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
+      return;
+    e.preventDefault();
+    cerrar();
+    if (href === ruta) return;
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(
+      () => router.push(href, { transitionTypes: tipos }),
+      quieto ? 0 : 290,
+    );
+  };
 
   // Si el panel se desmonta o Next lo guarda oculto (al cerrar sesión, al
   // ir al login), el menú se cierra en el acto.
@@ -146,6 +167,7 @@ export function MenuMovil({
                   <Link
                     href={href}
                     transitionTypes={i < actual ? VOLVER : AVANZAR}
+                    onClick={(e) => ir(e, href, i < actual ? VOLVER : AVANZAR)}
                     aria-current={i === actual ? "page" : undefined}
                     className="cajon-enlace flex items-center gap-4 rounded-2xl px-4 py-3.5 font-titulo text-2xl leading-tight text-leche/75 aria-[current=page]:bg-leche aria-[current=page]:text-cacao"
                   >

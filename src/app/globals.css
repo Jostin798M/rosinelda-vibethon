@@ -613,6 +613,15 @@ html.derritiendo::view-transition-new(root) {
     --p: 1;
   }
 }
+/* Mientras la carga inicial tapa el login, lo que vive en la columna de
+   chocolate (el chorreado, el saludo, los textos) espera en su primer
+   cuadro: así, cuando el barrido termina, el chocolate se derrite y los
+   textos aparecen en vez de estar ya ahí de golpe. Se usa el hermano
+   «~» (no :has(), que es caro en Safari). */
+.carga-inicial ~ aside .tras-carga {
+  animation-play-state: paused;
+}
+
 /* Al entrar al panel: el chocolate sube y cubre todo, con la ola arriba
    moviéndose de lado mientras carga. */
 @keyframes subir-chocolate {
@@ -635,6 +644,23 @@ html.derritiendo::view-transition-new(root) {
     mask-position: 44px 0;
   }
 }
+/* Al llegar al panel desde el login, la capa de chocolate sigue encima
+   (ver carga-panel.tsx): el cambio de página va sin transición y los
+   bloques del panel esperan para entrar cuando el chocolate se retira. */
+html.entrando-panel::view-transition-group(*),
+html.entrando-panel::view-transition-old(*),
+html.entrando-panel::view-transition-new(*) {
+  animation: none;
+}
+html.entrando-panel .entrada {
+  animation-play-state: paused;
+}
+/* La barra del panel es recta: las ondas se van durante el barrido. */
+.ingreso-cacao.sin-ola::after {
+  opacity: 0;
+  transition: opacity 450ms ease;
+}
+
 @keyframes punto {
   0%,
   100% {

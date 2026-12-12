@@ -31,7 +31,7 @@ export function Bienvenida() {
   return (
     <div className="mt-16 hidden h-20 text-center lg:block">
       {hoy && (
-        <div className="animate-[aparecer_500ms_var(--ease-suave)_400ms_both]">
+        <div className="tras-carga animate-[aparecer_500ms_var(--ease-suave)_200ms_both]">
           <p className="font-titulo text-4xl text-leche">{hoy.saludo}</p>
           <p className="mt-2 text-leche/60 first-letter:uppercase">
             {hoy.fecha}
