@@ -7,6 +7,7 @@ import {
   Aviso,
   BotonGuardar,
   Campo,
+  CampoFecha,
   Interruptor,
 } from "@/components/ui/formulario";
 import { Selector } from "@/components/ui/selector";
@@ -109,23 +110,23 @@ export function FormularioIngreso({
         ayuda="Opcional, pero con esto el análisis calcula en dólares."
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo
+        <CampoFecha
           etiqueta="Llegó el"
           nombre="entrada"
-          type="date"
           max={hoy}
           estado={estado}
-          value={entrada}
-          onChange={(e) => setEntrada(e.target.value)}
+          valor={entrada}
+          alCambiar={setEntrada}
+          placeholder="Hoy"
         />
-        <Campo
+        <CampoFecha
           etiqueta="Vence el"
           nombre="expira"
-          type="date"
           min={entrada}
           estado={estado}
-          value={expira}
-          onChange={(e) => setExpiraEscrita(e.target.value)}
+          valor={expira}
+          alCambiar={setExpiraEscrita}
+          placeholder="No vence"
           ayuda={
             vidaUtilDias
               ? `Propuesto: dura ${vidaUtilDias} ${vidaUtilDias === 1 ? "día" : "días"}.`
@@ -642,23 +643,23 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
               }
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo
+              <CampoFecha
                 etiqueta="Llegó el"
                 nombre="entrada"
-                type="date"
                 max={hoy}
                 estado={estado}
-                value={entrada}
-                onChange={(e) => setEntrada(e.target.value)}
+                valor={entrada}
+                alCambiar={setEntrada}
+                placeholder="Hoy"
               />
-              <Campo
+              <CampoFecha
                 etiqueta="Vence el"
                 nombre="expira"
-                type="date"
                 min={entrada}
                 estado={estado}
-                value={expira}
-                onChange={(e) => setExpiraEscrita(e.target.value)}
+                valor={expira}
+                alCambiar={setExpiraEscrita}
+                placeholder="No vence"
                 ayuda={
                   nVida
                     ? `Propuesto: dura ${nVida} ${nVida === 1 ? "día" : "días"}.`
