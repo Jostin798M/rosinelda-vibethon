@@ -99,6 +99,13 @@
       "when": 1797054142374,
       "tag": "0013_revision_de_descuadres",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797058683231,
+      "tag": "0014_ingredientes_quitados",
+      "breakpoints": true
     }
   ]
 }

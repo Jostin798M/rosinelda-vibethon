@@ -20,6 +20,7 @@ import {
   type EstadoFactura,
   factura,
   IDENTIFICACION_CONSUMIDOR_FINAL,
+  insumo,
   type MetodoPago,
   mesa,
   movimientoInventario,
@@ -34,6 +35,7 @@ import {
   venta,
   ventaDetalle,
 } from "@/db/esquema";
+import { formatearCantidad } from "@/lib/cantidades";
 import {
   calcularTotales,
   calcularVuelto,
@@ -62,6 +64,8 @@ export type LineaPedido = {
   nota?: string | null;
   /** Las partes de un helado armado comparten grupo. */
   grupo?: string | null;
+  /** Ingredientes de la receta que el cliente no quiere (ids de insumo). */
+  sin?: number[] | null;
 };
 
 const MAXIMO_NOTAS = 1000;
@@ -75,8 +79,24 @@ export function componerNotas(
   lineas: readonly LineaPedido[],
   nombres: ReadonlyMap<number, string>,
   general?: string | null,
+  {
+    insumos = new Map(),
+    faltantes = [],
+  }: {
+    /** Nombres de los insumos, para escribir «sin crema». */
+    insumos?: ReadonlyMap<number, string>;
+    /** Lo que no había en bodega y se vendió igual. */
+    faltantes?: readonly string[];
+  } = {},
 ) {
   const notas: string[] = [];
+  const sinTexto = (l: LineaPedido) =>
+    (l.sin ?? [])
+      .flatMap((id) => {
+        const n = insumos.get(id);
+        return n ? [`sin ${n.toLowerCase()}`] : [];
+      })
+      .join(", ");
   const grupos = new Set<string>();
   for (const l of lineas) {
     if (l.grupo) {
@@ -90,12 +110,14 @@ export function componerNotas(
         return x.cantidad > 1 ? `${n} ×${x.cantidad}` : n;
       });
       notas.push(`Helado (${que.join(", ")}): ${nota}`);
-    } else if (l.nota?.trim()) {
-      notas.push(
-        `${nombres.get(l.productoId) ?? "Producto"}: ${l.nota.trim()}`,
-      );
+    } else {
+      const texto = [sinTexto(l), l.nota?.trim()].filter(Boolean).join(", ");
+      if (texto)
+        notas.push(`${nombres.get(l.productoId) ?? "Producto"}: ${texto}`);
     }
   }
+  if (faltantes.length)
+    notas.push(`No había en bodega: ${faltantes.join(", ")}`);
   if (general?.trim()) notas.push(`Pedido: ${general.trim()}`);
   return notas.length ? notas.join(" · ").slice(0, MAXIMO_NOTAS) : null;
 }
@@ -132,6 +154,11 @@ export type PedidoACobrar = {
   pedidoMesaId?: number;
   /** Turno de la caja donde se cobra (debe estar abierto). */
   turnoId?: number;
+  /**
+   * Vender aunque falte algún ingrediente (caja ya avisó): se descuenta
+   * lo que hay y lo que faltó queda en las notas. Sin esto, falla.
+   */
+  conFaltantes?: boolean;
 };
 
 export type ResultadoCobro =
@@ -325,28 +352,69 @@ async function idCliente(tx: Tx, c: ClienteFactura) {
   return fila;
 }
 
-/** Cuánto de cada insumo consume el pedido, según las recetas. */
-async function consumoDeInsumos(tx: Tx, lineas: LineaPedido[]) {
+/**
+ * Qué insumos se descuentan del pedido, según las recetas y sin lo que
+ * el cliente no quiso. Si se acepta vender con faltantes, se descuenta
+ * solo lo que hay (la bodega nunca queda en negativo) y se anota lo que
+ * faltó; un producto sin ninguno de sus insumos sigue sin poder venderse.
+ */
+async function consumoDeInsumos(
+  tx: Tx,
+  lineas: readonly LineaPedido[],
+  conFaltantes: boolean,
+) {
+  const ids = [...new Set(lineas.map((l) => l.productoId))];
   const filas = await tx
     .select({
       productoId: receta.productoId,
       insumoId: receta.insumoId,
       cantidad: receta.cantidad,
+      nombre: insumo.nombre,
+      unidad: insumo.unidad,
+      stock: insumo.stockActual,
+      producto: producto.nombre,
     })
     .from(receta)
-    .where(
-      inArray(
-        receta.productoId,
-        lineas.map((l) => l.productoId),
-      ),
+    .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+    .innerJoin(producto, eq(producto.id, receta.productoId))
+    .where(inArray(receta.productoId, ids));
+  const nombres = new Map(filas.map((f) => [f.insumoId, f.nombre]));
+  const stock = new Map(filas.map((f) => [f.insumoId, f.stock]));
+  const unidad = new Map(filas.map((f) => [f.insumoId, f.unidad]));
+  const necesita = new Map<number, number>();
+  for (const l of lineas) {
+    const sin = new Set(l.sin ?? []);
+    const partes = filas.filter(
+      (f) => f.productoId === l.productoId && !sin.has(f.insumoId),
     );
-  const porProducto = new Map(lineas.map((l) => [l.productoId, l.cantidad]));
-  const consumo = new Map<number, number>();
-  for (const r of filas) {
-    const n = (porProducto.get(r.productoId) ?? 0) * r.cantidad;
-    consumo.set(r.insumoId, (consumo.get(r.insumoId) ?? 0) + n);
+    if (
+      conFaltantes &&
+      partes.length > 0 &&
+      partes.every((f) => (stock.get(f.insumoId) ?? 0) < f.cantidad)
+    )
+      throw new ErrorDeNegocio(
+        `«${partes[0].producto}» está agotado: no hay ninguno de sus ingredientes.`,
+      );
+    for (const f of partes)
+      necesita.set(
+        f.insumoId,
+        (necesita.get(f.insumoId) ?? 0) + f.cantidad * l.cantidad,
+      );
   }
-  return consumo;
+  const consumo = new Map<number, number>();
+  const faltantes: string[] = [];
+  for (const [id, n] of necesita) {
+    const hay = stock.get(id) ?? 0;
+    const usa = conFaltantes ? Math.min(n, hay) : n;
+    if (usa > 0) consumo.set(id, usa);
+    if (usa < n) {
+      const u = unidad.get(id);
+      faltantes.push(
+        `${(nombres.get(id) ?? "").toLowerCase()}${u ? ` (${formatearCantidad(n - usa, u)})` : ""}`,
+      );
+    }
+  }
+  return { consumo, faltantes, nombres };
 }
 
 export async function cobrarPedido(
@@ -423,6 +491,11 @@ export async function cobrarPedido(
         cajaId = t.cajaId;
       }
       const c = await idCliente(tx, pedido.cliente);
+      const { consumo, faltantes, nombres } = await consumoDeInsumos(
+        tx,
+        pedido.lineas,
+        pedido.conFaltantes ?? false,
+      );
 
       const [v] = await tx
         .insert(venta)
@@ -445,6 +518,7 @@ export async function cobrarPedido(
             pedido.lineas,
             new Map(detalle.map((d) => [d.productoId, d.nombre])),
             pedido.nota,
+            { insumos: nombres, faltantes },
           ),
         })
         .returning({ id: venta.id });
@@ -509,7 +583,7 @@ export async function cobrarPedido(
         })
         .returning({ id: factura.id });
 
-      for (const [insumoId, cantidad] of await consumoDeInsumos(tx, lineas)) {
+      for (const [insumoId, cantidad] of consumo) {
         await moverStock(tx, {
           insumoId,
           tipo: "venta",

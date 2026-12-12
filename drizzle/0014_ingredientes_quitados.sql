@@ -1,0 +1,1 @@
+ALTER TABLE `pedido_mesa_item` ADD `sin` text;

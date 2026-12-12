@@ -104,6 +104,8 @@ export const pedidoMesaItem = sqliteTable(
      * + bolas + salsa). Todos los del mismo helado llevan el mismo valor.
      */
     grupo: text(),
+    /** Ingredientes de la receta que el cliente no quiere (ids de insumo). */
+    sin: text({ mode: "json" }).$type<number[]>(),
     usuarioId: text()
       .notNull()
       .references(() => usuario.id, { onDelete: "restrict" }),

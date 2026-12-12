@@ -168,6 +168,55 @@ describe("cobrar un pedido", () => {
     expect(await stock(barquillos)).toBe(stockAntes);
   });
 
+  it("sin los ingredientes que el cliente no quiere: no se descuentan", async () => {
+    const antes = await stock(barquillos);
+    const r = await cobrarPedido(db, {
+      ...base(),
+      lineas: [{ productoId: copa, cantidad: 1, sin: [barquillos] }],
+      pago: { metodo: "efectivo", recibidoCentavos: 10_000 },
+    });
+    if (!r.aprobado) throw new Error("debía aprobarse");
+    expect(await stock(barquillos)).toBe(antes);
+    const v = await db.query.venta.findFirst({
+      where: eq(t.venta.id, r.ventaId),
+    });
+    expect(v?.notas).toBe("Copa Tropical: sin barquillos");
+  });
+
+  it("con faltantes aceptados: descuenta lo que hay y anota lo que faltó", async () => {
+    // Quedan barquillos para una sola copa (lleva 2).
+    await db
+      .update(t.insumo)
+      .set({ stockActual: 3 })
+      .where(eq(t.insumo.id, barquillos));
+    await expect(
+      cobrarPedido(db, {
+        ...base(),
+        lineas: [{ productoId: copa, cantidad: 2 }],
+        pago: { metodo: "efectivo", recibidoCentavos: 10_000 },
+      }),
+    ).rejects.toThrow(/No hay suficiente barquillos/);
+    const r = await cobrarPedido(db, {
+      ...base(),
+      lineas: [{ productoId: copa, cantidad: 2 }],
+      pago: { metodo: "efectivo", recibidoCentavos: 10_000 },
+      conFaltantes: true,
+    });
+    if (!r.aprobado) throw new Error("debía aprobarse");
+    expect(await stock(barquillos)).toBe(0);
+    const v = await db.query.venta.findFirst({
+      where: eq(t.venta.id, r.ventaId),
+    });
+    expect(v?.notas).toBe("No había en bodega: barquillos (1 unidad)");
+    // Al anular vuelve solo lo que de verdad salió.
+    await anularVenta(db, r.ventaId, "Prueba de faltantes", cajero);
+    expect(await stock(barquillos)).toBe(3);
+    await db
+      .update(t.insumo)
+      .set({ stockActual: 200 })
+      .where(eq(t.insumo.id, barquillos));
+  });
+
   it("rechaza efectivo insuficiente y datos de factura inválidos", async () => {
     await expect(
       cobrarPedido(db, {

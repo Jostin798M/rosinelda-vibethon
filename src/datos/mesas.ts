@@ -144,6 +144,8 @@ export type LineaRonda = {
   nota?: string | null;
   /** Productos de un mismo helado armado llevan el mismo grupo. */
   grupo?: string | null;
+  /** Ingredientes que el cliente no quiere (ids de insumo). */
+  sin?: number[] | null;
 };
 
 /** Agrega una ronda a la cuenta. Todos los productos de la ronda llevan la misma hora. */
@@ -178,6 +180,7 @@ export async function agregarRonda(
       cantidad: l.cantidad,
       nota: l.nota?.trim() || null,
       grupo: l.grupo || null,
+      sin: l.sin?.length ? l.sin : null,
       usuarioId,
       creadoEn: ahora,
     })),
@@ -309,6 +312,7 @@ export async function cobrarMesa(
       cantidad: pedidoMesaItem.cantidad,
       nota: pedidoMesaItem.nota,
       grupo: pedidoMesaItem.grupo,
+      sin: pedidoMesaItem.sin,
     })
     .from(pedidoMesaItem)
     .where(eq(pedidoMesaItem.pedidoId, pedidoId))
