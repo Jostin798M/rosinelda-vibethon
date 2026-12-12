@@ -26,7 +26,7 @@ export default function NuevoInsumo() {
           Materia prima
         </Link>
         <h1 className="entrada mb-8 text-4xl [--paso:1]">Nuevo insumo</h1>
-        <div className="entrada [--paso:2]">
+        <div className="entrada max-w-2xl [--paso:2]">
           <Formulario />
         </div>
       </section>
