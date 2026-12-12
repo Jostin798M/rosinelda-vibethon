@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ingresar, irA } from "./ayudas";
+import { elegir, ingresar, irA } from "./ayudas";
 
 test.describe("inventario: materia prima (administración)", () => {
   test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
@@ -11,6 +11,7 @@ test.describe("inventario: materia prima (administración)", () => {
     const nombre = `Prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
     await irA(page, "Inventario");
+    await page.getByRole("link", { name: "Materia prima" }).click();
     await page.getByRole("button", { name: "Nuevo insumo" }).click();
     await expect(
       page.getByRole("dialog", { name: "Nuevo insumo" }),
@@ -21,7 +22,10 @@ test.describe("inventario: materia prima (administración)", () => {
     await page.getByLabel("Cantidad que tienes ahora").fill("1500");
     await page.getByLabel("Avisarme cuando quede menos de").fill("500");
     await page.getByLabel("Lo que cabe en la bodega (opcional)").fill("400");
-    await page.getByText("Lácteos y cremas", { exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByText("Lácteos y cremas", { exact: true })
+      .click();
     await page.getByRole("button", { name: "Crear insumo" }).click();
     await expect(
       page.getByText(
@@ -52,6 +56,33 @@ test.describe("inventario: materia prima (administración)", () => {
     await page.getByRole("button", { name: "Registrar ajuste" }).click();
     await expect(page.getByText("Ajuste registrado.")).toBeVisible();
     await expect(page.getByText("−200 ml")).toBeVisible();
+  });
+
+  test("crea un producto con su receta desde la ventana de Productos", async ({
+    page,
+  }, info) => {
+    test.slow();
+    const nombre = `Copa prueba ${info.project.name} ${Date.now()}`;
+    await ingresar(page, "admin");
+    await irA(page, "Inventario");
+    await page.getByRole("button", { name: "Nuevo producto" }).click();
+    const ventana = page.getByRole("dialog", { name: "Nuevo producto" });
+    await ventana.getByLabel("Nombre").fill(nombre);
+    await ventana.getByText("Copas y helados", { exact: true }).click();
+    await ventana.getByLabel("Precio").fill("3,50");
+    await ventana.getByRole("button", { name: "Crear producto" }).click();
+    await expect(
+      ventana.getByText(
+        "Agrega al menos un insumo, para descontarlo al vender.",
+      ),
+    ).toBeVisible();
+
+    await ventana.getByRole("button", { name: "+ Agregar insumo" }).click();
+    await elegir(ventana, "Insumo 1", "Leche");
+    await ventana.getByLabel("Cantidad 1").fill("120");
+    await ventana.getByRole("button", { name: "Crear producto" }).click();
+    await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
+    await expect(page.getByText("Copas y helados · $3,50")).toBeVisible();
   });
 
   test("no permite dos insumos con el mismo nombre", async ({ page }) => {
@@ -97,6 +128,9 @@ test.describe("inventario: productos (todos los roles)", () => {
     );
     await expect(
       page.getByRole("button", { name: "Nuevo insumo" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Nuevo producto" }),
     ).toHaveCount(0);
     await expect(page.getByText("Copa Rosinelda")).toBeVisible();
     await expect(

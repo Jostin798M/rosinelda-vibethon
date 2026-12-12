@@ -1,4 +1,7 @@
 import { Pestanas } from "@/components/panel/pestanas";
+import { listarCategorias } from "@/datos/catalogo";
+import { listarInsumos } from "@/datos/inventario";
+import { db } from "@/db";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { NuevoInsumo } from "../nuevo-insumo";
@@ -12,6 +15,21 @@ export const metadata = { title: "Inventario" };
 async function Encabezado() {
   const { user } = await exigirPermiso("inventario:consultar");
   const veBodega = puede(user.role, "insumos:consultar");
+  // Para la ventana «Nuevo producto / Nuevo insumo» (solo administración).
+  const datosNuevo =
+    puede(user.role, "inventario:editar") && puede(user.role, "catalogo:editar")
+      ? await Promise.all([listarCategorias(db), listarInsumos(db)]).then(
+          ([categorias, insumos]) => ({
+            categorias: categorias.map(({ id, nombre }) => ({ id, nombre })),
+            insumos: insumos.map(({ id, nombre, unidad, tipo }) => ({
+              id,
+              nombre,
+              unidad,
+              tipo,
+            })),
+          }),
+        )
+      : null;
   return (
     <div className="mb-6 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -23,7 +41,12 @@ async function Encabezado() {
               : "Qué se puede ofrecer ahora y qué está agotado."}
           </p>
         </div>
-        {puede(user.role, "inventario:editar") && <NuevoInsumo />}
+        {datosNuevo && (
+          <NuevoInsumo
+            categorias={datosNuevo.categorias}
+            insumos={datosNuevo.insumos}
+          />
+        )}
       </div>
       {veBodega && (
         <Pestanas
