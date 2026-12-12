@@ -182,9 +182,19 @@ export function FormularioIngreso() {
                     onClick={() => olvidar(c)}
                     aria-label={`Olvidar a ${c.nombre} en este dispositivo`}
                     title="Olvidar en este dispositivo"
-                    className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-chocolate text-[0.7rem] leading-none text-leche opacity-0 transition-opacity group-hover/cuenta:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                    className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-rojo text-white opacity-0 shadow-sm ring-2 ring-papel transition-[opacity,scale] group-hover/cuenta:opacity-100 hover:scale-110 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                   >
-                    ×
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      className="size-2.5"
+                    >
+                      <path d="M3 3l6 6M9 3l-6 6" />
+                    </svg>
                   </button>
                 </li>
               );
