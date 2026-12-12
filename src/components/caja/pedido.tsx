@@ -221,9 +221,9 @@ export function CatalogoCaja({
   const [categoria, setCategoria] = useState<number | null>(null);
   const completo = useListaCompleta();
   const texto = useDeferredValue(busqueda);
-  // Con «Armar helado», los conos, sabores y toppings sueltos sobran en el
-  // catálogo: se eligen dentro del armador. Siguen saliendo al buscarlos
-  // (por ejemplo, una porción extra de grageas para una copa).
+  // Con «Armar helado», los conos, sabores y toppings sueltos no están en
+  // el catálogo, tampoco al buscar: se eligen dentro del armador. Si la
+  // búsqueda coincide con alguno, se ofrece abrir el armador.
   const catalogo = sePuedeArmar
     ? productos.filter((p) => !PARTES_DE_HELADO.includes(p.categoriaSlug))
     : productos;
@@ -232,12 +232,21 @@ export function CatalogoCaja({
   ];
   const enPedido = unidadesPorProducto(lineas);
   const { restante } = simularPedido(productos, lineas);
+  const partesBuscadas =
+    sePuedeArmar && texto
+      ? productos.filter(
+          (p) =>
+            PARTES_DE_HELADO.includes(p.categoriaSlug) &&
+            coincideBusqueda(`${p.nombre} ${p.categoria}`, texto),
+        )
+      : [];
   const verArmar =
     sePuedeArmar &&
-    !texto &&
-    (categoria === null ||
-      productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ===
-        "copas");
+    (texto
+      ? partesBuscadas.length > 0
+      : categoria === null ||
+        productos.find((p) => p.categoriaId === categoria)?.categoriaSlug ===
+          "copas");
   const masBarato = (slug: string) =>
     Math.min(
       ...productos
@@ -245,7 +254,7 @@ export function CatalogoCaja({
         .map((p) => p.precioCentavos),
     );
   const desde = sePuedeArmar ? masBarato("conos") + masBarato("sabores") : 0;
-  const visibles = (texto ? productos : catalogo).filter(
+  const visibles = catalogo.filter(
     (p) =>
       (categoria === null || p.categoriaId === categoria) &&
       coincideBusqueda(`${p.nombre} ${p.categoria}`, texto),
@@ -290,6 +299,19 @@ export function CatalogoCaja({
           alCerrar={() => setArmando(false)}
           alAgregar={alArmar}
         />
+      )}
+      {partesBuscadas.length > 0 && (
+        <p className="rounded-2xl bg-fucsia-50 px-4 py-3 text-sm text-fucsia-700">
+          <span className="font-semibold">
+            {partesBuscadas
+              .slice(0, 3)
+              .map((p) => p.nombre)
+              .join(", ")}
+            {partesBuscadas.length > 3 ? "…" : ""}
+          </span>{" "}
+          {partesBuscadas.length === 1 ? "se elige" : "se eligen"} dentro de
+          «Armar helado».
+        </p>
       )}
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
         {verArmar && (
@@ -345,7 +367,7 @@ export function CatalogoCaja({
           />
         ))}
       </ul>
-      {visibles.length === 0 && (
+      {visibles.length === 0 && !verArmar && (
         <p className="rounded-2xl border border-dashed border-chocolate/20 px-5 py-10 text-center text-chocolate-600">
           No hay productos con esa búsqueda.
         </p>
