@@ -10,6 +10,7 @@ import { costosPorUnidad, listarInsumos } from "@/datos/inventario";
 import { db } from "@/db";
 import { formatearCantidad } from "@/lib/cantidades";
 import { formatearDolares } from "@/lib/dinero";
+import { PARTES_DE_HELADO } from "@/lib/partes-helado";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { Retrato } from "../../retrato";
@@ -45,18 +46,21 @@ export default async function PaginaProducto({
     editable ? costosPorUnidad(db) : null,
   ]);
   if (!p) notFound();
+  const esParte = PARTES_DE_HELADO.includes(p.categoriaSlug);
   const mayor = Math.max(1, ...p.receta.map((l) => l.alcanza));
 
   return (
     <Escena>
       <section className="max-w-6xl">
         <Link
-          href="/panel/inventario"
+          href={
+            esParte ? "/panel/inventario/armar-helado" : "/panel/inventario"
+          }
           transitionTypes={VOLVER}
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
           <Flecha direccion="izquierda" className="mr-1" />
-          Productos
+          {esParte ? "Armar helado" : "Productos"}
         </Link>
         <div
           className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${editable ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}

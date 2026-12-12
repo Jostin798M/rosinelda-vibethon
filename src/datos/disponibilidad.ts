@@ -125,6 +125,7 @@ export async function detalleDeProducto(db: DbOTx, id: number) {
       destacado: producto.destacado,
       categoriaId: producto.categoriaId,
       categoria: categoria.nombre,
+      categoriaSlug: categoria.slug,
     })
     .from(producto)
     .innerJoin(categoria, eq(categoria.id, producto.categoriaId))

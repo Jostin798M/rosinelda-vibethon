@@ -10,7 +10,7 @@ import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
 import { coincideBusqueda } from "@/lib/texto";
 import { Retrato } from "../retrato";
-import { type Buscable, BuscarEnOtra } from "./buscar-en-otra";
+import { BuscarEnOtra, type OtraSeccion } from "./buscar-en-otra";
 
 export type ProductoDisponible = {
   id: number;
@@ -65,13 +65,15 @@ const chip =
 
 export function ProductosDisponibles({
   productos,
-  insumos = null,
+  otras = [],
   busquedaInicial = "",
+  placeholder = "Buscar producto…",
 }: {
   productos: ProductoDisponible[];
-  /** Solo administración: la materia prima, para sugerir buscar allá. */
-  insumos?: Buscable[] | null;
+  /** Otras pestañas donde sugerir la búsqueda si aquí no hay nada. */
+  otras?: OtraSeccion[];
   busquedaInicial?: string;
+  placeholder?: string;
 }) {
   const [categoria, setCategoria] = useState<number | null>(null);
   const [estado, setEstado] = useState<EstadoDisponibilidad | null>(null);
@@ -104,19 +106,11 @@ export function ProductosDisponibles({
         type="search"
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar producto…"
+        placeholder={placeholder}
         aria-label="Buscar producto"
         className={`${claseCampo} sm:max-w-sm`}
       />
-      {sinCoincidencias && (
-        <BuscarEnOtra
-          texto={texto}
-          otros={insumos}
-          seccion="Materia prima"
-          href="/panel/inventario/materia-prima"
-          haciaAdelante
-        />
-      )}
+      {sinCoincidencias && <BuscarEnOtra texto={texto} secciones={otras} />}
       {/* Resumen que también filtra: lo primero que se mira al empezar el turno. */}
       <div className="grid grid-cols-3 gap-2 sm:max-w-xl">
         {(["disponible", "pocas", "agotado"] as const).map((e) => (

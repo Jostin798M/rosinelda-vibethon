@@ -11,7 +11,7 @@ import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { coincideBusqueda } from "@/lib/texto";
 import { Nivel } from "../../nivel";
 import { Retrato, type Tono } from "../../retrato";
-import { type Buscable, BuscarEnOtra } from "../buscar-en-otra";
+import { BuscarEnOtra, type OtraSeccion } from "../buscar-en-otra";
 
 export type InsumoTarjeta = {
   id: number;
@@ -113,12 +113,12 @@ function ordenPorTipo<T extends { tipo: TipoInsumo }>(lista: T[]) {
 
 export function TarjetasInsumos({
   insumos,
-  productos,
+  otras,
   busquedaInicial = "",
 }: {
   insumos: InsumoTarjeta[];
-  /** Los productos, para sugerir buscar allá si aquí no hay nada. */
-  productos: Buscable[];
+  /** Las otras pestañas, para sugerir buscar allá si aquí no hay nada. */
+  otras: OtraSeccion[];
   busquedaInicial?: string;
 }) {
   const [busqueda, setBusqueda] = useState(busquedaInicial);
@@ -172,15 +172,7 @@ export function TarjetasInsumos({
         </button>
       </div>
 
-      {sinCoincidencias && (
-        <BuscarEnOtra
-          texto={texto}
-          otros={productos}
-          seccion="Productos"
-          href="/panel/inventario"
-          haciaAdelante={false}
-        />
-      )}
+      {sinCoincidencias && <BuscarEnOtra texto={texto} secciones={otras} />}
 
       <div className="-mx-4 flex gap-2 sin-barra overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         <button

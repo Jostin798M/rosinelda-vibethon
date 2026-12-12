@@ -9,8 +9,8 @@ import { NuevoInsumo } from "../nuevo-insumo";
 export const metadata = { title: "Inventario" };
 
 /**
- * Encabezado común. Administración ve las dos pestañas; caja y meseros
- * solo la de productos (la materia prima no la necesitan para atender).
+ * Encabezado común. Todos ven Productos y Armar helado; Materia prima
+ * solo administración (caja no la necesita para atender).
  */
 async function Encabezado() {
   const { user } = await exigirPermiso("inventario:consultar");
@@ -51,19 +51,22 @@ async function Encabezado() {
           />
         )}
       </div>
-      {veBodega && (
-        <Pestanas
-          etiqueta="Vistas del inventario"
-          nombre="inventario-pestana"
-          pestanas={[
-            { href: "/panel/inventario", titulo: "Productos" },
-            {
-              href: "/panel/inventario/materia-prima",
-              titulo: "Materia prima",
-            },
-          ]}
-        />
-      )}
+      <Pestanas
+        etiqueta="Vistas del inventario"
+        nombre="inventario-pestana"
+        pestanas={[
+          { href: "/panel/inventario", titulo: "Productos" },
+          { href: "/panel/inventario/armar-helado", titulo: "Armar helado" },
+          ...(veBodega
+            ? [
+                {
+                  href: "/panel/inventario/materia-prima",
+                  titulo: "Materia prima",
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   );
 }
