@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { Flecha } from "@/components/ui/flecha";
-import { resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
+import { ocupanteDe, resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { repartir, revisionDeCierre } from "@/datos/revision";
 import { db } from "@/db";
@@ -12,6 +12,7 @@ import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { BotonImprimir } from "../../facturas/[id]/acciones-factura";
 import { fechaHora, soloHora } from "../formato";
+import { LiberarCaja } from "./liberar-caja";
 import { RevisarDescuadre } from "./revisar-descuadre";
 
 export const metadata = { title: "Cierre de caja" };
@@ -30,9 +31,10 @@ export default async function Cierre({
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
   });
-  const [traslados, revision] = await Promise.all([
+  const [traslados, revision, ocupante] = await Promise.all([
     trasladosDeTurno(db, id),
     revisionDeCierre(db, id),
+    r.estado === "abierto" ? ocupanteDe(db, id) : null,
   ]);
   const descuadre =
     r.estado === "cerrado" &&
@@ -106,6 +108,21 @@ export default async function Cierre({
             </div>
           </header>
 
+          {r.estado === "abierto" &&
+            (ocupante ? (
+              puede(user.role, "cierres:revisar") && (
+                <LiberarCaja
+                  turnoId={id}
+                  caja={r.caja}
+                  ocupante={ocupante.nombre}
+                />
+              )
+            ) : (
+              <p className="rounded-2xl bg-crema px-5 py-4 text-sm">
+                <span className="font-semibold">Nadie está en esta caja.</span>{" "}
+                Quien la elija en Caja puede seguir cobrando en ella o cerrarla.
+              </p>
+            ))}
           {cuadre !== null && (
             <p
               className={`rounded-2xl px-5 py-4 text-center text-lg font-semibold ${
@@ -287,7 +304,8 @@ export default async function Cierre({
                     <span>
                       De {t.desde} a {t.hacia}
                       {t.intercambio ? ", intercambiando cajones" : ""} (lo hizo{" "}
-                      {t.quien}). El dinero y las ventas vinieron con él.
+                      {t.quien}). El dinero y las ventas se movieron con el
+                      cajón.
                     </span>
                   </li>
                 ))}

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { liberarCaja } from "@/datos/cajas";
 import { revisarDescuadre } from "@/datos/revision";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
@@ -61,5 +62,25 @@ export async function revisarDescuadreAccion(
     );
   } catch (error) {
     return fallo(error, valores);
+  }
+}
+
+/**
+ * Libera una caja abierta cuya persona se fue sin cerrarla: queda abierta
+ * sin nadie, con su dinero, para que alguien entre y la cierre.
+ */
+export async function liberarCajaAccion(
+  turnoId: number,
+  _: EstadoAccion,
+): Promise<EstadoAccion> {
+  await exigirPermiso("cierres:revisar");
+  try {
+    const nombre = await liberarCaja(db, turnoId);
+    revalidatePath("/panel", "layout");
+    return exito(
+      `Listo: ${nombre.split(" ")[0]} ya no está en esta caja. Quien entre a ella puede cerrarla.`,
+    );
+  } catch (error) {
+    return fallo(error);
   }
 }
