@@ -263,14 +263,12 @@ html[data-historial="avanzar"] {
   from {
     opacity: 0;
     translate: 40px 0;
-    filter: blur(2px);
   }
 }
 @keyframes entrar-desde-izquierda {
   from {
     opacity: 0;
     translate: -40px 0;
-    filter: blur(2px);
   }
 }
 /* Las gotas del helado armado crecen despacio, como si se derritiera. */
@@ -294,12 +292,14 @@ html[data-historial="avanzar"] {
   from {
     opacity: 0;
     translate: var(--entrada-x, 0px) var(--entrada-y, 18px);
-    scale: 0.985;
   }
 }
+/* Sin desenfoque: en Safari un filter sobre capas de pantalla completa se
+   dibuja cuadro por cuadro sin la tarjeta gráfica y hacía lenta cada
+   navegación. El cruce queda solo con movimiento y opacidad. */
 @keyframes transformar-suave {
   40% {
-    filter: blur(1.5px);
+    opacity: 0.85;
   }
 }
 
@@ -568,8 +568,10 @@ html.derritiendo::view-transition-new(root) {
     gap: 0.75rem;
   }
 }
-/* Con el menú abierto, la página de atrás no se desplaza. */
-html:has(.cajon[open]) {
+/* Con el menú abierto, la página de atrás no se desplaza. Es una clase que
+   pone el menú (no html:has(...)): Safari vuelve a revisar los estilos de
+   toda la página con cada cambio cuando :has() cuelga de la raíz. */
+html.menu-abierto {
   overflow: hidden;
 }
 /* La lista se desliza sin barra visible, con un leve desvanecido abajo. */

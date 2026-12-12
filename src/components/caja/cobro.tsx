@@ -106,7 +106,7 @@ export function Cobro({
       ref={dialogo}
       onClose={alCerrar}
       aria-labelledby="titulo-cobro"
-      className="m-auto max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-none bg-crema p-0 text-chocolate backdrop:bg-chocolate/50 backdrop:backdrop-blur-sm open:animate-[aparecer_0.25s_var(--ease-suave)] sm:max-h-[92dvh] sm:rounded-3xl"
+      className="m-auto max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-none bg-crema p-0 text-chocolate backdrop:bg-chocolate/60 open:animate-[aparecer_0.25s_var(--ease-suave)] sm:max-h-[92dvh] sm:rounded-3xl"
     >
       {/*
         Se envía a mano (no con action={…}) para que React NO reinicie el

@@ -64,7 +64,10 @@ export function MenuMovil({
   // ir al login), el menú se cierra en el acto.
   useEffect(() => {
     const d = dialogo.current;
-    return () => d?.close();
+    return () => {
+      d?.close();
+      document.documentElement.classList.remove("menu-abierto");
+    };
   }, []);
 
   // Al cambiar de página, el menú se guarda.
@@ -77,7 +80,10 @@ export function MenuMovil({
     <>
       <button
         type="button"
-        onClick={() => dialogo.current?.showModal()}
+        onClick={() => {
+          dialogo.current?.showModal();
+          document.documentElement.classList.add("menu-abierto");
+        }}
         aria-haspopup="dialog"
         className="flex h-10 items-center gap-2.5 rounded-full bg-white/10 pr-4 pl-3 text-sm font-semibold text-leche active:scale-95"
       >
@@ -92,6 +98,9 @@ export function MenuMovil({
       <dialog
         ref={dialogo}
         aria-label="Menú"
+        onClose={() =>
+          document.documentElement.classList.remove("menu-abierto")
+        }
         onCancel={(e) => {
           e.preventDefault();
           cerrar();
