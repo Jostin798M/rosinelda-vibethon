@@ -8,6 +8,7 @@ import {
   crearInsumo,
   darDeBajaLote,
   editarInsumo,
+  eliminarInsumo,
   registrarAjuste,
   registrarIngreso,
   registrarMerma,
@@ -330,4 +331,20 @@ export async function bajaLoteAccion(
   }
   refrescar();
   return exito("Lote dado de baja.");
+}
+
+/** Elimina un insumo (ver eliminarInsumo) y vuelve a la bodega. */
+export async function eliminarInsumoAccion(
+  id: number,
+  _p: EstadoAccion,
+  _f: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("inventario:editar");
+  try {
+    await eliminarInsumo(db, id);
+  } catch (error) {
+    return fallo(error);
+  }
+  refrescar();
+  redirect("/panel/inventario/materia-prima");
 }

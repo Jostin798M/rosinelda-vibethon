@@ -134,6 +134,13 @@
       "when": 1797111147499,
       "tag": "0018_pedir_reposicion",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797111766081,
+      "tag": "0019_eliminar_productos_e_insumos",
+      "breakpoints": true
     }
   ]
 }

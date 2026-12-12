@@ -43,6 +43,11 @@ export const producto = sqliteTable(
     activo: integer({ mode: "boolean" }).notNull().default(true),
     destacado: integer({ mode: "boolean" }).notNull().default(false),
     orden: integer().notNull().default(0),
+    /**
+     * Eliminado con historial (ventas o movimientos): ya no aparece en
+     * ningún lado, pero las facturas y el historial lo siguen nombrando.
+     */
+    eliminadoEn: integer({ mode: "timestamp_ms" }),
     ...marcasDeTiempo(),
   },
   (t) => [

@@ -3,7 +3,7 @@
  * lo que hay en bodega. Es lo que caja y meseros necesitan para atender
  * («¿hay copa tropical?»), sin ver la materia prima.
  */
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import { categoria, insumo, producto, receta } from "@/db/esquema";
 
@@ -72,7 +72,12 @@ export async function disponibilidadDeProductos(
       })
       .from(producto)
       .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
-      .where(incluirInactivos ? undefined : eq(producto.activo, true))
+      .where(
+        and(
+          isNull(producto.eliminadoEn),
+          incluirInactivos ? undefined : eq(producto.activo, true),
+        ),
+      )
       .orderBy(asc(categoria.orden), asc(producto.orden), asc(producto.nombre)),
     db
       .select({
@@ -129,7 +134,7 @@ export async function detalleDeProducto(db: DbOTx, id: number) {
     })
     .from(producto)
     .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
-    .where(eq(producto.id, id));
+    .where(and(eq(producto.id, id), isNull(producto.eliminadoEn)));
   if (!fila) return null;
 
   const lineas = await db

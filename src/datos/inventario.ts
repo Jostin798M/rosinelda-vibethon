@@ -513,6 +513,7 @@ export async function listarInsumos(db: DbOTx) {
       productosQueLoUsan: sql<number>`(select count(*) from receta r where r.insumo_id = "insumo"."id")`,
     })
     .from(insumo)
+    .where(isNull(insumo.eliminadoEn))
     .orderBy(asc(insumo.nombre));
   return filas
     .map((f) => ({
@@ -523,7 +524,9 @@ export async function listarInsumos(db: DbOTx) {
 }
 
 export async function obtenerInsumo(db: DbOTx, id: number) {
-  return db.query.insumo.findFirst({ where: eq(insumo.id, id) });
+  return db.query.insumo.findFirst({
+    where: and(eq(insumo.id, id), isNull(insumo.eliminadoEn)),
+  });
 }
 
 export async function historialDeInsumo(
@@ -590,4 +593,59 @@ export async function productosQueUsan(db: DbOTx, insumoId: number) {
     .innerJoin(producto, eq(producto.id, receta.productoId))
     .where(and(eq(receta.insumoId, insumoId), eq(producto.activo, true)))
     .orderBy(asc(producto.nombre));
+}
+
+/**
+ * Elimina un insumo. No se puede mientras algún producto lo lleve en su
+ * receta: primero hay que quitarlo de ahí (se dice de cuáles). Sin
+ * movimientos se borra del todo; con historial sale de bodega y de las
+ * listas, y el historial lo sigue nombrando.
+ */
+export async function eliminarInsumo(
+  db: DbOTx,
+  id: number,
+): Promise<"borrado" | "archivado"> {
+  const i = await obtenerInsumo(db, id);
+  if (!i) throw new ErrorDeNegocio("Ese insumo no existe.");
+  const usan = await db
+    .select({ nombre: producto.nombre })
+    .from(receta)
+    .innerJoin(producto, eq(producto.id, receta.productoId))
+    .where(eq(receta.insumoId, id))
+    .orderBy(asc(producto.nombre));
+  if (usan.length > 0) {
+    const nombres = usan.map((u) => u.nombre);
+    const lista =
+      nombres.length > 3
+        ? `${nombres.slice(0, 3).join(", ")} y ${nombres.length - 3} más`
+        : nombres.join(", ");
+    throw new ErrorDeNegocio(
+      `Lo llevan ${lista}. Quítalo de esas recetas (o elimina esos productos) y vuelve a intentarlo.`,
+    );
+  }
+  const [movs] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(movimientoInventario)
+    .where(eq(movimientoInventario.insumoId, id));
+  if (Number(movs?.n) === 0) {
+    await db.delete(insumo).where(eq(insumo.id, id));
+    return "borrado";
+  }
+  // Libera el nombre para uno nuevo; el historial lo muestra así. Si ya
+  // hubo otro eliminado con el mismo nombre, se distingue con el número.
+  const [repetido] = await db
+    .select({ id: insumo.id })
+    .from(insumo)
+    .where(eq(insumo.nombre, `${i.nombre} (eliminado)`));
+  await db
+    .update(insumo)
+    .set({
+      activo: false,
+      eliminadoEn: new Date(),
+      nombre: repetido
+        ? `${i.nombre} (eliminado ${id})`
+        : `${i.nombre} (eliminado)`,
+    })
+    .where(eq(insumo.id, id));
+  return "archivado";
 }

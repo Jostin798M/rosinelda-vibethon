@@ -18,12 +18,15 @@ import { exigirPermiso } from "@/lib/sesion";
 import {
   ajusteAccion,
   editarInsumoAccion,
+  eliminarInsumoAccion,
   ingresoAccion,
   mermaAccion,
 } from "../acciones";
+import { Eliminar } from "../eliminar";
 import { FormularioEdicion, TarjetaMovimiento } from "../formularios-insumo";
 import { estadoStock, Nivel } from "../nivel";
 import { Retrato } from "../retrato";
+import { VentanaEditar } from "../ventana-editar";
 import { Lotes } from "./lotes";
 
 export const metadata = { title: "Insumo" };
@@ -59,13 +62,13 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     // Dos columnas independientes: a la izquierda la ficha, lotes e
-    // historial; a la derecha mover stock y los datos. Así ninguna
-    // tarjeta se estira para igualar la altura de la otra.
+    // historial; a la derecha mover stock. Los datos del insumo se editan
+    // en una ventana, así ninguna columna se estira de más.
     <div
       className={`grid grid-cols-[minmax(0,1fr)] items-start gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
     >
       <div className="contents lg:block lg:space-y-6">
-        <header className="entrada order-1 grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
+        <header className="entrada order-1 grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[11rem_1fr] sm:gap-5 sm:p-5 2xl:grid-cols-[16rem_1fr]">
           <div className="overflow-hidden rounded-2xl">
             <Retrato
               nombre={insumo.nombre}
@@ -76,7 +79,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               apagado={!insumo.activo}
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm font-semibold text-chocolate-600">
               {NOMBRE_TIPO[insumo.tipo]}
             </p>
@@ -108,6 +111,32 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               )}
               {!insumo.activo && " · Inactivo"}
             </p>
+            {editable && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <VentanaEditar etiqueta="Editar insumo">
+                  <FormularioEdicion
+                    accion={editarInsumoAccion.bind(null, id)}
+                    unidad={insumo.unidad}
+                    valores={{
+                      nombre: insumo.nombre,
+                      tipo: insumo.tipo,
+                      stockMinimo: insumo.stockMinimo,
+                      capacidad: insumo.capacidad,
+                      diasEntrega: insumo.diasEntrega,
+                      vidaUtilDias: insumo.vidaUtilDias,
+                      activo: insumo.activo,
+                      imagenUrl: insumo.imagenUrl,
+                    }}
+                  />
+                </VentanaEditar>
+                <Eliminar
+                  que="insumo"
+                  nombre={insumo.nombre}
+                  conHistorial={movimientos.length > 0}
+                  accion={eliminarInsumoAccion.bind(null, id)}
+                />
+              </div>
+            )}
             {usan.length > 0 && (
               <div className="mt-3">
                 <p className="mb-1.5 text-xs font-semibold text-chocolate-600">
@@ -209,22 +238,6 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               unidad={insumo.unidad}
               actual={insumo.stockActual}
               vidaUtilDias={insumo.vidaUtilDias}
-            />
-          </div>
-          <div className="entrada order-4 [--paso:3]">
-            <FormularioEdicion
-              accion={editarInsumoAccion.bind(null, id)}
-              unidad={insumo.unidad}
-              valores={{
-                nombre: insumo.nombre,
-                tipo: insumo.tipo,
-                stockMinimo: insumo.stockMinimo,
-                capacidad: insumo.capacidad,
-                diasEntrega: insumo.diasEntrega,
-                vidaUtilDias: insumo.vidaUtilDias,
-                activo: insumo.activo,
-                imagenUrl: insumo.imagenUrl,
-              }}
             />
           </div>
         </div>

@@ -4,7 +4,7 @@ import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
-import { listarCategorias } from "@/datos/catalogo";
+import { listarCategorias, productoTieneVentas } from "@/datos/catalogo";
 import { detalleDeProducto } from "@/datos/disponibilidad";
 import { costosPorUnidad, listarInsumos } from "@/datos/inventario";
 import { db } from "@/db";
@@ -13,10 +13,11 @@ import { formatearDolares } from "@/lib/dinero";
 import { PARTES_DE_HELADO } from "@/lib/partes-helado";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
+import { Eliminar } from "../../eliminar";
 import { Retrato } from "../../retrato";
-import { guardarProductoAccion } from "../acciones";
+import { VentanaEditar } from "../../ventana-editar";
+import { eliminarProductoAccion, guardarProductoAccion } from "../acciones";
 import { FormularioProducto } from "../formulario-producto";
-import { EditarProducto } from "./editar-producto";
 
 export const metadata = { title: "Producto" };
 
@@ -40,11 +41,12 @@ export default async function PaginaProducto({
   const editable = puede(user.role, "catalogo:editar");
   const veBodega = puede(user.role, "insumos:consultar");
 
-  const [p, categorias, insumos, costos] = await Promise.all([
+  const [p, categorias, insumos, costos, vendido] = await Promise.all([
     detalleDeProducto(db, id),
     editable ? listarCategorias(db) : null,
     editable ? listarInsumos(db) : null,
     editable ? costosPorUnidad(db) : null,
+    editable ? productoTieneVentas(db, id) : false,
   ]);
   if (!p) notFound();
   const esParte = PARTES_DE_HELADO.includes(p.categoriaSlug);
@@ -134,7 +136,7 @@ export default async function PaginaProducto({
             )}
             <div className="flex flex-wrap gap-2">
               {editable && categorias && insumos && (
-                <EditarProducto>
+                <VentanaEditar etiqueta="Editar producto">
                   <FormularioProducto
                     accion={guardarProductoAccion.bind(null, id)}
                     producto={{
@@ -153,7 +155,7 @@ export default async function PaginaProducto({
                       )
                       .map((i) => ({ ...i, costo: costos?.get(i.id) ?? null }))}
                   />
-                </EditarProducto>
+                </VentanaEditar>
               )}
               {deBodega && (
                 <Link
@@ -168,6 +170,14 @@ export default async function PaginaProducto({
                   </span>
                   <Flecha />
                 </Link>
+              )}
+              {editable && (
+                <Eliminar
+                  que="producto"
+                  nombre={p.nombre}
+                  conHistorial={vendido}
+                  accion={eliminarProductoAccion.bind(null, id)}
+                />
               )}
             </div>
           </div>
