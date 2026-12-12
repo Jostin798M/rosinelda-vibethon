@@ -79,13 +79,13 @@ export function EditorReceta({
           })),
         )}
       />
-      <ul className="space-y-4 @xs:space-y-2">
+      <ul className="space-y-4 @md:space-y-2">
         {filas.map((f, n) => {
           const unidad = f.insumoId ? porId.get(f.insumoId)?.unidad : undefined;
           return (
             <li
               key={f.clave}
-              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 @xs:grid-cols-[minmax(0,1fr)_7rem_auto_auto]"
+              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 @md:grid-cols-[minmax(0,1fr)_7rem_auto_auto]"
             >
               <Selector
                 etiqueta={`Insumo ${n + 1}`}
@@ -101,7 +101,7 @@ export function EditorReceta({
                   })
                 }
                 placeholder="Elige un insumo…"
-                className="col-span-3 min-w-0 @xs:col-span-1"
+                className="col-span-3 min-w-0 @md:col-span-1"
                 opciones={TIPOS_INSUMO.flatMap((t) =>
                   insumos
                     .filter((i) => i.tipo === t)
