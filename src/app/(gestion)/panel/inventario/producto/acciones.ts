@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { guardarProducto } from "@/datos/catalogo";
 import { detalleDeProducto } from "@/datos/disponibilidad";
@@ -139,4 +140,48 @@ export async function guardarProductoAccion(
   }
   revalidatePath("/", "layout");
   return exito("Producto guardado.");
+}
+
+/**
+ * Producto nuevo desde la ventana «Nuevo producto» del inventario. Queda a
+ * la venta y sin destacar; al crearlo se abre su ficha.
+ */
+export async function crearProductoAccion(
+  _p: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("catalogo:editar");
+  const valores = textos(formData);
+  const r = esquema.safeParse(valores);
+  if (!r.success) return falloDeValidacion(r.error, valores);
+
+  const foto = imagenDelFormulario(formData);
+  let subida: string | null = null;
+  let id: number;
+  try {
+    if (foto) {
+      validarImagen(foto);
+      subida = await subirImagen(foto, "productos", r.data.nombre);
+    }
+    id = await guardarProducto(
+      db,
+      null,
+      {
+        categoriaId: r.data.categoriaId,
+        nombre: r.data.nombre,
+        descripcion: r.data.descripcion,
+        precioCentavos: r.data.precio,
+        imagenUrl: subida,
+        activo: true,
+        destacado: false,
+      },
+      r.data.receta,
+    );
+  } catch (error) {
+    // Si no se creó, la foto recién subida sobra.
+    await borrarImagen(subida);
+    return fallo(error, valores);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/panel/inventario/producto/${id}`);
 }

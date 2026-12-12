@@ -15,7 +15,7 @@ import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
 import { NOMBRE_TIPO, sufijoUnidad } from "@/lib/cantidades";
 
 type Accion = (p: EstadoAccion, f: FormData) => Promise<EstadoAccion>;
-type InsumoOpcion = {
+export type InsumoOpcion = {
   id: number;
   nombre: string;
   unidad: Unidad;
@@ -27,7 +27,7 @@ type Fila = { clave: number; insumoId: number | null; cantidad: string };
 const comoTexto = (centavos: number) =>
   `${Math.floor(centavos / 100)},${String(centavos % 100).padStart(2, "0")}`;
 
-function EditorReceta({
+export function EditorReceta({
   insumos,
   inicial,
   error,
@@ -97,6 +97,7 @@ function EditorReceta({
                 <input
                   aria-label={`Cantidad ${n + 1}`}
                   inputMode="numeric"
+                  placeholder="Cantidad"
                   value={f.cantidad}
                   onChange={(e) =>
                     cambiar(f.clave, { cantidad: e.target.value })

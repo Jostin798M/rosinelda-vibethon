@@ -83,7 +83,9 @@ test.describe("caja", () => {
     await libre.click();
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Mesas", exact: true }),
+      page
+        .getByRole("navigation", { name: "Formas de atender" })
+        .getByRole("link", { name: "Mesas", exact: true }),
     ).toHaveAttribute("aria-current", "page");
 
     const panel = page.getByRole("complementary", { name: "Ronda y cuenta" });

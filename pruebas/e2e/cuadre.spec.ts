@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { elegir, entrarACaja, ingresar, irA } from "./ayudas";
+import { elegir, entrarACaja, ingresar, irA, pasarmeACaja } from "./ayudas";
 
 test.describe("cuadre de caja", () => {
   test("se cambia de caja llevando efectivo, cuenta y cierra; queda en el historial", async ({
@@ -13,18 +13,7 @@ test.describe("cuadre de caja", () => {
     await expect(page.getByText("Estás en Caja 1")).toBeAttached();
 
     // Se pasa a la Caja 2 (la abre con $10 si está cerrada).
-    await page.getByRole("button", { name: "Cambiar de caja" }).click();
-    const cambiar = page.getByRole("dialog", { name: "¿A qué caja te pasas?" });
-    const estoy = cambiar.getByRole("button", { name: "Estoy en Caja 2" });
-    const abrir = cambiar.getByRole("button", { name: "Abrir Caja 2" });
-    await expect(estoy.or(abrir)).toBeVisible();
-    if (await abrir.isVisible()) {
-      await abrir.click();
-      await cambiar.getByLabel("Fondo para dar vuelto").fill("10");
-      await cambiar.getByRole("button", { name: "Abrir Caja 2" }).click();
-    } else {
-      await estoy.click();
-    }
+    await pasarmeACaja(page, "Caja 2", "10");
     await expect(page.getByText("Estás en Caja 2")).toBeAttached();
 
     // Lleva $4 a la Caja 1.

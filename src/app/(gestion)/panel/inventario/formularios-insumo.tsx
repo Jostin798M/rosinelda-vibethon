@@ -56,7 +56,8 @@ function SelectorTipo({
   );
 }
 
-const tarjeta = "space-y-4 rounded-2xl border border-chocolate/10 bg-papel p-5";
+export const tarjeta =
+  "space-y-4 rounded-2xl border border-chocolate/10 bg-papel p-5";
 
 export function FormularioIngreso({
   accion,
@@ -253,10 +254,10 @@ export function FormularioEdicion({
 }
 
 /** Segmento elegido de un grupo de opciones (mismo estilo que Promociones). */
-const claseSegmento =
+export const claseSegmento =
   "flex cursor-pointer flex-col rounded-xl px-3 py-3 text-left text-chocolate-600 transition-colors has-checked:bg-papel has-checked:text-chocolate has-checked:shadow-sm has-focus-visible:outline-2";
 
-const claseFicha =
+export const claseFicha =
   "grid h-11 cursor-pointer place-items-center rounded-full border border-chocolate/20 px-4 text-sm font-semibold transition-colors hover:border-chocolate has-checked:border-chocolate has-checked:bg-chocolate has-checked:text-crema has-focus-visible:outline-2";
 
 const UNIDADES_NUEVO: { valor: Unidad; titulo: string; ejemplo: string }[] = [
@@ -284,7 +285,7 @@ function entero(texto: string) {
 }
 
 /** Título de cada paso, con su número en un círculo. */
-function Paso({
+export function Paso({
   n,
   titulo,
   ayuda,

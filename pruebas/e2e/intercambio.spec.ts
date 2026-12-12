@@ -16,18 +16,18 @@ test.describe("intercambio de caja", () => {
     await entrarACaja(luis, "Caja 2");
 
     await mayra.reload();
-    await mayra.getByRole("button", { name: "Intercambiar" }).click();
-    const dialogo = mayra.getByRole("dialog", { name: "Intercambiar de caja" });
-    await expect(dialogo.getByText("Luis Cevallos")).toBeVisible();
-    await expect(dialogo.getByText("Mayra Andrade")).toBeVisible();
+    await mayra.getByRole("button", { name: "Cambiarme de caja" }).click();
+    const dialogo = mayra.getByRole("dialog", { name: "Cambiarme de caja" });
+    await dialogo
+      .getByRole("radio", { name: /^Caja 2 / })
+      .check({ force: true });
+    await expect(dialogo.getByText("Atiende Luis")).toBeVisible();
     // Solo de puesto: el dinero se queda, salvo lo que se lleva.
     const aLuis = dialogo.getByRole("radio", { name: /^Luis Cevallos/ });
     if (await aLuis.count()) await aLuis.check({ force: true });
-    await dialogo.getByText("Solo nos cambiamos").click();
+    await dialogo.getByText("Me cambio con Luis, el dinero se queda").click();
     await dialogo.getByLabel("Tú llevas a Caja 2").fill("1");
-    await dialogo
-      .getByRole("button", { name: "Intercambiar con Luis" })
-      .click();
+    await dialogo.getByRole("button", { name: "Cambiarme con Luis" }).click();
     await expect(dialogo).toBeHidden();
     await expect(
       mayra.getByText("Estás en Caja 2", { exact: true }),
@@ -57,15 +57,21 @@ test.describe("intercambio de caja", () => {
 
     // Con todo: el cajón de cada uno viaja con su dueño de turno.
     await mayra.reload();
-    await mayra.getByRole("button", { name: "Intercambiar" }).click();
-    // Si hay más gente en otras cajas, se elige a Luis.
+    await mayra.getByRole("button", { name: "Cambiarme de caja" }).click();
+    await dialogo
+      .getByRole("radio", { name: /^Caja 1 / })
+      .check({ force: true });
+    // Si hay más gente en esa caja, se elige a Luis.
     const conLuis = dialogo.getByRole("radio", { name: /^Luis Cevallos/ });
     if (await conLuis.count()) await conLuis.check({ force: true });
-    await expect(dialogo.getByText("Cada quien con su cajón")).toBeVisible();
+    // Lo normal (ya elegido): cada quien con su dinero.
+    await expect(
+      dialogo.getByRole("radio", {
+        name: /^Me cambio con Luis, cada quien con su dinero/,
+      }),
+    ).toBeChecked();
     await expect(dialogo.getByLabel("Tú llevas a Caja 1")).toHaveCount(0);
-    await dialogo
-      .getByRole("button", { name: "Intercambiar con Luis" })
-      .click();
+    await dialogo.getByRole("button", { name: "Cambiarme con Luis" }).click();
     await expect(dialogo).toBeHidden();
     await expect(
       mayra.getByText("Estás en Caja 1", { exact: true }),
