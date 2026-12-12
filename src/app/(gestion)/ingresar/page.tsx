@@ -29,7 +29,7 @@ export default function Ingresar() {
     <Escena>
       {/* overflow-clip: mientras los bloques entran (bajan unos px) no debe
           aparecer una barra de desplazamiento por un instante. */}
-      <main className="grid min-h-dvh grid-rows-[auto_1fr] overflow-clip lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1">
+      <main className="grid min-h-dvh grid-rows-[auto_1fr] overflow-clip lg:h-dvh lg:min-h-[40rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-1">
         <Suspense>
           <RedirigirSiHaySesion />
         </Suspense>
@@ -78,7 +78,7 @@ export default function Ingresar() {
           </p>
         </aside>
 
-        <section className="flex items-start justify-center px-6 pt-8 pb-10 lg:items-center lg:px-16 lg:py-16">
+        <section className="flex items-start justify-center px-6 pt-8 pb-10 lg:items-center lg:justify-start lg:py-16 lg:pr-12 lg:pl-[clamp(3.5rem,5vw,6rem)]">
           <div className="ingreso-tarjeta w-full max-w-sm lg:max-w-md lg:rounded-[2rem] lg:border lg:border-chocolate/10 lg:bg-papel lg:p-10 lg:shadow-[0_24px_60px_-32px_rgb(61_28_12/0.35)]">
             <div className="entrada [--paso:1]">
               <h1 className="text-[2rem] leading-tight min-[400px]:text-4xl lg:text-5xl">

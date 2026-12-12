@@ -38,7 +38,7 @@ export function LogoVivo({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="relative grid size-32 shrink-0 place-items-center min-[400px]:size-40 sm:size-48 lg:size-[min(20rem,38vh)]">
+    <div className="relative grid size-32 shrink-0 place-items-center min-[400px]:size-40 sm:size-48 lg:size-[min(20rem,38vh)] 2xl:size-[min(26rem,40vh)]">
       {/* Anillo de texto que gira despacio alrededor del logo. */}
       <svg
         aria-hidden="true"
