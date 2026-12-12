@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { CampoCantidad } from "@/components/ui/campo-cantidad";
 import { CampoImagen } from "@/components/ui/campo-imagen";
 import {
   Aviso,
@@ -15,7 +16,6 @@ import {
   formatearCantidad,
   NOMBRE_TIPO,
   NOMBRE_UNIDAD,
-  sufijoUnidad,
 } from "@/lib/cantidades";
 import { aCentavos, formatearDolares } from "@/lib/dinero";
 import { deDiaDeEcuador, diaDeEcuador } from "@/lib/fechas";
@@ -91,12 +91,13 @@ export function FormularioIngreso({
       <p className="text-sm text-chocolate-600">
         Cuando llega mercadería. Se suma al stock como un lote nuevo.
       </p>
-      <Campo
+      <CampoCantidad
+        // Tras guardar, el formulario se vacía.
+        key={estado.vez ?? 0}
         etiqueta="Cantidad que llegó"
         nombre="cantidad"
         estado={estado}
-        inputMode="numeric"
-        sufijo={sufijoUnidad(unidad)}
+        unidad={unidad}
         required
       />
       <Campo
@@ -193,12 +194,12 @@ export function FormularioMerma({
           </p>
         )}
       </fieldset>
-      <Campo
+      <CampoCantidad
+        key={estado.vez ?? 0}
         etiqueta="Cantidad"
         nombre="cantidad"
         estado={estado}
-        inputMode="numeric"
-        sufijo={sufijoUnidad(unidad)}
+        unidad={unidad}
         required
       />
       <Campo
@@ -230,12 +231,12 @@ export function FormularioAjuste({
         es lo que se perdió sin explicación (o sobró). Para una merma conocida,
         usa «Merma».
       </p>
-      <Campo
+      <CampoCantidad
+        key={estado.vez ?? 0}
         etiqueta="Stock contado"
         nombre="stockContado"
         estado={estado}
-        inputMode="numeric"
-        sufijo={sufijoUnidad(unidad)}
+        unidad={unidad}
         ayuda={`Según el sistema: ${formatearCantidad(actual, unidad)}.`}
         required
       />
@@ -351,23 +352,23 @@ export function FormularioEdicion({
         defaultValue={valores.nombre}
         required
       />
-      <Campo
+      <CampoCantidad
+        key={`minimo-${estado.vez ?? 0}`}
         etiqueta="Stock mínimo"
         nombre="stockMinimo"
         estado={estado}
-        inputMode="numeric"
-        sufijo={sufijoUnidad(unidad)}
-        defaultValue={String(valores.stockMinimo)}
+        unidad={unidad}
+        valorInicial={String(valores.stockMinimo)}
         ayuda="Por debajo de esto aparece la alerta."
         required
       />
-      <Campo
+      <CampoCantidad
+        key={`capacidad-${estado.vez ?? 0}`}
         etiqueta="Capacidad de bodega"
         nombre="capacidad"
         estado={estado}
-        inputMode="numeric"
-        sufijo={sufijoUnidad(unidad)}
-        defaultValue={valores.capacidad ? String(valores.capacidad) : ""}
+        unidad={unidad}
+        valorInicial={valores.capacidad ? String(valores.capacidad) : ""}
         ayuda="Lo que cabe con la bodega llena. Opcional."
       />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -497,7 +498,6 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
   const nStock = entero(stock || "0");
   const nMinimo = entero(minimo || "0");
   const nCapacidad = capacidad ? entero(capacidad) : null;
-  const sufijo = sufijoUnidad(unidad);
   const cantidad = (n: number) => formatearCantidad(n, unidad);
   const nVida = vida ? entero(vida) : null;
   const nEntrega = entrega ? entero(entrega) : null;
@@ -609,17 +609,20 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
         <Paso
           n={3}
           titulo="¿Cuánto hay?"
-          ayuda={`Todo en ${NOMBRE_UNIDAD[unidad]}.`}
+          ayuda={
+            unidad === "unidad"
+              ? "Todo en unidades."
+              : `Puedes escribir en ${unidad === "g" ? "gramos o kilos" : "mililitros o litros"}: elige arriba de cada campo.`
+          }
         />
-        <Campo
+        <CampoCantidad
           etiqueta="Cantidad que tienes ahora"
           nombre="stockInicial"
           estado={estado}
-          inputMode="numeric"
-          sufijo={sufijo}
+          unidad={unidad}
           placeholder="0"
-          value={stock}
-          onChange={(e) => setStock(e.target.value)}
+          valorInicial={stock}
+          alCambiar={setStock}
           ayuda="Si todavía no llega, déjalo en 0."
         />
         {nStock !== null && nStock > 0 && (
@@ -665,25 +668,23 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
             </div>
           </>
         )}
-        <Campo
+        <CampoCantidad
           etiqueta="Avisarme cuando quede menos de"
           nombre="stockMinimo"
           estado={estado}
-          inputMode="numeric"
-          sufijo={sufijo}
+          unidad={unidad}
           placeholder="0"
-          value={minimo}
-          onChange={(e) => setMinimo(e.target.value)}
+          valorInicial={minimo}
+          alCambiar={setMinimo}
           ayuda="Con 0 no avisa nunca."
         />
-        <Campo
+        <CampoCantidad
           etiqueta="Lo que cabe en la bodega (opcional)"
           nombre="capacidad"
           estado={estado}
-          inputMode="numeric"
-          sufijo={sufijo}
-          value={capacidad}
-          onChange={(e) => setCapacidad(e.target.value)}
+          unidad={unidad}
+          valorInicial={capacidad}
+          alCambiar={setCapacidad}
           ayuda="Sirve para ver qué tan llena está."
         />
         {capacidadCorta && (
