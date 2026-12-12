@@ -145,7 +145,7 @@ const diaLocal = sql<string>`date((${venta.creadoEn} - ${DESFASE}) / 1000, 'unix
 
 /** Totales del rango: lo vendido, cuántas ventas, descuentos, anuladas y forma de pago. */
 export async function totalesDeVentas(db: DbOTx, r: Rango, usuarioId?: string) {
-  const [[t], [a], metodos] = await Promise.all([
+  const [[t], [a], metodos, [promo]] = await Promise.all([
     db
       .select({
         total: sql<number>`coalesce(sum(${venta.totalCentavos}), 0)`,
@@ -175,6 +175,20 @@ export async function totalesDeVentas(db: DbOTx, r: Rango, usuarioId?: string) {
         and(eq(pago.estado, "aprobado"), completada, enRango(r, usuarioId)),
       )
       .groupBy(pago.metodo),
+    // Lo que el cliente se ahorró por promociones (precio normal − cobrado).
+    db
+      .select({
+        ahorro: sql<number>`coalesce(sum((${ventaDetalle.precioNormalCentavos} - ${ventaDetalle.precioUnitarioCentavos}) * ${ventaDetalle.cantidad}), 0)`,
+      })
+      .from(ventaDetalle)
+      .innerJoin(venta, eq(venta.id, ventaDetalle.ventaId))
+      .where(
+        and(
+          completada,
+          isNotNull(ventaDetalle.precioNormalCentavos),
+          enRango(r, usuarioId),
+        ),
+      ),
   ]);
   const total = Number(t?.total ?? 0);
   const ventas = Number(t?.ventas ?? 0);
@@ -183,6 +197,7 @@ export async function totalesDeVentas(db: DbOTx, r: Rango, usuarioId?: string) {
     ventas,
     ticketPromedioCentavos: ventas > 0 ? Math.round(total / ventas) : 0,
     descuentosCentavos: Number(t?.descuentos ?? 0),
+    ahorroPromocionesCentavos: Number(promo?.ahorro ?? 0),
     ivaCentavos: Number(t?.iva ?? 0),
     anuladas: {
       ventas: Number(a?.ventas ?? 0),

@@ -22,6 +22,15 @@
   --color-celeste: #6bc4e8;
   --color-amarillo: #f5ce3e;
   --color-verde: #1f7a4d; /* solo estados de éxito en el panel */
+  /*
+   * Gráficos del panel (forma de pago). Comprobados con el validador de
+   * daltonismo: se distinguen con protanopía, deuteranopía y tritanopía.
+   * El amarillo tiene poco contraste en claro: siempre va con su nombre y
+   * su monto escritos al lado.
+   */
+  --color-serie-1: #c0145f;
+  --color-serie-2: #2b5597;
+  --color-serie-3: #e0a800;
 
   /* Superficies de tarjetas y campos (blanco en claro, café en oscuro). */
   --color-papel: #ffffff;
@@ -55,6 +64,9 @@
     --color-fucsia-700: #de3480;
     --color-fucsia-50: #3d1529;
     --color-verde: #5fcf98;
+    --color-serie-1: #de3480;
+    --color-serie-2: #5b9be0;
+    --color-serie-3: #c08f00;
     --color-cacao: #0f0703;
   }
 }

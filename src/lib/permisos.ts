@@ -31,6 +31,11 @@ export const PERMISOS = {
   "promociones:gestionar": ["admin"],
   "usuarios:gestionar": ["admin"],
   "ajustes:editar": ["admin"],
+  /**
+   * Cifras de todo el local en el inicio: lo vendido, por cajero, cierres
+   * y bodega. Caja ve solo lo suyo.
+   */
+  "resumen:local": ["admin"],
   /** Avisos de lo que hay que revisar (por ejemplo, cajas que no cuadran). */
   "avisos:ver": ["admin"],
   /** Crear, renombrar, quitar, dividir y unir mesas. */
