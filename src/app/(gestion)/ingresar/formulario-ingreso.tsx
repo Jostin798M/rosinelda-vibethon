@@ -6,7 +6,7 @@ import { AVANZAR } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
 import { Avatar } from "@/components/usuarios/avatar";
 import { authCliente } from "@/lib/auth-cliente";
-import { CargaPanel } from "./carga-panel";
+import { CargaPanel, salirAlPanel } from "./carga-panel";
 import { avisarAlLogo } from "./logo-vivo";
 
 /** Mensajes claros en español para cada error que puede devolver el servidor. */
@@ -79,6 +79,7 @@ export function FormularioIngreso({ logo }: { logo: string }) {
   // mientras el panel carga (navegando). Al volver a esta pantalla (cerrar
   // sesión) las dos están en falso y no aparece.
   const [esperando, setEsperando] = useState(false);
+  const capaPanel = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   // Cambia en cada error para que la animación de «sacudir» se repita.
   const [intento, setIntento] = useState(0);
@@ -136,7 +137,6 @@ export function FormularioIngreso({ logo }: { logo: string }) {
       );
       setSaludo(primerNombre(usuario.name));
     }
-    avisarAlLogo("entrando");
     // La contraseña no se queda escrita en la pantalla guardada.
     formulario.reset();
     setMostrar(false);
@@ -144,7 +144,8 @@ export function FormularioIngreso({ logo }: { logo: string }) {
     setEsperando(true);
     // Un momento para ver el saludo; el panel se va pidiendo mientras.
     router.prefetch(destinoSeguro(desde));
-    await new Promise((r) => setTimeout(r, 1300));
+    await new Promise((r) => setTimeout(r, 1700));
+    salirAlPanel(capaPanel.current);
     iniciarNavegacion(() => {
       router.replace(destinoSeguro(desde), { transitionTypes: AVANZAR });
       router.refresh();
@@ -161,7 +162,7 @@ export function FormularioIngreso({ logo }: { logo: string }) {
   return (
     <>
       {(esperando || navegando) && saludo && (
-        <CargaPanel logo={logo} nombre={saludo} />
+        <CargaPanel ref={capaPanel} logo={logo} nombre={saludo} />
       )}
       <form onSubmit={ingresar} method="post" className="space-y-5">
         {cuentas.length > 0 && (

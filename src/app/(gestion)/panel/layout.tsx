@@ -81,7 +81,7 @@ function UsuarioCargando() {
 
 function CargandoPagina() {
   return (
-    <div aria-hidden className="max-w-6xl space-y-4">
+    <div aria-hidden data-cargando-pagina className="max-w-6xl space-y-4">
       <div className="h-10 w-64 animate-pulse rounded-xl bg-crema-300/60" />
       <div className="h-5 w-96 max-w-full animate-pulse rounded-lg bg-crema-300/50" />
       <div className="mt-8 h-64 animate-pulse rounded-2xl bg-crema-300/40" />
@@ -100,6 +100,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
                 <Image
                   src={urlMedio("sitio/logo-insignia.png")}
                   alt=""
+                  id="logo-panel"
                   width={40}
                   height={40}
                   className="rounded-full ring-2 ring-leche/20"
