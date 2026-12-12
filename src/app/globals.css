@@ -613,6 +613,7 @@ html[data-historial="avanzar"] {
    la pantalla. Si no, sus textos con mezcla de colores se veían
    transparentes o blancos mientras duraba el cambio. */
 html.derritiendo * {
+  /* biome-ignore lint/complexity/noImportantStyles: debe ganarle al style en línea del menú */
   view-transition-name: none !important;
 }
 html.derritiendo::view-transition-old(root) {
