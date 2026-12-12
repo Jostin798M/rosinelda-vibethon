@@ -520,6 +520,21 @@ html.derritiendo::view-transition-new(root) {
 .cajon[data-cerrando]::backdrop {
   animation: aparecer-fondo 260ms ease-in reverse both;
 }
+/* Columna de chocolate del login en computador: el mismo borde ondulado
+   del menú del celular, pintado con máscara en una franja propia para que
+   tome el color del tema (claro u oscuro). */
+.ingreso-cacao::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: calc(100% - 1px);
+  width: 19px;
+  background: var(--color-cacao);
+  --ola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 44'%3E%3Cpath d='M0 0H3C3 12 15 10 15 22C15 34 3 32 3 44H0Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--ola) left top / 19px 44px repeat-y;
+  mask: var(--ola) left top / 19px 44px repeat-y;
+}
+
 .cajon-papel {
   /* Borde derecho ondulado: una sola onda continua (sale y entra con
      curvas suaves), como chocolate que chorrea, sin cortes entre olas.
@@ -565,6 +580,9 @@ html:has(.cajon[open]) {
 /* Modo oscuro: el cajón en un café más claro que la página, para que se
    note sobre el fondo y se vea su borde ondulado. */
 @media screen {
+  :root[data-tema="oscuro"] .ingreso-cacao {
+    --color-cacao: #3a2416;
+  }
   :root[data-tema="oscuro"] .cajon-papel {
     --color-cacao: #3a2416;
     --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 44'%3E%3Cpath fill='%233a2416' d='M0 0H3C3 12 15 10 15 22C15 34 3 32 3 44H0Z'/%3E%3C/svg%3E");
