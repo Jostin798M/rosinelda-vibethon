@@ -10,6 +10,33 @@ import { Flecha } from "@/components/ui/flecha";
 import { urlMedio } from "@/lib/medios";
 import { obtenerSesion } from "@/lib/sesion";
 import { FormularioIngreso } from "./formulario-ingreso";
+import { Saludo } from "./saludo";
+import { Vitrina } from "./vitrina";
+
+/** Productos de la casa que pasan por la vitrina del login (foto real). */
+const VITRINA = [
+  [
+    "copa-rosinelda",
+    "Copa Rosinelda",
+    "La de la casa. Fresa, mora y vainilla con durazno, papaya, crema y queso rallado.",
+  ],
+  [
+    "copa-tropical",
+    "Copa Tropical",
+    "Mango y maracuyá con piña y papaya, crema y dos barquillos.",
+  ],
+  [
+    "banana-split",
+    "Banana Split",
+    "Banano entero con tres bolas, crema, salsa de mora y queso rallado.",
+  ],
+  [
+    "fresas-con-crema",
+    "Fresas con crema",
+    "Fresas frescas con crema y queso rallado.",
+  ],
+  ["affogato", "Affogato", "Una bola de vainilla bañada en espresso."],
+] as const;
 
 export const metadata: Metadata = {
   title: "Ingreso del personal · Rosinelda",
@@ -65,58 +92,17 @@ export default function Ingresar() {
             </div>
           </div>
 
-          <figure className="my-10 flex min-h-0 flex-1 flex-col items-center justify-center">
-            <div className="relative aspect-[4/5] h-full max-h-[30rem] min-h-0 overflow-hidden rounded-t-full rounded-b-[2rem] ring-8 ring-white/5">
-              <Image
-                src={urlMedio("productos/copa-rosinelda.webp")}
-                alt="Copa Rosinelda servida en la mesa del local"
-                fill
-                priority
-                sizes="(min-width: 1024px) 30vw, 0px"
-                className="animate-[acercar_1.6s_var(--ease-suave)_both] object-cover"
-              />
-            </div>
-            <figcaption className="mt-5 text-center text-sm text-leche/70">
-              <span className="font-titulo text-lg text-leche">
-                Copa Rosinelda
-              </span>
-              <br />
-              fresa, mora y vainilla con durazno y papaya
-            </figcaption>
-          </figure>
-
-          <div className="flex items-end justify-between gap-6 border-t border-white/10 pt-6">
-            <ul
-              className="flex -space-x-3"
-              aria-label="Algunos de nuestros productos"
-            >
-              {[
-                ["waffles", "Waffles"],
-                ["fresas-con-crema", "Fresas con crema"],
-                ["banana-split", "Banana split"],
-              ].map(([slug, nombre]) => (
-                <li key={slug}>
-                  <Image
-                    src={urlMedio(`productos/${slug}.webp`)}
-                    alt={nombre}
-                    title={nombre}
-                    width={56}
-                    height={56}
-                    className="size-14 rounded-full object-cover ring-4 ring-cacao"
-                  />
-                </li>
-              ))}
-            </ul>
-            <p className="text-right text-sm leading-relaxed text-leche/60">
-              Desde 1988 en Ibarra
-              <br />
-              Bartolomé García y Teodoro Gómez
-            </p>
-          </div>
+          <Vitrina
+            productos={VITRINA.map(([slug, nombre, descripcion]) => ({
+              nombre,
+              descripcion,
+              foto: urlMedio(`productos/${slug}.webp`),
+            }))}
+          />
         </aside>
 
         <section className="flex items-start justify-center px-6 pb-10 lg:items-center lg:px-16 lg:py-16">
-          <div className="w-full max-w-sm lg:max-w-md lg:rounded-[2rem] lg:border lg:border-chocolate/10 lg:bg-papel lg:p-10 lg:shadow-[0_24px_60px_-32px_rgb(61_28_12/0.35)]">
+          <div className="ingreso-tarjeta w-full max-w-sm lg:max-w-md lg:rounded-[2rem] lg:border lg:border-chocolate/10 lg:bg-papel lg:p-10 lg:shadow-[0_24px_60px_-32px_rgb(61_28_12/0.35)]">
             <Compartido nombre="logo-rosinelda">
               <Image
                 src={urlMedio("sitio/logo-insignia.png")}
@@ -127,6 +113,7 @@ export default function Ingresar() {
               />
             </Compartido>
             <div className="entrada [--paso:1]">
+              <Saludo />
               <h1 className="text-4xl leading-tight lg:text-5xl">
                 Ingreso del <em className="text-fucsia">personal</em>
               </h1>

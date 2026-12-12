@@ -311,6 +311,13 @@ html[data-historial="avanzar"] {
   }
 }
 
+/* Barra que se llena hasta el siguiente producto de la vitrina. */
+@keyframes avance {
+  from {
+    scale: 0 1;
+  }
+}
+
 @keyframes acercar {
   from {
     transform: scale(1.06);
@@ -520,6 +527,20 @@ html.derritiendo::view-transition-new(root) {
 .cajon[data-cerrando]::backdrop {
   animation: aparecer-fondo 260ms ease-in reverse both;
 }
+/* Login en computadores con pantalla baja (laptops de 700 px): la tarjeta
+   se compacta para no tocar los bordes. */
+@media (min-width: 1024px) and (max-height: 50rem) {
+  .ingreso-tarjeta {
+    padding: 2rem;
+  }
+  .ingreso-tarjeta h1 {
+    font-size: 2.5rem;
+  }
+  .ingreso-tarjeta form > :not(:last-child) {
+    margin-block-end: 1rem;
+  }
+}
+
 /* Columna de chocolate del login en computador: el mismo borde ondulado
    del menú del celular, pintado con máscara en una franja propia para que
    tome el color del tema (claro u oscuro). */

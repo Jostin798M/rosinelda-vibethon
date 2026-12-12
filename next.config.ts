@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
+    // 90 para las fotos de la vitrina del login (miniaturas nítidas).
+    qualities: [75, 90],
     remotePatterns: medios
       ? [{ protocol: "https", hostname: medios.hostname }]
       : [],
