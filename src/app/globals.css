@@ -200,7 +200,7 @@
  * - Menú lateral: los textos (claros y opacos sobre la barra oscura)
  *   invierten su color con lo que tengan debajo, así se leen también
  *   cuando la pastilla clara pasa por detrás. La sección nueva conserva
- *   su texto claro hasta que termina la transición.
+ *   su texto anterior hasta que termina la transición.
  * - Pestañas (texto oscuro, no se puede invertir): la sección que se
  *   deja cambia de color cuando la pastilla ya salió; la nueva, cuando
  *   casi llegó.
@@ -226,11 +226,15 @@
 ::view-transition-new(.texto-menu) {
   animation: none;
 }
+/* La sección nueva muestra su texto anterior (invertido sobre la
+   pastilla) hasta que termina la transición y aparece el real. Nunca
+   se ve su texto nuevo invertido: eso parpadeaba al final. */
 ::view-transition-old(.texto-menu-activo) {
-  animation: 400ms steps(1, end) both vt-ocultar;
+  animation: none;
 }
 ::view-transition-new(.texto-menu-activo) {
-  animation: 400ms steps(1, end) both vt-mostrar;
+  animation: none;
+  opacity: 0;
 }
 ::view-transition-old(.texto-pestana-sale) {
   animation: 100ms steps(1, end) both vt-ocultar;
