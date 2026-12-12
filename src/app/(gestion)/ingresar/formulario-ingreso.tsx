@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { authCliente } from "@/lib/auth-cliente";
+import { avisarAlLogo } from "./logo-vivo";
 
 /** Mensajes claros en español para cada error que puede devolver el servidor. */
 function mensajeDeError(codigo?: string, estado?: number) {
@@ -52,8 +53,10 @@ export function FormularioIngreso() {
       setError(mensajeDeError(error.code, error.status));
       setIntento((n) => n + 1);
       setEnviando(false);
+      avisarAlLogo("error");
       return;
     }
+    avisarAlLogo("entrando");
     // La contraseña no se queda escrita en la pantalla guardada.
     formulario.reset();
     setEnviando(false);

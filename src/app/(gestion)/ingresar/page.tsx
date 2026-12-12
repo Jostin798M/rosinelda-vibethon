@@ -9,34 +9,9 @@ import { VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
 import { urlMedio } from "@/lib/medios";
 import { obtenerSesion } from "@/lib/sesion";
+import { Bienvenida } from "./bienvenida";
 import { FormularioIngreso } from "./formulario-ingreso";
-import { Saludo } from "./saludo";
-import { Vitrina } from "./vitrina";
-
-/** Productos de la casa que pasan por la vitrina del login (foto real). */
-const VITRINA = [
-  [
-    "copa-rosinelda",
-    "Copa Rosinelda",
-    "La de la casa. Fresa, mora y vainilla con durazno, papaya, crema y queso rallado.",
-  ],
-  [
-    "copa-tropical",
-    "Copa Tropical",
-    "Mango y maracuyá con piña y papaya, crema y dos barquillos.",
-  ],
-  [
-    "banana-split",
-    "Banana Split",
-    "Banano entero con tres bolas, crema, salsa de mora y queso rallado.",
-  ],
-  [
-    "fresas-con-crema",
-    "Fresas con crema",
-    "Fresas frescas con crema y queso rallado.",
-  ],
-  ["affogato", "Affogato", "Una bola de vainilla bañada en espresso."],
-] as const;
+import { LogoVivo } from "./logo-vivo";
 
 export const metadata: Metadata = {
   title: "Ingreso del personal · Rosinelda",
@@ -59,62 +34,54 @@ export default function Ingresar() {
           <RedirigirSiHaySesion />
         </Suspense>
 
-        {/* Celular: foto real en marco de arco, arriba. */}
-        <div className="entrada relative px-4 pt-4 lg:hidden">
-          <div className="relative h-44 overflow-hidden rounded-t-[1.25rem] rounded-b-[2.5rem] sm:h-64">
-            <Image
-              src={urlMedio("productos/copa-rosinelda.webp")}
-              alt="Copa Rosinelda servida en la mesa del local"
-              fill
-              priority
-              sizes="100vw"
-              className="animate-[acercar_1.6s_var(--ease-suave)_both] object-cover"
+        {/* Columna de chocolate con el logo como protagonista: franja de
+            arriba en el celular (borde ondulado abajo) y columna izquierda en
+            computador (borde ondulado a la derecha). Arriba chorrea
+            chocolate, como en el cambio de tema. */}
+        <aside className="ingreso-cacao relative z-10 flex flex-col items-center bg-cacao px-6 pt-10 pb-10 text-leche min-[400px]:py-12 lg:px-12 lg:py-10 xl:px-16">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 100 40"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 top-0 h-16 w-full origin-top animate-[gotear_1.4s_var(--ease-suave)_both] text-white/[0.06] lg:h-28"
+          >
+            <path
+              fill="currentColor"
+              d="M0 0H100V4C97 4 96 10 95 16C94 22 90 22 89 16C88 8 86 3 82 3C78 3 77 20 75 28C73 36 68 36 67 28C66 18 64 4 60 4C55 4 54 12 52 18C50 24 46 24 45 18C44 10 41 3 37 3C33 3 32 24 30 32C28 40 23 40 22 32C21 22 19 4 15 4C11 4 10 12 8 17C6 22 2 22 1 17C0.5 12 0 6 0 4Z"
             />
-          </div>
-        </div>
+          </svg>
 
-        {/* Computador: columna de chocolate como la del panel, con el mismo
-            borde ondulado del menú, la copa de la casa y el local. */}
-        <aside className="ingreso-cacao relative z-10 hidden flex-col bg-cacao px-12 py-10 text-leche lg:flex xl:px-16">
-          <div className="flex items-center gap-3">
-            <Image
-              src={urlMedio("sitio/logo-insignia.png")}
-              alt=""
-              width={44}
-              height={44}
-              className="size-11 rounded-full"
-            />
-            <div>
-              <p className="font-titulo text-2xl leading-none">Rosinelda</p>
-              <p className="mt-1 text-sm text-leche/60">
-                Heladería · frutería · cafetería
-              </p>
-            </div>
+          <p className="relative hidden self-start text-sm tracking-wide text-leche/60 lg:block">
+            Rosinelda · panel del personal
+          </p>
+
+          <div className="relative flex flex-1 flex-col items-center justify-center lg:py-10">
+            <LogoVivo>
+              <Compartido nombre="logo-rosinelda">
+                <Image
+                  src={urlMedio("sitio/logo-insignia.png")}
+                  alt="Rosinelda, heladería, frutería y cafetería desde 1988"
+                  fill
+                  priority
+                  quality={90}
+                  sizes="(min-width: 1024px) 20rem, 12rem"
+                  className="rounded-full object-cover"
+                />
+              </Compartido>
+            </LogoVivo>
+            <Bienvenida />
           </div>
 
-          <Vitrina
-            productos={VITRINA.map(([slug, nombre, descripcion]) => ({
-              nombre,
-              descripcion,
-              foto: urlMedio(`productos/${slug}.webp`),
-            }))}
-          />
+          <p className="relative hidden self-stretch border-t border-white/10 pt-6 text-center text-sm text-leche/55 lg:block">
+            Heladería · frutería · cafetería · Bartolomé García y Teodoro Gómez,
+            Ibarra
+          </p>
         </aside>
 
-        <section className="flex items-start justify-center px-6 pb-10 lg:items-center lg:px-16 lg:py-16">
+        <section className="flex items-start justify-center px-6 pt-8 pb-10 lg:items-center lg:px-16 lg:py-16">
           <div className="ingreso-tarjeta w-full max-w-sm lg:max-w-md lg:rounded-[2rem] lg:border lg:border-chocolate/10 lg:bg-papel lg:p-10 lg:shadow-[0_24px_60px_-32px_rgb(61_28_12/0.35)]">
-            <Compartido nombre="logo-rosinelda">
-              <Image
-                src={urlMedio("sitio/logo-insignia.png")}
-                alt="Rosinelda"
-                width={72}
-                height={72}
-                className="relative -mt-11 mb-5 block size-[72px] rounded-full ring-4 ring-crema lg:hidden"
-              />
-            </Compartido>
             <div className="entrada [--paso:1]">
-              <Saludo />
-              <h1 className="text-4xl leading-tight lg:text-5xl">
+              <h1 className="text-[2rem] leading-tight min-[400px]:text-4xl lg:text-5xl">
                 Ingreso del <em className="text-fucsia">personal</em>
               </h1>
               <p className="mt-2 mb-6 text-chocolate-600 lg:mt-3 lg:mb-8">
