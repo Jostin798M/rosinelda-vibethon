@@ -16,12 +16,13 @@ import { exigirPermiso } from "@/lib/sesion";
 import { Retrato } from "../../retrato";
 import { guardarProductoAccion } from "../acciones";
 import { FormularioProducto } from "../formulario-producto";
+import { EditarProducto } from "./editar-producto";
 
 export const metadata = { title: "Producto" };
 
 const ESTADO = {
-  agotado: { texto: "Agotado", clase: "bg-chocolate text-crema" },
-  pocas: { texto: "Quedan pocas", clase: "bg-amarillo text-chocolate" },
+  agotado: { texto: "No disponible", clase: "bg-chocolate text-crema" },
+  pocas: { texto: "Por agotarse", clase: "bg-amarillo text-chocolate" },
   disponible: { texto: "Disponible", clase: "bg-verde/10 text-verde" },
 };
 
@@ -131,20 +132,44 @@ export default async function PaginaProducto({
                 {p.descripcion}
               </p>
             )}
-            {deBodega && (
-              <Link
-                href={`/panel/inventario/${deBodega.insumoId}`}
-                transitionTypes={AVANZAR}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-chocolate px-5 text-sm font-semibold text-crema transition-transform active:scale-[0.98]"
-              >
-                Bodega
-                <span className="font-normal opacity-80">
-                  · {deBodega.nombre}, hay{" "}
-                  {formatearCantidad(deBodega.stock, deBodega.unidad)}
-                </span>
-                <Flecha />
-              </Link>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {editable && categorias && insumos && (
+                <EditarProducto>
+                  <FormularioProducto
+                    accion={guardarProductoAccion.bind(null, id)}
+                    producto={{
+                      ...p,
+                      receta: p.receta.map((l) => ({
+                        insumoId: l.insumoId,
+                        cantidad: l.cantidad,
+                        basico: l.basico,
+                      })),
+                    }}
+                    categorias={categorias}
+                    insumos={insumos
+                      .filter(
+                        (i) =>
+                          i.activo || p.receta.some((l) => l.insumoId === i.id),
+                      )
+                      .map((i) => ({ ...i, costo: costos?.get(i.id) ?? null }))}
+                  />
+                </EditarProducto>
+              )}
+              {deBodega && (
+                <Link
+                  href={`/panel/inventario/${deBodega.insumoId}`}
+                  transitionTypes={AVANZAR}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-chocolate px-5 text-sm font-semibold text-crema transition-transform active:scale-[0.98]"
+                >
+                  Bodega
+                  <span className="font-normal opacity-80">
+                    · {deBodega.nombre}, hay{" "}
+                    {formatearCantidad(deBodega.stock, deBodega.unidad)}
+                  </span>
+                  <Flecha />
+                </Link>
+              )}
+            </div>
           </div>
         </header>
 
@@ -182,9 +207,7 @@ export default async function PaginaProducto({
           </p>
         )}
 
-        <div
-          className={`grid grid-cols-[minmax(0,1fr)] items-start gap-6 ${editable ? "2xl:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}
-        >
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6">
           <section
             aria-labelledby="titulo-receta"
             className="entrada space-y-3 rounded-3xl border border-chocolate/10 bg-papel p-5 [--paso:2]"
@@ -253,29 +276,6 @@ export default async function PaginaProducto({
               })}
             </ul>
           </section>
-
-          {editable && categorias && insumos && (
-            <aside className="entrada min-w-0 [--paso:3]">
-              <FormularioProducto
-                accion={guardarProductoAccion.bind(null, id)}
-                producto={{
-                  ...p,
-                  receta: p.receta.map((l) => ({
-                    insumoId: l.insumoId,
-                    cantidad: l.cantidad,
-                    basico: l.basico,
-                  })),
-                }}
-                categorias={categorias}
-                insumos={insumos
-                  .filter(
-                    (i) =>
-                      i.activo || p.receta.some((l) => l.insumoId === i.id),
-                  )
-                  .map((i) => ({ ...i, costo: costos?.get(i.id) ?? null }))}
-              />
-            </aside>
-          )}
         </div>
       </section>
     </Escena>

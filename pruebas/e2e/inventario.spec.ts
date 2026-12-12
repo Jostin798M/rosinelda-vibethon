@@ -82,8 +82,9 @@ test.describe("inventario: materia prima (administración)", () => {
     await ventana.getByLabel("Cantidad 1").fill("120");
     await ventana.getByRole("button", { name: "Crear producto" }).click();
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
+    await expect(page.getByText("Copas y helados").first()).toBeVisible();
     await expect(
-      page.getByText("Copas y helados · $3,50").first(),
+      page.getByRole("definition").filter({ hasText: /^\$3,50$/ }),
     ).toBeVisible();
   });
 
@@ -108,8 +109,8 @@ test.describe("inventario: materia prima (administración)", () => {
     }
     await expect(page.getByText(/de 3,5 kg/).first()).toBeVisible(); // stock contra capacidad
 
-    await page.getByRole("button", { name: /Bajo el mínimo/ }).click();
-    const tarjetas = page.getByRole("main").getByRole("listitem");
+    await page.getByRole("button", { name: /^Reponer \d/ }).click();
+    const tarjetas = page.locator("main section[aria-labelledby^='tipo-'] li");
     await expect(tarjetas.first()).toBeVisible();
     for (const t of await tarjetas.all())
       await expect(t).toContainText("Reponer");
@@ -159,10 +160,10 @@ test.describe("inventario: productos (todos los roles)", () => {
     for (const t of await tarjetas.all())
       await expect(t).toContainText("Cafetería");
 
-    await page.getByRole("button", { name: "Todo" }).click();
-    await page.getByRole("button", { name: /Quedan pocas/ }).click();
+    await page.getByRole("button", { name: "Todo", exact: true }).click();
+    await page.getByRole("button", { name: /^Por agotarse/ }).click();
     for (const t of await tarjetas.all())
-      await expect(t).toContainText(/Queda/);
+      await expect(t).toContainText(/Por agotarse/);
   });
 
   test("busca sin tildes ni mayúsculas", async ({ page }) => {
@@ -183,7 +184,7 @@ test.describe("inventario: productos (todos los roles)", () => {
     await expect(
       page.getByRole("heading", { name: "Copa Tropical" }),
     ).toBeVisible();
-    await expect(page.getByText(/porciones? disponibles?/)).toBeVisible();
+    await expect(page.getByText(/porciones? disponibles?/i)).toBeVisible();
     await expect(page.getByText(/alcanza para \d+/).first()).toBeVisible();
     await expect(page.getByText(/por porción/)).toHaveCount(0);
     await expect(
@@ -199,7 +200,8 @@ test.describe("inventario: editar producto (administración)", () => {
     await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByRole("link", { name: /Copa Mix/ }).click();
-    await expect(page.getByText(/por porción/).first()).toBeVisible();
+    await expect(page.getByText(/por porción · hay/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Editar producto" }).click();
 
     const original = await page.getByLabel("Precio").inputValue();
     await page.getByLabel("Precio").fill("abc");
@@ -211,7 +213,9 @@ test.describe("inventario: editar producto (administración)", () => {
     await page.getByLabel("Precio").fill("9,99");
     await page.getByRole("button", { name: "Guardar producto" }).click();
     await expect(page.getByText("Producto guardado.")).toBeVisible();
-    await expect(page.getByText(/· \$9,99/)).toBeVisible();
+    await expect(
+      page.getByRole("definition").filter({ hasText: "$9,99" }),
+    ).toBeVisible();
 
     await page.getByLabel("Precio").fill(original);
     await page.getByRole("button", { name: "Guardar producto" }).click();
