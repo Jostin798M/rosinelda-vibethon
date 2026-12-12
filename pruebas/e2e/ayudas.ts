@@ -60,27 +60,56 @@ export async function entrarACaja(page: Page, caja = "Caja 1") {
   const titulo = page.getByRole("heading", { name: "¿En qué caja estás?" });
   const buscar = page.getByLabel("Buscar producto");
   await expect(titulo.or(buscar)).toBeVisible();
-  let zona = page.getByRole("main");
   if (await buscar.isVisible()) {
     if ((await page.getByText(`Estás en ${caja}`, { exact: true }).count()) > 0)
       return;
-    await page.getByRole("button", { name: "Cambiar de caja" }).click();
-    zona = page.getByRole("dialog", { name: "¿A qué caja te pasas?" });
-  }
-  const estoy = zona.getByRole("button", { name: `Estoy en ${caja}` });
-  const abrir = zona.getByRole("button", { name: `Abrir ${caja}` });
-  await expect(estoy.or(abrir)).toBeVisible();
-  if (await estoy.isVisible()) {
-    await estoy.click();
+    await pasarmeACaja(page, caja);
   } else {
-    await abrir.click();
-    await zona.getByLabel("Fondo para dar vuelto").fill("20");
-    await zona.getByRole("button", { name: `Abrir ${caja}` }).click();
+    const zona = page.getByRole("main");
+    const estoy = zona.getByRole("button", { name: `Estoy en ${caja}` });
+    const abrir = zona.getByRole("button", { name: `Abrir ${caja}` });
+    await expect(estoy.or(abrir)).toBeVisible();
+    if (await estoy.isVisible()) {
+      await estoy.click();
+    } else {
+      await abrir.click();
+      await zona.getByLabel("Fondo para dar vuelto").fill("20");
+      await zona.getByRole("button", { name: `Abrir ${caja}` }).click();
+    }
   }
   await expect(
     page.getByText(`Estás en ${caja}`, { exact: true }),
   ).toBeAttached();
   await expect(buscar).toBeVisible();
+}
+
+/**
+ * Con una caja ya abierta, se pasa a otra con «Cambiarme de caja»: si está
+ * abierta atiende en ella; si está libre la abre con el fondo indicado.
+ */
+export async function pasarmeACaja(page: Page, caja: string, fondo = "20") {
+  await page.getByRole("button", { name: "Cambiarme de caja" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Cambiarme de caja" });
+  await dialogo
+    .getByRole("radio", { name: new RegExp(`^${caja} `) })
+    .check({ force: true });
+  const abrir = dialogo.getByText(`Abro ${caja} con dinero nuevo`);
+  const atiendo = dialogo.getByText(/^Atiendo (en|junto a)/);
+  await expect(abrir.or(atiendo).first()).toBeVisible();
+  if (await abrir.isVisible()) {
+    await abrir.click();
+    await dialogo.getByLabel("Fondo para dar vuelto").fill(fondo);
+    await dialogo
+      .getByRole("button", { name: `Abrir ${caja} y pasarme` })
+      .click();
+  } else {
+    await atiendo.click();
+    await dialogo.getByRole("button", { name: `Pasarme a ${caja}` }).click();
+  }
+  await expect(dialogo).toBeHidden();
+  await expect(
+    page.getByText(`Estás en ${caja}`, { exact: true }),
+  ).toBeAttached();
 }
 
 /**

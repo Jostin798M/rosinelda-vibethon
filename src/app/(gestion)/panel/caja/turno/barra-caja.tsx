@@ -8,11 +8,35 @@ import type { CajaConTurno, CajeroEnCaja, ResumenTurno } from "@/datos/cajas";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import { movimientoAccion } from "../turno-acciones";
-import { ElegirCaja, horaCorta } from "./elegir-caja";
-import { Intercambio } from "./intercambio";
+import { CambiarCaja } from "./cambiar-caja";
+import { horaCorta } from "./elegir-caja";
 
 const claseBoton =
-  "h-10 rounded-full border border-chocolate/20 px-3 text-sm font-semibold transition-colors hover:border-chocolate sm:px-4";
+  "flex h-11 items-center gap-2 whitespace-nowrap rounded-full border border-chocolate/20 bg-papel px-4 text-sm font-semibold transition-colors hover:border-chocolate";
+
+/** Íconos de la barra: trazo simple, del color del texto. */
+function Icono({ d }: { d: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-[1.15rem] shrink-0"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+const ICONO = {
+  cambiar: "M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8",
+  dinero:
+    "M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6.5 12h.01M17.5 12h.01",
+  cerrar: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+};
 
 /** En qué caja se está cobrando, y lo que se hace con ella. */
 export function BarraCaja({
@@ -32,7 +56,6 @@ export function BarraCaja({
   companeros: { yo: CajeroEnCaja | null; otros: CajeroEnCaja[] } | null;
 }) {
   const cambiar = useRef<HTMLDialogElement>(null);
-  const intercambio = useRef<HTMLDialogElement>(null);
   // Se vuelve a montar al abrir, para empezar limpio cada vez.
   const [vezIntercambio, setVezIntercambio] = useState(0);
   const efectivo = useRef<HTMLDialogElement>(null);
@@ -53,69 +76,51 @@ export function BarraCaja({
       </p>
       <button
         type="button"
-        onClick={() => cambiar.current?.showModal()}
-        aria-label="Cambiar de caja"
-        className={claseBoton}
-      >
-        Cambiar<span className="max-sm:hidden"> de caja</span>
-      </button>
-      <button
-        type="button"
         onClick={() => {
           setVezIntercambio((v) => v + 1);
-          intercambio.current?.showModal();
+          cambiar.current?.showModal();
         }}
         className={claseBoton}
       >
-        Intercambiar
+        <Icono d={ICONO.cambiar} />
+        Cambiarme de caja
       </button>
       <button
         type="button"
         onClick={() => efectivo.current?.showModal()}
         className={claseBoton}
       >
+        <Icono d={ICONO.dinero} />
         Efectivo
       </button>
       <Link
         href="/panel/cierres/cerrar"
-        aria-label="Cerrar caja"
-        className="grid h-10 place-items-center rounded-full bg-chocolate px-3 text-sm font-semibold text-crema sm:px-4"
+        className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-chocolate px-4 text-sm font-semibold text-crema transition-colors hover:bg-chocolate-700"
       >
-        Cerrar<span className="max-sm:hidden"> caja</span>
+        <Icono d={ICONO.cerrar} />
+        Cerrar caja
       </Link>
 
       <Dialogo
         ref={cambiar}
-        titulo="¿A qué caja te pasas?"
-        ayuda="Si te cambias con otro cajero, usa «Intercambiar». Si llevas efectivo, regístralo en «Efectivo», opción «Llevar a otra caja»."
-      >
-        <ElegirCaja
-          cajas={cajas}
-          actualId={caja.id}
-          alElegir={() => cambiar.current?.close()}
-        />
-      </Dialogo>
-      <Dialogo
-        ref={intercambio}
-        titulo="Intercambiar de caja"
-        ayuda="Pasas a otra caja: con tu cajón (dinero y ventas) o solo tú."
+        titulo="Cambiarme de caja"
+        ayuda="Elige a qué caja vas y qué pasa con tu dinero. Antes de confirmar te decimos exactamente lo que va a pasar."
       >
         {vezIntercambio > 0 && (
-          <Intercambio
+          <CambiarCaja
             key={vezIntercambio}
+            actual={caja}
+            cajas={cajas}
             yo={companeros?.yo ?? null}
             otros={companeros?.otros ?? []}
-            libres={cajas
-              .filter((c) => !c.turno && c.id !== caja.id)
-              .map((c) => ({ id: c.id, nombre: c.nombre }))}
-            alTerminar={() => intercambio.current?.close()}
+            alTerminar={() => cambiar.current?.close()}
           />
         )}
       </Dialogo>
       <Dialogo
         ref={efectivo}
         titulo={`Efectivo de ${caja.nombre}`}
-        ayuda="Lo que entra o sale del cajón sin ser una venta."
+        ayuda="Dinero que entra o sale del cajón sin ser una venta: cambio que trae el dueño, pago a un proveedor, o llevar efectivo a otra caja."
         estrecho
       >
         <MovimientosDeEfectivo
