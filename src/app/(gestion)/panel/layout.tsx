@@ -49,7 +49,10 @@ async function Usuario() {
         />
       </div>
       <div
-        className="entrada hidden border-t border-white/10 pt-5 lg:mt-auto lg:block"
+        // Fijo al borde de abajo de la ventana: baja con ella cuando el
+        // navegador oculta sus controles (moverse no se nota; lo que se
+        // notaba era estirar todo el menú).
+        className="entrada hidden border-t border-white/10 bg-cacao pt-5 lg:fixed lg:bottom-0 lg:left-5 lg:z-10 lg:block lg:w-[13.5rem] lg:pb-7"
         style={paso(enlaces.length + 1)}
       >
         <div className="flex items-center gap-3">
@@ -103,9 +106,9 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
             los controles del navegador se ocultan al hacer scroll, la
             ventana crece; si el menú se estirara con ella, se despegaría
             un instante por abajo. Por eso el fondo mide ya lo más alto
-            posible (lvh) y el contenido se acomoda en lo más bajo (svh),
-            así nada queda tapado por la barra del navegador. */}
-        <aside className="group/barra sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:fixed lg:top-0 lg:left-0 lg:h-lvh lg:w-64 lg:pb-[calc(100lvh-100svh+1.75rem)] lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:pt-7">
+            posible (lvh). El bloque de la persona y «Cerrar sesión» va
+            fijo al borde de abajo (ver Usuario). */}
+        <aside className="group/barra sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:fixed lg:top-0 lg:left-0 lg:h-lvh lg:w-64 lg:pb-44 lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:pt-7">
           <div className="flex items-center justify-between">
             <Link href="/panel" className="flex items-center gap-2.5">
               <Compartido nombre="logo-rosinelda">
