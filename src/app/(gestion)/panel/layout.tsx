@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CampanaAvisos } from "@/components/avisos/campana-avisos";
 import { Compartido } from "@/components/movimiento/compartido";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
@@ -37,6 +38,7 @@ async function Usuario() {
       </div>
       <div className="flex items-center gap-2 lg:hidden">
         {/* Celular: modo oscuro y «Menú» arriba a la derecha. */}
+        <CampanaAvisos oscura />
         <BotonTema className="relative grid bg-white/10 text-leche" />
         <MenuMovil
           enlaces={enlaces}
@@ -97,7 +99,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <Escena>
       <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr] print:block">
-        <aside className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:py-7">
+        <aside className="group/barra sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:py-7">
           <div className="flex items-center justify-between">
             <Link href="/panel" className="flex items-center gap-2.5">
               <Compartido nombre="logo-rosinelda">
@@ -111,7 +113,9 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
                 />
               </Compartido>
               <span className="leading-tight">
-                <span className="block font-titulo text-xl">Rosinelda</span>
+                <span className="block font-titulo text-xl max-[25rem]:group-has-data-campana/barra:sr-only">
+                  Rosinelda
+                </span>
                 <span className="hidden text-xs text-leche/60 lg:block">
                   Heladería · Ibarra
                 </span>
@@ -124,6 +128,11 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
         </aside>
         <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
           {/* Computador: modo oscuro arriba a la derecha. */}
+          <div className="absolute top-6 right-20 z-20 hidden lg:block print:hidden">
+            <Suspense>
+              <CampanaAvisos />
+            </Suspense>
+          </div>
           <BotonTema className="absolute top-6 right-6 z-10 hidden bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.12),inset_0_-2px_0_rgb(61_28_12/0.08)] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.35)] print:hidden lg:grid" />
           {/*
            * Un solo límite de carga para todas las páginas del panel. Como ya

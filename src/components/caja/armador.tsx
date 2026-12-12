@@ -111,7 +111,7 @@ export function ArmadorHelado({
       ref={dialogo}
       onClose={cerrar}
       aria-labelledby="titulo-armar"
-      className="m-auto h-[100dvh] max-h-[100dvh] w-full max-w-5xl overflow-hidden bg-crema p-0 text-chocolate backdrop:bg-chocolate/55 open:animate-[aparecer_0.25s_var(--ease-suave)] sm:h-[min(44rem,92dvh)] sm:rounded-[2rem]"
+      className="m-auto h-[100dvh] max-h-[100dvh] w-full max-w-5xl overflow-hidden bg-crema p-0 text-chocolate backdrop:bg-velo/55 open:animate-[aparecer_0.25s_var(--ease-suave)] sm:h-[min(44rem,92dvh)] sm:rounded-[2rem]"
     >
       <div className="grid h-full grid-rows-[auto_1fr_auto] md:grid-cols-[minmax(0,22rem)_1fr] md:grid-rows-[auto_1fr_auto]">
         {/* Mostrador: el helado que se va armando */}

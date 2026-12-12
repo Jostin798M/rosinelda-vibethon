@@ -46,6 +46,23 @@ export const TIPOS_MOVIMIENTO = [
 ] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 
+/**
+ * Por qué se ajustó el stock. «conteo» es un conteo físico (la diferencia
+ * que no se explica); los demás son mermas: se botó o se regaló algo.
+ * Se valida en la aplicación (sin CHECK, para poder agregar motivos sin
+ * rehacer la tabla).
+ */
+export const MOTIVOS_AJUSTE = [
+  "conteo",
+  "vencido",
+  "danado",
+  "preparacion",
+  "cortesia",
+  "personal",
+  "otro",
+] as const;
+export type MotivoAjuste = (typeof MOTIVOS_AJUSTE)[number];
+
 export const insumo = sqliteTable(
   "insumo",
   {
@@ -60,9 +77,18 @@ export const insumo = sqliteTable(
      * este valor («600 g de 2 kg»). Puede superarse si llega mucho.
      */
     capacidad: integer(),
+    /** Cuántos días tarda el proveedor en traerlo (para saber cuándo pedir). */
+    diasEntrega: integer(),
+    /** Cuántos días dura desde que llega (propone el vencimiento al ingresar). */
+    vidaUtilDias: integer(),
     /** Foto real del insumo, si la hay. */
     imagenUrl: text(),
     activo: integer({ mode: "boolean" }).notNull().default(true),
+    /**
+     * Eliminado con historial (ventas o movimientos): ya no aparece en
+     * ningún lado, pero las facturas y el historial lo siguen nombrando.
+     */
+    eliminadoEn: integer({ mode: "timestamp_ms" }),
     ...marcasDeTiempo(),
   },
   (t) => [
@@ -90,6 +116,8 @@ export const movimientoInventario = sqliteTable(
     /** Stock que quedó después del movimiento: permite auditar el historial. */
     stockResultante: integer().notNull(),
     ventaId: integer().references(() => venta.id, { onDelete: "restrict" }),
+    /** Solo en ajustes: conteo físico o el motivo de la merma. */
+    motivo: text({ enum: MOTIVOS_AJUSTE }),
     nota: text(),
     usuarioId: text().references(() => usuario.id, { onDelete: "set null" }),
     creadoEn: fecha().notNull(),
@@ -100,5 +128,41 @@ export const movimientoInventario = sqliteTable(
     soloValores("movimiento_tipo_valido", t.tipo, TIPOS_MOVIMIENTO),
     check("movimiento_cantidad_no_cero", sql`${t.cantidad} <> 0`),
     check("movimiento_stock_no_negativo", sql`${t.stockResultante} >= 0`),
+  ],
+);
+
+/**
+ * Lo que llegó en cada ingreso: cuándo entró, cuándo vence, cuánto costó
+ * y cuánto queda. Las salidas se descuentan del lote que vence primero
+ * (y, a igual vencimiento, del más antiguo). El stock del insumo sigue
+ * siendo la verdad; los lotes dicen de qué fecha y a qué costo es.
+ */
+export const loteInsumo = sqliteTable(
+  "lote_insumo",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    insumoId: integer()
+      .notNull()
+      .references(() => insumo.id, { onDelete: "cascade" }),
+    cantidadInicial: integer().notNull(),
+    cantidadRestante: integer().notNull(),
+    /** Lo que se pagó por todo el lote. null = no se registró. */
+    costoCentavos: integer(),
+    entradaEn: fecha().notNull(),
+    /** null = no vence (o no se registró). */
+    expiraEn: integer({ mode: "timestamp_ms" }),
+    /** Cuando se botó lo que quedaba (vencido o dañado). */
+    bajaEn: integer({ mode: "timestamp_ms" }),
+    usuarioId: text().references(() => usuario.id, { onDelete: "set null" }),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [
+    index("lote_insumo_restante_idx").on(t.insumoId, t.expiraEn),
+    check("lote_inicial_positivo", sql`${t.cantidadInicial} > 0`),
+    check("lote_restante_no_negativo", sql`${t.cantidadRestante} >= 0`),
+    check(
+      "lote_costo_no_negativo",
+      sql`${t.costoCentavos} is null or ${t.costoCentavos} >= 0`,
+    ),
   ],
 );

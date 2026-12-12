@@ -64,3 +64,30 @@ Las licencias CC BY y CC BY-SA piden citar al autor y la licencia; esta lista lo
 | `vasito-helado` | Sannidhishetty | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Mango Ice Cream Scoop.jpg](https://commons.wikimedia.org/wiki/File:Mango_Ice_Cream_Scoop.jpg) |
 | `vasos` | Ka23 13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [Paper cup 20260421 180226.jpg](https://commons.wikimedia.org/wiki/File:Paper_cup_20260421_180226.jpg) |
 | `waffles` | Parkerman & Christie from San Diego, USA | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | [Waffles with Strawberries.jpg](https://commons.wikimedia.org/wiki/File:Waffles_with_Strawberries.jpg) |
+
+## Bolas de helado
+
+Fotos de bolas de helado (una por sabor, del color de su fruta) desde Flickr vía [Openverse](https://openverse.org), en Blob como `libres/bola-<sabor>.webp`.
+
+| Foto | Autor | Licencia | Original |
+|---|---|---|---|
+| `bola-babaco` | jules:stonesoup | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [lemon ice cream](https://www.flickr.com/photos/58367355@N00/5245118331) |
+| `bola-cafe` | Kanko* | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [chocolate ice](https://www.flickr.com/photos/29282750@N00/72023765) |
+| `bola-chocolate` | Kanko* | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [chocolate ice cream](https://www.flickr.com/photos/29282750@N00/68944042) |
+| `bola-coco` | joyosity | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Mango coconut rice pudding ice cream](https://www.flickr.com/photos/33993074@N00/8970935501) |
+| `bola-fresa` | TheCulinaryGeek | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Strawberry Ice Cream Cone](https://www.flickr.com/photos/72949902@N00/5076899310) |
+| `bola-guanabana` | jules:stonesoup | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [lemon ice cream](https://www.flickr.com/photos/58367355@N00/5910485151) |
+| `bola-guayaba` | joyosity | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Fresh strawberry ice cream](https://www.flickr.com/photos/33993074@N00/3541994137) |
+| `bola-limon` | Vegan Feast Catering | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Watermelon Lime Sorbet](https://www.flickr.com/photos/25128194@N02/4803357504) |
+| `bola-mango` | Ewan-M | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) | [New Cross House, New Cross, London](https://www.flickr.com/photos/55935853@N00/6509827407) |
+| `bola-maracuya` | joyosity | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Coconut ice cream with mango passion caramel swirl](https://www.flickr.com/photos/33993074@N00/14695268018) |
+| `bola-mora` | gordonramsaysubmissions | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [blackberry-ice-cream](https://www.flickr.com/photos/54397539@N06/5034577130) |
+| `bola-mortino` | gordonramsaysubmissions | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [blueberry-ice-cream](https://www.flickr.com/photos/54397539@N06/5034577256) |
+| `bola-naranja` | goodiesfirst | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [momofuku ko pineapple sorbet with candied pineapple](https://www.flickr.com/photos/49215102@N00/2378885218) |
+| `bola-naranjilla` | Vegan Feast Catering | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Pineapple Passion Fruit Sorbet](https://www.flickr.com/photos/25128194@N02/4622788873) |
+| `bola-pina` | kimberlykv | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Xue Hua Bing](https://www.flickr.com/photos/87542849@N00/2347806000) |
+| `bola-ron-pasas` | strunkfacejones | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Rum Raisin Ice Cream](https://www.flickr.com/photos/43530577@N04/5724914802) |
+| `bola-taxo` | gordonramsaysubmissions | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Mocha Ice cream](https://www.flickr.com/photos/54397539@N06/5033870005) |
+| `bola-tomate-de-arbol` | thebittenword.com | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Strawberry Frozen Yogurt](https://www.flickr.com/photos/22198928@N00/2552806737) |
+| `bola-uva` | joyosity | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Concord grape sorbet](https://www.flickr.com/photos/33993074@N00/15265436048) |
+| `bola-vainilla` | joyosity | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [P4302890](https://www.flickr.com/photos/33993074@N00/4566754508) |

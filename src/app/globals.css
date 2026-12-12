@@ -10,6 +10,8 @@
   --color-crema-300: #ead9c0;
 
   --color-chocolate: #3d1c0c;
+  /* Velo detrás de las ventanas: oscuro en los dos temas. */
+  --color-velo: #3d1c0c;
   --color-chocolate-700: #5c3317;
   --color-chocolate-600: #6e5040; /* texto secundario: 6,85 */
 
@@ -22,6 +24,15 @@
   --color-celeste: #6bc4e8;
   --color-amarillo: #f5ce3e;
   --color-verde: #1f7a4d; /* solo estados de éxito en el panel */
+  /*
+   * Gráficos del panel (forma de pago). Comprobados con el validador de
+   * daltonismo: se distinguen con protanopía, deuteranopía y tritanopía.
+   * El amarillo tiene poco contraste en claro: siempre va con su nombre y
+   * su monto escritos al lado.
+   */
+  --color-serie-1: #c0145f;
+  --color-serie-2: #2b5597;
+  --color-serie-3: #e0a800;
 
   /* Superficies de tarjetas y campos (blanco en claro, café en oscuro). */
   --color-papel: #ffffff;
@@ -55,7 +66,11 @@
     --color-fucsia-700: #de3480;
     --color-fucsia-50: #3d1529;
     --color-verde: #5fcf98;
+    --color-serie-1: #de3480;
+    --color-serie-2: #5b9be0;
+    --color-serie-3: #c08f00;
     --color-cacao: #0f0703;
+    --color-velo: #050201;
   }
 }
 
@@ -78,6 +93,9 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    /* El espacio de la barra siempre reservado: al pasar entre páginas
+       con y sin desplazamiento (login y panel) nada salta de lado. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -176,6 +194,77 @@
     animation-duration: 0s !important;
     animation-delay: 0s !important;
     /* biome-ignore-end lint/complexity/noImportantStyles: fin de la excepción */
+  }
+}
+
+/*
+ * Las pastillas del menú y de las pestañas se deslizan (250 ms) como una
+ * capa propia; cada texto va en otra capa, siempre por encima. Sin esto
+ * los textos desaparecían a ratos: el de la sección nueva se ponía
+ * oscuro antes de que llegara la pastilla y el de la anterior, claro
+ * sobre la pastilla que todavía no se iba.
+ * - Menú lateral: los textos (claros y opacos sobre la barra oscura)
+ *   invierten su color con lo que tengan debajo, así se leen también
+ *   cuando la pastilla clara pasa por detrás. La sección nueva conserva
+ *   su texto anterior hasta que termina la transición.
+ * - Pestañas (texto oscuro, no se puede invertir): la sección que se
+ *   deja cambia de color cuando la pastilla ya salió; la nueva, cuando
+ *   casi llegó.
+ */
+::view-transition-group(.transformar) {
+  z-index: 1;
+}
+::view-transition-group(.texto-menu),
+::view-transition-group(.texto-menu-activo),
+::view-transition-group(.texto-pestana),
+::view-transition-group(.texto-pestana-activa),
+::view-transition-group(.texto-pestana-sale) {
+  z-index: 2;
+}
+::view-transition-group(.texto-menu),
+::view-transition-group(.texto-menu-activo) {
+  mix-blend-mode: difference;
+}
+::view-transition-old(.texto-menu) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(.texto-menu) {
+  animation: none;
+}
+/* La sección nueva muestra su texto anterior (invertido sobre la
+   pastilla) hasta que termina la transición y aparece el real. Nunca
+   se ve su texto nuevo invertido: eso parpadeaba al final. */
+::view-transition-old(.texto-menu-activo) {
+  animation: none;
+}
+::view-transition-new(.texto-menu-activo) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-old(.texto-pestana-sale) {
+  animation: 100ms steps(1, end) both vt-ocultar;
+}
+::view-transition-new(.texto-pestana-sale) {
+  animation: 100ms steps(1, end) both vt-mostrar;
+}
+::view-transition-old(.texto-pestana-activa) {
+  animation: 150ms steps(1, end) both vt-ocultar;
+}
+::view-transition-new(.texto-pestana-activa) {
+  animation: 150ms steps(1, end) both vt-mostrar;
+}
+@keyframes vt-ocultar {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-mostrar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -353,6 +442,21 @@ html[data-historial="avanzar"] {
   }
 }
 
+/* Campana de avisos: se mece cuando llega uno nuevo. */
+@keyframes campana {
+  15%,
+  45% {
+    rotate: 14deg;
+  }
+  30%,
+  60% {
+    rotate: -12deg;
+  }
+  75% {
+    rotate: 5deg;
+  }
+}
+
 @keyframes crecer {
   from {
     scale: 0 1;
@@ -508,6 +612,13 @@ html[data-historial="avanzar"] {
  * arriba (desde 100 % pasaba casi medio segundo sin verse nada) y la
  * curva arranca moviéndose desde el primer cuadro.
  */
+/* Al cambiar de tema nada se anima aparte (menú, pestañas): todo baja con
+   la pantalla. Si no, sus textos con mezcla de colores se veían
+   transparentes o blancos mientras duraba el cambio. */
+html.derritiendo * {
+  /* biome-ignore lint/complexity/noImportantStyles: debe ganarle al style en línea del menú */
+  view-transition-name: none !important;
+}
 html.derritiendo::view-transition-old(root) {
   animation: none;
 }
@@ -773,6 +884,11 @@ html.entrando-panel .entrada {
 html.menu-abierto {
   overflow: hidden;
 }
+/* Al entrar o salir del panel, sin barra mientras la capa de chocolate
+   cubre la pantalla (ver carga-panel.tsx y panel/salida.tsx). */
+html.sesion-cambiando {
+  overflow: hidden;
+}
 /* La lista se desliza sin barra visible, con un leve desvanecido abajo. */
 .cajon-lista {
   scrollbar-width: none;
@@ -857,4 +973,34 @@ html.menu-abierto {
     scale: 1.5;
     opacity: 0;
   }
+}
+
+/* Tarjeta con forma de factura: el borde de abajo dentado, como papel
+   cortado de la impresora. La sombra va en el padre (drop-shadow), porque
+   la máscara recortaría un box-shadow. */
+.factura-papel {
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+    radial-gradient(circle 7px at 50% 0, #000 97%, transparent) bottom / 14px
+    7px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+    radial-gradient(circle 7px at 50% 0, #000 97%, transparent) bottom / 14px
+    7px repeat-x;
+}
+.factura-sombra {
+  filter: drop-shadow(0 1px 0 rgb(61 28 12 / 0.1))
+    drop-shadow(0 6px 14px rgb(61 28 12 / 0.08));
+  transition:
+    translate 0.2s var(--ease-suave),
+    filter 0.2s var(--ease-suave);
+}
+.factura-sombra:hover {
+  translate: 0 -2px;
+  filter: drop-shadow(0 1px 0 rgb(61 28 12 / 0.12))
+    drop-shadow(0 12px 22px rgb(61 28 12 / 0.14));
+}
+:root[data-tema="oscuro"] .factura-sombra {
+  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5))
+    drop-shadow(0 8px 18px rgb(0 0 0 / 0.45));
 }

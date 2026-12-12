@@ -29,7 +29,7 @@ export const SECCIONES: {
   },
   {
     href: "/panel/inventario",
-    titulo: "Inventario",
+    titulo: "Bodega",
     permiso: "inventario:consultar",
     icono: "inventario",
   },

@@ -9,9 +9,16 @@
  * - El slug (la parte de la URL) se fija al crear y no cambia al
  *   renombrar, para no romper enlaces ya compartidos o indexados.
  */
-import { and, asc, eq, like, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, like, or, sql } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
-import { categoria, insumo, producto, receta } from "@/db/esquema";
+import {
+  categoria,
+  insumo,
+  pedidoMesaItem,
+  producto,
+  receta,
+  ventaDetalle,
+} from "@/db/esquema";
 import { slugLibre } from "@/lib/texto";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 
@@ -87,7 +94,12 @@ export async function editarCategoria(
 
 /* ───────────────────────── Productos ───────────────────────── */
 
-export type LineaReceta = { insumoId: number; cantidad: number };
+export type LineaReceta = {
+  insumoId: number;
+  cantidad: number;
+  /** Sin este no se vende (por defecto, no). */
+  basico?: boolean;
+};
 
 export type DatosProducto = {
   categoriaId: number;
@@ -110,6 +122,7 @@ export async function listarProductos(
   const condiciones = [];
   if (filtro.categoriaId)
     condiciones.push(eq(producto.categoriaId, filtro.categoriaId));
+  condiciones.push(isNull(producto.eliminadoEn));
   if (filtro.soloActivos) condiciones.push(eq(producto.activo, true));
   const texto = filtro.busqueda?.trim();
   if (texto) {
@@ -140,13 +153,14 @@ export async function listarProductos(
 
 export async function obtenerProducto(db: DbOTx, id: number) {
   const fila = await db.query.producto.findFirst({
-    where: eq(producto.id, id),
+    where: and(eq(producto.id, id), isNull(producto.eliminadoEn)),
   });
   if (!fila) return null;
   const lineas = await db
     .select({
       insumoId: receta.insumoId,
       cantidad: receta.cantidad,
+      basico: receta.basico,
       nombre: insumo.nombre,
       unidad: insumo.unidad,
     })
@@ -230,7 +244,14 @@ export async function guardarProducto(
     if (existentes.length !== ids.length)
       throw new ErrorDeNegocio("La receta usa un insumo que no existe.");
 
-    await tx.insert(receta).values(lineas.map((l) => ({ ...l, productoId })));
+    await tx.insert(receta).values(
+      lineas.map((l) => ({
+        productoId,
+        insumoId: l.insumoId,
+        cantidad: l.cantidad,
+        basico: l.basico ?? false,
+      })),
+    );
     return productoId;
   });
 }
@@ -243,4 +264,54 @@ export async function cambiarActivo(db: DbOTx, id: number, activo: boolean) {
     .where(eq(producto.id, id))
     .returning({ id: producto.id });
   if (filas.length === 0) throw new ErrorDeNegocio("El producto no existe.");
+}
+
+/**
+ * Elimina un producto. Si nunca se vendió ni está en una cuenta abierta,
+ * se borra del todo (con su receta). Si ya se vendió, las facturas lo
+ * necesitan: sale de la venta y de todas las listas, su receta se suelta
+ * y el historial lo sigue nombrando. Devuelve cómo quedó.
+ */
+export async function eliminarProducto(
+  db: DbOTx,
+  id: number,
+): Promise<"borrado" | "archivado"> {
+  const p = await db.query.producto.findFirst({
+    where: and(eq(producto.id, id), isNull(producto.eliminadoEn)),
+    columns: { id: true, slug: true },
+  });
+  if (!p) throw new ErrorDeNegocio("Ese producto no existe.");
+  const [enCuenta] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(pedidoMesaItem)
+    .where(eq(pedidoMesaItem.productoId, id));
+  const [vendido] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(ventaDetalle)
+    .where(eq(ventaDetalle.productoId, id));
+  if (Number(enCuenta?.n) === 0 && Number(vendido?.n) === 0) {
+    await db.delete(producto).where(eq(producto.id, id));
+    return "borrado";
+  }
+  await db.delete(receta).where(eq(receta.productoId, id));
+  await db
+    .update(producto)
+    .set({
+      activo: false,
+      destacado: false,
+      eliminadoEn: new Date(),
+      // Libera la dirección para un producto nuevo con el mismo nombre.
+      slug: `${p.slug}--eliminado-${id}`,
+    })
+    .where(eq(producto.id, id));
+  return "archivado";
+}
+
+/** Ya se vendió alguna vez (al eliminarlo, el historial se queda). */
+export async function productoTieneVentas(db: DbOTx, id: number) {
+  const [f] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(ventaDetalle)
+    .where(eq(ventaDetalle.productoId, id));
+  return Number(f?.n) > 0;
 }

@@ -2,14 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Escena } from "@/components/movimiento/escena";
 import { Flecha } from "@/components/ui/flecha";
-import { resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
+import { ocupanteDe, resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
+import { revisionDeCierre } from "@/datos/revision";
 import { db } from "@/db";
 import { cuadreDe, DENOMINACIONES } from "@/lib/cajas";
 import { formatearDolares } from "@/lib/dinero";
+import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { BotonImprimir } from "../../facturas/[id]/acciones-factura";
-import { fechaHora, soloHora } from "../formato";
+import { fechaHora, filtrosDeCierres, soloHora } from "../formato";
+import { LiberarCaja } from "./liberar-caja";
+import { RevisarDescuadre } from "./revisar-descuadre";
 
 export const metadata = { title: "Cierre de caja" };
 
@@ -18,17 +22,40 @@ export default async function Cierre({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ nuevo?: string }>;
+  searchParams: Promise<{ nuevo?: string; volver?: string }>;
 }) {
-  await exigirPermiso("cierres:consultar");
+  // Administración ve todos los cierres; el cajero, solo el que él cerró
+  // (lo ve al terminar de contar).
+  const { user } = await exigirPermiso("venta:crear");
+  const esAdmin = puede(user.role, "cierres:consultar");
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
+  // Vuelve a la lista con los filtros con que se entró.
+  const filtros = filtrosDeCierres(
+    Object.fromEntries(new URLSearchParams((await searchParams).volver ?? "")),
+  );
+  const volver = esAdmin
+    ? `/panel/cierres${filtros ? `?${filtros}` : ""}`
+    : "/panel/caja";
   const r = await resumenDeTurno(db, id).catch((e) => {
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
   });
-  const traslados = await trasladosDeTurno(db, id);
-  const nuevo = (await searchParams).nuevo === "1";
+  if (!esAdmin && (r.estado !== "cerrado" || r.cerradoPorId !== user.id))
+    notFound();
+  const [traslados, revision, ocupante] = await Promise.all([
+    trasladosDeTurno(db, id),
+    revisionDeCierre(db, id),
+    r.estado === "abierto" ? ocupanteDe(db, id) : null,
+  ]);
+  const descuadre =
+    r.estado === "cerrado" &&
+    r.diferenciaCentavos !== null &&
+    r.diferenciaCentavos !== 0
+      ? r.diferenciaCentavos
+      : null;
+  const sp = await searchParams;
+  const nuevo = sp.nuevo === "1";
   const cuadre =
     r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
   const fila = (t: string, v: number, signo = "") => (
@@ -62,11 +89,11 @@ export default async function Cierre({
         ) : (
           <div className="entrada flex items-center justify-between print:hidden">
             <Link
-              href="/panel/cierres"
+              href={volver}
               className="text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
             >
               <Flecha direccion="izquierda" className="mr-1" />
-              Todos los cierres
+              {esAdmin ? "Todos los cierres" : "Volver a caja"}
             </Link>
             <BotonImprimir />
           </div>
@@ -78,32 +105,61 @@ export default async function Cierre({
               <p className="text-sm text-chocolate-600">Cierre de caja</p>
               <h1 className="text-3xl">{r.caja}</h1>
             </div>
-            <div className="text-sm sm:text-right">
-              <p>
-                Abrió {r.abiertoPor} · {fechaHora.format(r.abiertoEn)}
-              </p>
+            <div className="sm:text-right">
               {r.cerradoEn ? (
-                <p>
-                  Cerró {r.cerradoPor} · {soloHora.format(r.cerradoEn)}
+                <p className="text-lg">
+                  <span className="text-chocolate-600">Cerró </span>
+                  <span className="font-semibold">{r.cerradoPor}</span>
+                  <span className="text-chocolate-600">
+                    {" "}
+                    · {soloHora.format(r.cerradoEn)}
+                  </span>
                 </p>
               ) : (
-                <p className="font-semibold text-verde">Sigue abierta</p>
+                <p className="text-lg font-semibold text-verde">
+                  Sigue abierta
+                </p>
               )}
+              <p className="text-sm text-chocolate-600">
+                Abrió {r.abiertoPor} · {fechaHora.format(r.abiertoEn)}
+              </p>
             </div>
           </header>
 
+          {r.estado === "abierto" &&
+            (ocupante ? (
+              puede(user.role, "cierres:revisar") && (
+                <LiberarCaja
+                  turnoId={id}
+                  caja={r.caja}
+                  ocupante={ocupante.nombre}
+                />
+              )
+            ) : (
+              <p className="rounded-2xl bg-crema px-5 py-4 text-sm">
+                <span className="font-semibold">Nadie está en esta caja.</span>{" "}
+                Quien la elija en Caja puede seguir cobrando en ella o cerrarla.
+              </p>
+            ))}
           {cuadre !== null && (
-            <p
-              className={`rounded-2xl px-5 py-4 text-center text-lg font-semibold ${
+            <div
+              className={`rounded-2xl px-5 py-4 text-center ${
                 cuadre === "cuadra"
                   ? "bg-verde/10 text-verde"
                   : "bg-fucsia-50 text-fucsia-700"
               }`}
             >
-              {cuadre === "cuadra"
-                ? "Cuadró exacto"
-                : `${cuadre === "sobra" ? "Sobraron" : "Faltaron"} ${formatearDolares(Math.abs(r.diferenciaCentavos ?? 0))}`}
-            </p>
+              <p className="text-lg font-semibold">
+                {cuadre === "cuadra"
+                  ? "Cuadró exacto"
+                  : `${cuadre === "sobra" ? "Sobraron" : "Faltaron"} ${formatearDolares(Math.abs(r.diferenciaCentavos ?? 0))}`}
+              </p>
+              {cuadre !== "cuadra" && (
+                <p className="mt-1 text-chocolate">
+                  En la caja: <EnCaja r={r} />
+                </p>
+              )}
+            </div>
           )}
           {r.nota && (
             <p className="rounded-2xl bg-crema px-5 py-3 text-sm">
@@ -111,6 +167,52 @@ export default async function Cierre({
               {r.nota}
             </p>
           )}
+          {descuadre !== null && revision.revision && (
+            <div
+              className={`rounded-2xl px-5 py-4 text-sm ${revision.revision === "aprobado" ? "bg-verde/10" : "bg-crema-200"}`}
+            >
+              <p className="font-semibold">
+                {revision.revision === "aprobado"
+                  ? descuadre < 0
+                    ? `Con visto bueno: el local pone ${formatearDolares(-descuadre)}`
+                    : "Con visto bueno: el sobrante quedó aceptado"
+                  : "Sin visto bueno"}
+                <span className="font-normal text-chocolate-600">
+                  {" "}
+                  · {revision.revisadoPor}
+                  {revision.revisadoEn
+                    ? `, ${fechaHora.format(revision.revisadoEn)}`
+                    : ""}
+                </span>
+              </p>
+              {revision.revision === "no_aprobado" &&
+                revision.descuentos.map((d) => (
+                  <p
+                    key={d.usuarioId}
+                    className="mt-1 flex justify-between gap-3"
+                  >
+                    <span>Se descuenta del sueldo de {d.nombre}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatearDolares(d.montoCentavos)}
+                    </span>
+                  </p>
+                ))}
+              {revision.revisionNota && (
+                <p className="mt-2 text-chocolate-600">
+                  «{revision.revisionNota}»
+                </p>
+              )}
+            </div>
+          )}
+          {descuadre !== null &&
+            !revision.revision &&
+            !puede(user.role, "cierres:revisar") && (
+              <p className="rounded-2xl bg-crema-200 px-5 py-3 text-sm">
+                Administración debe revisar este cierre. Con visto bueno, lo que
+                faltó lo pone el local; sin visto bueno, se descuenta a quien
+                cerró la caja.
+              </p>
+            )}
 
           <div className="grid gap-8 sm:grid-cols-2">
             <section aria-labelledby="t-efectivo">
@@ -129,10 +231,10 @@ export default async function Cierre({
                   </dd>
                 </div>
                 {r.contadoCentavos !== null && (
-                  <div className="flex justify-between py-1 font-semibold">
+                  <div className="flex justify-between gap-3 py-1 font-semibold">
                     <dt>Se contó</dt>
-                    <dd className="tabular-nums">
-                      {formatearDolares(r.contadoCentavos)}
+                    <dd className="text-right">
+                      <EnCaja r={r} />
                     </dd>
                   </div>
                 )}
@@ -216,7 +318,8 @@ export default async function Cierre({
                     <span>
                       De {t.desde} a {t.hacia}
                       {t.intercambio ? ", intercambiando cajones" : ""} (lo hizo{" "}
-                      {t.quien}). El dinero y las ventas vinieron con él.
+                      {t.quien}). El dinero y las ventas se movieron con el
+                      cajón.
                     </span>
                   </li>
                 ))}
@@ -282,7 +385,44 @@ export default async function Cierre({
             </section>
           )}
         </article>
+        {descuadre !== null &&
+          !revision.revision &&
+          puede(user.role, "cierres:revisar") && (
+            <div className="entrada [--paso:2]">
+              <RevisarDescuadre
+                turnoId={id}
+                diferenciaCentavos={descuadre}
+                cerradoPor={r.cerradoPor ?? "quien cerró"}
+              />
+            </div>
+          )}
       </section>
     </Escena>
+  );
+}
+
+/**
+ * Lo que había en la caja, sin sumar el descuadre: lo que debía haber y,
+ * aparte, lo que sobró o faltó («$20,00 + $5,00 de sobrante»).
+ */
+function EnCaja({
+  r,
+}: {
+  r: { esperadoCentavos: number; diferenciaCentavos: number | null };
+}) {
+  const d = r.diferenciaCentavos ?? 0;
+  return (
+    <span className="tabular-nums">
+      {formatearDolares(r.esperadoCentavos)}
+      {d !== 0 && (
+        <>
+          {d > 0 ? " + " : " − "}
+          {formatearDolares(Math.abs(d))}{" "}
+          <span className="font-normal">
+            de {d > 0 ? "sobrante" : "faltante"}
+          </span>
+        </>
+      )}
+    </span>
   );
 }

@@ -10,6 +10,8 @@ import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
 import { coincideBusqueda } from "@/lib/texto";
 import { Retrato } from "../retrato";
+import { BuscarEnOtra, type OtraSeccion } from "./buscar-en-otra";
+import { FiltroEstado } from "./filtro-estado";
 
 export type ProductoDisponible = {
   id: number;
@@ -24,11 +26,10 @@ export type ProductoDisponible = {
   activo: boolean;
 };
 
-const ETIQUETA: Record<EstadoDisponibilidad, string> = {
-  agotado: "Agotados",
-  pocas: "Quedan pocas",
-  disponible: "Disponibles",
-};
+/** Estado para el filtro: el de disponibilidad o «fuera de venta». */
+type EstadoFiltro = EstadoDisponibilidad | "inactivo";
+const estadoDe = (p: ProductoDisponible): EstadoFiltro =>
+  p.activo ? p.estado : "inactivo";
 
 function Insignia({ p }: { p: ProductoDisponible }) {
   if (!p.activo) {
@@ -41,14 +42,14 @@ function Insignia({ p }: { p: ProductoDisponible }) {
   if (p.estado === "agotado") {
     return (
       <span className="rounded-full bg-chocolate px-3 py-1 text-xs font-semibold text-crema">
-        Agotado
+        No disponible
       </span>
     );
   }
   if (p.estado === "pocas") {
     return (
       <span className="rounded-full bg-amarillo px-3 py-1 text-xs font-semibold text-chocolate">
-        {p.porciones === 1 ? "Queda 1" : `Quedan ${p.porciones}`}
+        Por agotarse · {p.porciones === 1 ? "queda 1" : `quedan ${p.porciones}`}
       </span>
     );
   }
@@ -64,12 +65,19 @@ const chip =
 
 export function ProductosDisponibles({
   productos,
+  otras = [],
+  busquedaInicial = "",
+  placeholder = "Buscar producto…",
 }: {
   productos: ProductoDisponible[];
+  /** Otras pestañas donde sugerir la búsqueda si aquí no hay nada. */
+  otras?: OtraSeccion[];
+  busquedaInicial?: string;
+  placeholder?: string;
 }) {
   const [categoria, setCategoria] = useState<number | null>(null);
-  const [estado, setEstado] = useState<EstadoDisponibilidad | null>(null);
-  const [busqueda, setBusqueda] = useState("");
+  const [estado, setEstado] = useState<EstadoFiltro | null>(null);
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
   const completa = useListaCompleta();
   const texto = useDeferredValue(busqueda);
 
@@ -81,10 +89,15 @@ export function ProductosDisponibles({
       (categoria === null || p.categoriaId === categoria) &&
       coincideBusqueda(`${p.nombre} ${p.categoria}`, texto),
   );
-  const cuenta = (e: EstadoDisponibilidad) =>
-    enCategoria.filter((p) => p.activo && p.estado === e).length;
+  const cuenta = (e: EstadoFiltro) =>
+    enCategoria.filter((p) => estadoDe(p) === e).length;
+  const sinCoincidencias =
+    texto.trim() !== "" &&
+    !productos.some((p) =>
+      coincideBusqueda(`${p.nombre} ${p.categoria}`, texto),
+    );
   const visibles = enCategoria.filter(
-    (p) => estado === null || (p.activo && p.estado === estado),
+    (p) => estado === null || estadoDe(p) === estado,
   );
 
   return (
@@ -93,29 +106,42 @@ export function ProductosDisponibles({
         type="search"
         value={busqueda}
         onChange={(e) => setBusqueda(e.target.value)}
-        placeholder="Buscar producto…"
+        placeholder={placeholder}
         aria-label="Buscar producto"
         className={`${claseCampo} sm:max-w-sm`}
       />
-      {/* Resumen que también filtra: lo primero que se mira al empezar el turno. */}
-      <div className="grid grid-cols-3 gap-2 sm:max-w-xl">
-        {(["disponible", "pocas", "agotado"] as const).map((e) => (
-          <button
-            key={e}
-            type="button"
-            aria-pressed={estado === e}
-            onClick={() => setEstado(estado === e ? null : e)}
-            className="rounded-2xl border border-chocolate/10 bg-papel px-3 py-3 text-left transition-colors hover:border-chocolate/30 aria-pressed:border-chocolate aria-pressed:ring-1 aria-pressed:ring-chocolate"
-          >
-            <span className="block font-titulo text-3xl tabular-nums">
-              {cuenta(e)}
-            </span>
-            <span className="block text-xs font-semibold text-chocolate-600 sm:text-sm">
-              {ETIQUETA[e]}
-            </span>
-          </button>
-        ))}
-      </div>
+      {sinCoincidencias && <BuscarEnOtra texto={texto} secciones={otras} />}
+      <FiltroEstado
+        actual={estado}
+        alCambiar={setEstado}
+        total={enCategoria.length}
+        opciones={[
+          {
+            valor: "disponible",
+            texto: "Disponible",
+            cuenta: cuenta("disponible"),
+            punto: "bg-verde",
+          },
+          {
+            valor: "pocas",
+            texto: "Por agotarse",
+            cuenta: cuenta("pocas"),
+            punto: "bg-amarillo",
+          },
+          {
+            valor: "agotado",
+            texto: "No disponible",
+            cuenta: cuenta("agotado"),
+            punto: "bg-fucsia-700",
+          },
+          {
+            valor: "inactivo",
+            texto: "Fuera de venta",
+            cuenta: cuenta("inactivo"),
+            punto: "bg-chocolate/30",
+          },
+        ]}
+      />
 
       <div className="-mx-4 flex gap-2 sin-barra overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         <button

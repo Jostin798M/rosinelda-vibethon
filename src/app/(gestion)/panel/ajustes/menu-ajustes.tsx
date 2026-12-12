@@ -16,7 +16,13 @@ export function MenuAjustes() {
             <li key={s.slug}>
               <Link
                 href={href}
-                aria-current={ruta === href ? "page" : undefined}
+                aria-current={
+                  ruta === href ||
+                  (ruta === "/panel/ajustes" &&
+                    s.slug === SECCIONES_AJUSTES[0].slug)
+                    ? "page"
+                    : undefined
+                }
                 className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-chocolate-600 transition-colors hover:bg-crema-300/50 hover:text-chocolate aria-[current=page]:bg-fucsia-50 aria-[current=page]:text-fucsia-700"
               >
                 <IconoAjuste seccion={s.slug} />

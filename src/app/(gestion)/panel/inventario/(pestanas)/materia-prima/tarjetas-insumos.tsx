@@ -9,8 +9,10 @@ import { claseCampo } from "@/components/ui/formulario";
 import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { coincideBusqueda } from "@/lib/texto";
-import { Nivel } from "../../nivel";
+import { estadoStock, Nivel } from "../../nivel";
 import { Retrato, type Tono } from "../../retrato";
+import { BuscarEnOtra, type OtraSeccion } from "../buscar-en-otra";
+import { FiltroEstado } from "../filtro-estado";
 
 export type InsumoTarjeta = {
   id: number;
@@ -38,6 +40,16 @@ const TONO_TIPO: Record<TipoInsumo, Tono> = {
   otro: "crema",
 };
 
+/** Estado de un insumo para el filtro y la insignia de su tarjeta. */
+type EstadoInsumo = "reponer" | "pronto" | "bien" | "lleno" | "inactivo";
+function estadoDe(i: InsumoTarjeta): EstadoInsumo {
+  if (!i.activo) return "inactivo";
+  if (i.bajoMinimo) return "reponer";
+  if (estadoStock(i.stockActual, i.stockMinimo) === "atento") return "pronto";
+  if (i.capacidad && i.stockActual >= i.capacidad * 0.95) return "lleno";
+  return "bien";
+}
+
 const chip =
   "h-10 shrink-0 rounded-full border border-chocolate/15 px-4 text-sm font-semibold transition-colors hover:border-chocolate/40 aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema";
 
@@ -64,9 +76,19 @@ function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
             ajuste={i.imagenUrl?.includes("/sitio/") ? "contener" : "cubrir"}
             apagado={!i.activo}
           />
-          {i.bajoMinimo && (
+          {estadoDe(i) === "reponer" && (
             <span className="absolute top-2 left-2 rounded-full bg-fucsia-700 px-3 py-1 text-xs font-semibold text-white">
               Reponer
+            </span>
+          )}
+          {estadoDe(i) === "pronto" && (
+            <span className="absolute top-2 left-2 rounded-full bg-amarillo px-3 py-1 text-xs font-semibold text-chocolate">
+              Reponer pronto
+            </span>
+          )}
+          {estadoDe(i) === "lleno" && (
+            <span className="absolute top-2 left-2 rounded-full bg-papel/90 px-3 py-1 text-xs font-semibold text-verde">
+              Lleno
             </span>
           )}
         </div>
@@ -110,24 +132,44 @@ function ordenPorTipo<T extends { tipo: TipoInsumo }>(lista: T[]) {
   );
 }
 
-export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
-  const [busqueda, setBusqueda] = useState("");
-  const [soloBajos, setSoloBajos] = useState(false);
+export function TarjetasInsumos({
+  insumos,
+  otras,
+  busquedaInicial = "",
+}: {
+  insumos: InsumoTarjeta[];
+  /** Las otras pestañas, para sugerir buscar allá si aquí no hay nada. */
+  otras: OtraSeccion[];
+  busquedaInicial?: string;
+}) {
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
+  const [estado, setEstado] = useState<EstadoInsumo | null>(null);
   const [tipo, setTipo] = useState<TipoInsumo | null>(null);
   const texto = useDeferredValue(busqueda);
   const completa = useListaCompleta();
 
   const visibles = insumos.filter(
     (i) =>
-      (!soloBajos || i.bajoMinimo) &&
+      (estado === null || estadoDe(i) === estado) &&
       (tipo === null || i.tipo === tipo) &&
       coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
   );
+  const sinCoincidencias =
+    texto.trim() !== "" &&
+    !insumos.some((i) =>
+      coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
+    );
   // Primero los primeros grupos; el resto se dibuja justo después.
   const dibujar = completa
     ? visibles
     : ordenPorTipo(visibles).slice(0, PRIMERAS);
-  const bajos = insumos.filter((i) => i.bajoMinimo).length;
+  const delTipo = insumos.filter(
+    (i) =>
+      (tipo === null || i.tipo === tipo) &&
+      coincideBusqueda(`${i.nombre} ${NOMBRE_TIPO[i.tipo]}`, texto),
+  );
+  const cuenta = (e: EstadoInsumo) =>
+    delTipo.filter((i) => estadoDe(i) === e).length;
   const tiposPresentes = TIPOS_INSUMO.filter((t) =>
     insumos.some((i) => i.tipo === t),
   );
@@ -147,15 +189,47 @@ export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
           aria-label="Buscar insumo"
           className={`${claseCampo} sm:max-w-xs`}
         />
-        <button
-          type="button"
-          aria-pressed={soloBajos}
-          onClick={() => setSoloBajos((v) => !v)}
-          className="h-12 rounded-full border border-chocolate/20 px-5 text-sm font-semibold transition-colors hover:border-fucsia-700 aria-pressed:border-fucsia-700 aria-pressed:bg-fucsia-50 aria-pressed:text-fucsia-700"
-        >
-          Bajo el mínimo · {bajos}
-        </button>
       </div>
+
+      {sinCoincidencias && <BuscarEnOtra texto={texto} secciones={otras} />}
+
+      <FiltroEstado
+        actual={estado}
+        alCambiar={setEstado}
+        total={delTipo.length}
+        opciones={[
+          {
+            valor: "reponer",
+            texto: "Reponer",
+            cuenta: cuenta("reponer"),
+            punto: "bg-fucsia-700",
+          },
+          {
+            valor: "pronto",
+            texto: "Reponer pronto",
+            cuenta: cuenta("pronto"),
+            punto: "bg-amarillo",
+          },
+          {
+            valor: "bien",
+            texto: "Bien",
+            cuenta: cuenta("bien"),
+            punto: "bg-verde",
+          },
+          {
+            valor: "lleno",
+            texto: "Lleno",
+            cuenta: cuenta("lleno"),
+            punto: "bg-celeste",
+          },
+          {
+            valor: "inactivo",
+            texto: "Inactivo",
+            cuenta: cuenta("inactivo"),
+            punto: "bg-chocolate/30",
+          },
+        ]}
+      />
 
       <div className="-mx-4 flex gap-2 sin-barra overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
         <button
@@ -181,8 +255,8 @@ export function TarjetasInsumos({ insumos }: { insumos: InsumoTarjeta[] }) {
 
       {grupos.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-chocolate/20 px-5 py-10 text-center text-chocolate-600">
-          {soloBajos
-            ? "Nada está bajo el mínimo en este filtro."
+          {estado
+            ? "No hay insumos en ese estado con este filtro."
             : "No hay insumos con ese nombre."}
         </p>
       ) : (

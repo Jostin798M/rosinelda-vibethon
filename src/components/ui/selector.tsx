@@ -307,7 +307,8 @@ export function Selector({
             !buscar && activaOpcion ? idOpcion(activaOpcion) : undefined
           }
           onKeyDown={buscar ? undefined : alTeclear}
-          className="relative max-h-72 overflow-y-auto overscroll-contain p-1.5 outline-none"
+          // Solo la lista con buscador (puede ser larga) tiene scroll propio.
+          className={`relative p-1.5 outline-none ${buscar ? "max-h-72 overflow-y-auto overscroll-contain" : ""}`}
         >
           {visibles.length === 0 && (
             <p className="px-3 py-3 text-sm text-chocolate-600">

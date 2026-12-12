@@ -9,6 +9,7 @@ async function abrirSeccion(page: Page, titulo: string) {
   await page
     .getByRole("main")
     .getByRole("link", { name: new RegExp(`^${titulo}`) })
+    .filter({ visible: true })
     .last()
     .click();
   await expect(page.getByRole("heading", { name: titulo })).toBeVisible();
@@ -20,6 +21,12 @@ test.describe("ajustes", () => {
   }, info) => {
     await ingresar(page, "admin");
     await irA(page, "Ajustes");
+    // En el computador no se repiten las secciones en tarjetas: se abre
+    // directo la primera.
+    if (info.project.name !== "celular")
+      await expect(
+        page.getByRole("textbox", { name: "Dirección" }),
+      ).toBeVisible();
     await abrirSeccion(page, "Cajas");
     await expect(
       page.getByRole("textbox", { name: "Nombre de Caja 1" }),
@@ -40,7 +47,9 @@ test.describe("ajustes", () => {
         submenu.getByRole("link", { name: "Cajas" }),
       ).toHaveAttribute("aria-current", "page");
       await submenu.getByRole("link", { name: "El local" }).click();
-      await expect(page.getByLabel("Dirección")).toBeVisible();
+      await expect(
+        page.getByRole("textbox", { name: "Dirección" }),
+      ).toBeVisible();
     }
   });
 

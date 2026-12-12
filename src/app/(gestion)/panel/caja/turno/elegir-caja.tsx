@@ -14,16 +14,20 @@ export const horaCorta = new Intl.DateTimeFormat("es-EC", {
 });
 
 /**
- * Las cajas del local. Si una ya está abierta, basta con tocarla; si está
- * cerrada, se abre aquí mismo con el fondo para dar vuelto.
+ * Las cajas del local. Una persona por caja: una libre se abre aquí con
+ * el fondo para dar vuelto; una que quedó abierta sin nadie (alguien se
+ * fue sin cerrarla) se puede tomar para seguir cobrando o cerrarla.
  */
 export function ElegirCaja({
   cajas,
   actualId,
+  yoId,
   alElegir,
 }: {
   cajas: CajaConTurno[];
   actualId?: number;
+  /** Quién mira: si la caja ya es suya (otra pestaña la abrió), entra. */
+  yoId?: string;
   alElegir?: () => void;
 }) {
   const [abriendo, setAbriendo] = useState<number | null>(null);
@@ -54,10 +58,10 @@ export function ElegirCaja({
                 />
                 <h2 className="font-titulo text-2xl">{c.nombre}</h2>
               </div>
-              {c.cajeros.length > 0 && (
+              {c.ocupante && (
                 <p className="mt-2 text-sm">
-                  <span className="text-chocolate-600">Atiende: </span>
-                  <span className="font-semibold">{c.cajeros.join(", ")}</span>
+                  <span className="text-chocolate-600">La usa: </span>
+                  <span className="font-semibold">{c.ocupante.nombre}</span>
                 </p>
               )}
               <p className="mt-1 text-sm text-chocolate-600">
@@ -65,10 +69,20 @@ export function ElegirCaja({
                   ? `Abierta por ${c.turno.abiertoPor} a las ${horaCorta.format(c.turno.abiertoEn)}, con ${formatearDolares(c.turno.fondoCentavos)} de fondo`
                   : "Cerrada"}
               </p>
+              {c.turno && !c.ocupante && (
+                <p className="mt-1 text-sm font-semibold text-fucsia-700">
+                  Quedó abierta sin nadie. Entra para seguir cobrando o
+                  cerrarla.
+                </p>
+              )}
               <div className="mt-4 flex-1 content-end">
                 {esActual ? (
                   <p className="text-sm font-semibold text-fucsia-700">
                     Estás aquí
+                  </p>
+                ) : c.turno && c.ocupante && c.ocupante.usuarioId !== yoId ? (
+                  <p className="text-sm text-chocolate-600">
+                    En uso. Solo una persona por caja.
                   </p>
                 ) : c.turno ? (
                   <button
@@ -83,7 +97,7 @@ export function ElegirCaja({
                     }
                     className="h-12 w-full rounded-full bg-chocolate px-6 font-semibold text-crema transition-transform active:scale-[0.98] disabled:opacity-60"
                   >
-                    Estoy en {c.nombre}
+                    Entrar a {c.nombre}
                   </button>
                 ) : abriendo === c.id ? (
                   <FormularioApertura

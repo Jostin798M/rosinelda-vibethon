@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { BurbujaAyuda } from "@/components/ui/burbuja-ayuda";
 import { Aviso, Campo } from "@/components/ui/formulario";
 import { Selector } from "@/components/ui/selector";
-import type { CajaConTurno, CajeroEnCaja, ResumenTurno } from "@/datos/cajas";
+import type { CajaConTurno, ResumenTurno } from "@/datos/cajas";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import { movimientoAccion } from "../turno-acciones";
@@ -43,7 +44,7 @@ export function BarraCaja({
   caja,
   turno,
   cajas,
-  companeros,
+  cajon,
 }: {
   caja: { id: number; nombre: string };
   turno: {
@@ -53,7 +54,8 @@ export function BarraCaja({
     movimientos: ResumenTurno["movimientos"];
   };
   cajas: CajaConTurno[];
-  companeros: { yo: CajeroEnCaja | null; otros: CajeroEnCaja[] } | null;
+  /** Lo que lleva el cajón (va con la persona si se cambia de caja). */
+  cajon: { ventas: number };
 }) {
   const cambiar = useRef<HTMLDialogElement>(null);
   // Se vuelve a montar al abrir, para empezar limpio cada vez.
@@ -104,15 +106,14 @@ export function BarraCaja({
       <Dialogo
         ref={cambiar}
         titulo="Cambiarme de caja"
-        ayuda="Elige a qué caja vas y qué pasa con tu dinero. Antes de confirmar te decimos exactamente lo que va a pasar."
+        ayuda="Te llevas tu cajón: el fondo, tus ventas y el efectivo. Antes de confirmar te decimos exactamente lo que va a pasar."
       >
         {vezIntercambio > 0 && (
           <CambiarCaja
             key={vezIntercambio}
             actual={caja}
             cajas={cajas}
-            yo={companeros?.yo ?? null}
-            otros={companeros?.otros ?? []}
+            cajon={cajon}
             alTerminar={() => cambiar.current?.close()}
           />
         )}
@@ -120,7 +121,7 @@ export function BarraCaja({
       <Dialogo
         ref={efectivo}
         titulo={`Efectivo de ${caja.nombre}`}
-        ayuda="Dinero que entra o sale del cajón sin ser una venta: cambio que trae el dueño, pago a un proveedor, o llevar efectivo a otra caja."
+        ayuda="Dinero que entra o sale del cajón sin ser una venta. Queda anotado para que la caja cuadre al cerrar."
         estrecho
       >
         <MovimientosDeEfectivo
@@ -150,7 +151,7 @@ function Dialogo({
     <dialog
       ref={ref}
       aria-label={titulo}
-      className={`m-auto max-h-[92dvh] ${estrecho ? "w-[min(100%-1.5rem,32rem)]" : "w-[min(100%-1.5rem,60rem)]"} overflow-y-auto rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-chocolate/50 open:animate-[aparecer_0.2s_var(--ease-suave)]`}
+      className={`m-auto max-h-[92dvh] ${estrecho ? "w-[min(100%-1.5rem,32rem)]" : "w-[min(100%-1.5rem,60rem)]"} overflow-y-auto rounded-3xl bg-crema p-0 text-chocolate backdrop:bg-velo/50 open:animate-[aparecer_0.2s_var(--ease-suave)]`}
     >
       <div className="space-y-5 p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4">
@@ -173,9 +174,24 @@ function Dialogo({
 }
 
 const TIPOS = [
-  { valor: "entrada", titulo: "Entra" },
-  { valor: "salida", titulo: "Sale" },
-  { valor: "traslado", titulo: "Llevar a otra caja" },
+  {
+    valor: "entrada",
+    titulo: "Entra",
+    explica:
+      "Pones efectivo en el cajón sin que sea una venta. Por ejemplo, el dueño trae monedas para dar vuelto.",
+  },
+  {
+    valor: "salida",
+    titulo: "Sale",
+    explica:
+      "Sacas efectivo del cajón sin que sea una venta. Por ejemplo, le pagas al proveedor de fruta.",
+  },
+  {
+    valor: "traslado",
+    titulo: "Llevar a otra caja",
+    explica:
+      "Le pasas efectivo a la caja de un compañero, por ejemplo cuando se queda sin vuelto. Sale de tu cajón y entra al suyo en el mismo momento, así las dos cajas cuadran al cerrar.",
+  },
 ] as const;
 
 function MovimientosDeEfectivo({
@@ -202,7 +218,21 @@ function MovimientosDeEfectivo({
     <div className="space-y-6">
       <form ref={formulario} action={enviar} className="space-y-4">
         <fieldset>
-          <legend className="sr-only">Qué pasa con el efectivo</legend>
+          <legend className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            ¿Qué pasa con el efectivo?
+            <BurbujaAyuda titulo="Las tres opciones">
+              {TIPOS.map((t) => (
+                <p key={t.valor}>
+                  <span className="font-semibold text-leche">{t.titulo}: </span>
+                  {t.explica}
+                </p>
+              ))}
+              <p>
+                Para cambiarte tú de caja no hace falta mover efectivo: usa
+                «Cambiarme de caja» y tu cajón va contigo.
+              </p>
+            </BurbujaAyuda>
+          </legend>
           <div className="grid grid-cols-3 gap-1 rounded-2xl bg-crema-300/60 p-1">
             {TIPOS.map((t) => (
               <label
@@ -221,6 +251,9 @@ function MovimientosDeEfectivo({
               </label>
             ))}
           </div>
+          <p className="mt-2 text-sm text-chocolate-600">
+            {TIPOS.find((t) => t.valor === tipo)?.explica}
+          </p>
         </fieldset>
         {tipo === "traslado" && (
           <div className="space-y-1.5">
@@ -235,12 +268,15 @@ function MovimientosDeEfectivo({
                 opciones={destinos.map((c) => ({
                   valor: String(c.id),
                   texto: c.nombre,
-                  detalle: c.cajeros.join(", "),
+                  detalle: c.ocupante
+                    ? `La usa ${c.ocupante.nombre}`
+                    : "Sin nadie",
                 }))}
               />
             ) : (
               <p className="rounded-xl bg-fucsia-50 px-4 py-3 text-sm text-fucsia-700">
-                No hay otra caja abierta. Ábrela primero en «Cambiar de caja».
+                No hay otra caja abierta. Solo se puede llevar efectivo a una
+                caja que esté abierta.
               </p>
             )}
             {estado.errores?.destino && (
@@ -266,7 +302,7 @@ function MovimientosDeEfectivo({
               ? "Cambio que trajo el dueño"
               : tipo === "salida"
                 ? "Pago al proveedor de fruta"
-                : "Me pasé a la otra caja"
+                : "Se quedó sin vuelto"
           }
         />
         <Aviso estado={estado} />

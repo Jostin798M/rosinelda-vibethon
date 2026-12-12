@@ -3,7 +3,7 @@
  *
  * Administración decide cuántas cajas hay. El cajero elige en cuál está,
  * la abre con un fondo y cobra; cada venta queda en el turno de esa caja.
- * Si se cambia de caja llevando el efectivo, lo registra como traslado.
+ * Una persona por caja. Para cambiarse, se lleva su cajón (mudarTurno).
  * Al cerrar cuenta el dinero y se compara con lo esperado:
  *
  *   esperado = fondo + ventas en efectivo + entradas − salidas
@@ -11,7 +11,21 @@
  * Las ventas anuladas no cuentan. Tarjeta y transferencia se muestran
  * aparte: no están en el cajón.
  */
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 import type { DbOTx } from "@/db/conexion";
@@ -29,6 +43,7 @@ import {
 } from "@/db/esquema";
 import { type Conteo, limpiarConteo, totalDelConteo } from "@/lib/cajas";
 import { formatearDolares } from "@/lib/dinero";
+import { avisarDescuadre } from "./avisos";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 
 // ── Cajas (administración) ─────────────────────────────────────────────
@@ -68,17 +83,24 @@ export async function listarCajas(
   const puestos =
     turnos.length > 0
       ? await db
-          .select({ turnoId: puestoCaja.turnoId, nombre: usuario.name })
+          .select({
+            turnoId: puestoCaja.turnoId,
+            usuarioId: usuario.id,
+            nombre: usuario.name,
+            avatar: usuario.image,
+          })
           .from(puestoCaja)
           .innerJoin(usuario, eq(usuario.id, puestoCaja.usuarioId))
           .where(inArray(puestoCaja.turnoId, turnos))
-          .orderBy(asc(usuario.name))
       : [];
   return filas.map((f) => ({
-    /** Quién atiende ahora esta caja. */
-    cajeros: puestos
-      .filter((p) => p.turnoId === f.turnoId)
-      .map((p) => p.nombre),
+    /** Quién la usa ahora (una sola persona por caja), o null. */
+    ocupante: (() => {
+      const o = puestos.find((p) => p.turnoId === f.turnoId);
+      return o
+        ? { usuarioId: o.usuarioId, nombre: o.nombre, avatar: o.avatar }
+        : null;
+    })(),
     id: f.id,
     nombre: f.nombre,
     activa: f.activa,
@@ -179,8 +201,8 @@ export async function turnoAbierto(db: DbOTx, cajaId: number) {
 }
 
 /**
- * Abre la caja con un fondo. Si alguien más ya la abrió (dos cajeros a la
- * vez), no es un error: se usa ese turno.
+ * Abre la caja con un fondo. Si alguien más ya la abrió en el mismo
+ * instante, devuelve ese turno (y entrarATurno dirá que está ocupada).
  */
 export async function abrirTurno(
   db: DbOTx,
@@ -339,7 +361,8 @@ export async function puestoDe(db: DbOTx, usuarioId: string) {
       turnoId: turnoCaja.id,
       cajaId: turnoCaja.cajaId,
       caja: caja.nombre,
-      desde: puestoCaja.desde,
+      /** Cuándo se abrió la caja (el inicio del turno, no cuándo se entró). */
+      abiertoEn: turnoCaja.abiertoEn,
     })
     .from(puestoCaja)
     .innerJoin(turnoCaja, eq(turnoCaja.id, puestoCaja.turnoId))
@@ -350,176 +373,83 @@ export async function puestoDe(db: DbOTx, usuarioId: string) {
   return p ?? null;
 }
 
-/** El cajero pasa a esta caja (abierta). Queda en el historial. */
+/** Quién está en este turno (una sola persona), o null. */
+export async function ocupanteDe(db: DbOTx, turnoId: number) {
+  const [o] = await db
+    .select({ usuarioId: puestoCaja.usuarioId, nombre: usuario.name })
+    .from(puestoCaja)
+    .innerJoin(usuario, eq(usuario.id, puestoCaja.usuarioId))
+    .where(eq(puestoCaja.turnoId, turnoId));
+  return o ?? null;
+}
+
+/**
+ * El cajero entra a esta caja abierta: la que acaba de abrir o una que
+ * quedó abierta sin nadie. Regla: una persona por caja; si ya hay
+ * alguien, no se puede. Para pasarse a otra caja se usa mudarTurno.
+ */
 export async function entrarATurno(
   db: DbOTx,
   { usuarioId, turnoId }: { usuarioId: string; turnoId: number },
 ) {
-  await exigirTurnoAbierto(db, turnoId);
+  const t = await exigirTurnoAbierto(db, turnoId);
   const antes = await puestoDe(db, usuarioId);
   if (antes?.turnoId === turnoId) return;
-  await db
-    .insert(puestoCaja)
-    .values({ usuarioId, turnoId, desde: new Date() })
-    .onConflictDoUpdate({
-      target: puestoCaja.usuarioId,
-      set: { turnoId, desde: new Date() },
-    });
+  if (antes)
+    throw new ErrorDeNegocio(
+      `Ya estás en ${antes.caja}. Para pasarte usa «Cambiarme de caja».`,
+    );
+  const ocupante = await ocupanteDe(db, turnoId);
+  if (ocupante)
+    throw new ErrorDeNegocio(
+      `${t.caja} ya la está usando ${ocupante.nombre}. Solo una persona por caja.`,
+    );
+  try {
+    await db
+      .insert(puestoCaja)
+      .values({ usuarioId, turnoId, desde: new Date() })
+      .onConflictDoUpdate({
+        target: puestoCaja.usuarioId,
+        set: { turnoId, desde: new Date() },
+      });
+  } catch (error) {
+    // Otra persona entró en el mismo instante.
+    if (esValorRepetido(error))
+      throw new ErrorDeNegocio(
+        `${t.caja} ya la está usando otra persona. Solo una persona por caja.`,
+      );
+    throw error;
+  }
   await db.insert(cambioPuesto).values({
     usuarioId,
     turnoId,
-    desdeTurnoId: antes?.turnoId ?? null,
+    desdeTurnoId: null,
     motivo: "entra",
   });
 }
 
-/** Ventas de una persona en un turno (cantidad y total). */
-async function ventasDe(db: DbOTx, usuarioId: string, turnoId: number) {
-  const [r] = await db
-    .select({
-      ventas: count(),
-      total: sql<number>`coalesce(sum(${venta.totalCentavos}), 0)`,
-    })
-    .from(venta)
-    .where(
-      and(
-        eq(venta.usuarioId, usuarioId),
-        eq(venta.turnoId, turnoId),
-        eq(venta.estado, "completada"),
-      ),
-    );
-  return { ventas: r?.ventas ?? 0, totalCentavos: Number(r?.total ?? 0) };
-}
-
 /**
- * Para intercambiar: yo y los cajeros que están en otras cajas abiertas,
- * con su caja, desde cuándo y lo que han vendido ahí. (No se muestra el
- * efectivo esperado: se cuenta a ciegas al cerrar.)
+ * Administración libera una caja abierta (la persona se fue sin cerrarla):
+ * queda abierta sin nadie, con su dinero, para que alguien entre y la
+ * cierre o siga cobrando en ella.
  */
-export async function cajerosParaIntercambio(db: DbOTx, usuarioId: string) {
-  const filas = await db
-    .select({
-      usuarioId: puestoCaja.usuarioId,
-      nombre: usuario.name,
-      avatar: usuario.image,
-      turnoId: turnoCaja.id,
-      caja: caja.nombre,
-      desde: puestoCaja.desde,
-    })
-    .from(puestoCaja)
-    .innerJoin(turnoCaja, eq(turnoCaja.id, puestoCaja.turnoId))
-    .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))
-    .innerJoin(usuario, eq(usuario.id, puestoCaja.usuarioId))
-    .where(eq(turnoCaja.estado, "abierto"))
-    .orderBy(asc(caja.orden), asc(usuario.name));
-  const conDatos = await Promise.all(
-    filas.map(async (f) => ({
-      ...f,
-      ...(await ventasDe(db, f.usuarioId, f.turnoId)),
-    })),
-  );
-  const yo = conDatos.find((f) => f.usuarioId === usuarioId) ?? null;
-  return {
-    yo,
-    otros: conDatos.filter(
-      (f) => f.usuarioId !== usuarioId && f.turnoId !== yo?.turnoId,
-    ),
-  };
-}
-
-export type CajeroEnCaja = NonNullable<
-  Awaited<ReturnType<typeof cajerosParaIntercambio>>["yo"]
->;
-
-/**
- * Dos cajeros se cambian de caja a la vez. Si alguno se lleva efectivo
- * (lo que cobró, por ejemplo), se registra como traslado entre las dos
- * cajas, así ninguna queda descuadrada.
- */
-export async function intercambiarCajas(
-  db: DbOTx,
-  datos: {
-    usuarioId: string;
-    conUsuarioId: string;
-    /** Lo que yo me llevo a la otra caja. */
-    llevoCentavos?: number;
-    /** Lo que la otra persona trae a la mía. */
-    traeCentavos?: number;
-  },
-) {
-  if (datos.usuarioId === datos.conUsuarioId)
-    throw new ErrorDeNegocio("Elige a otra persona.");
-  return db.transaction(async (tx) => {
-    const yo = await puestoDe(tx, datos.usuarioId);
-    const otro = await puestoDe(tx, datos.conUsuarioId);
-    if (!yo) throw new ErrorDeNegocio("No estás en ninguna caja abierta.");
-    if (!otro)
-      throw new ErrorDeNegocio(
-        "La otra persona ya no está en una caja abierta.",
-      );
-    if (yo.turnoId === otro.turnoId)
-      throw new ErrorDeNegocio("Ya están en la misma caja.");
-    const nombres = await nombresDe(tx, [datos.usuarioId, datos.conUsuarioId]);
-    const yoNombre = nombres.get(datos.usuarioId) ?? "";
-    const otroNombre = nombres.get(datos.conUsuarioId) ?? "";
-
-    // Primero el efectivo (con el saldo de antes del cambio).
-    if (datos.llevoCentavos) {
-      await moverEntreTurnos(tx, {
-        desdeTurnoId: yo.turnoId,
-        haciaTurnoId: otro.turnoId,
-        montoCentavos: datos.llevoCentavos,
-        motivo: `intercambio, ${yoNombre} se lo lleva`,
-        usuarioId: datos.usuarioId,
-      });
-    }
-    if (datos.traeCentavos) {
-      await moverEntreTurnos(tx, {
-        desdeTurnoId: otro.turnoId,
-        haciaTurnoId: yo.turnoId,
-        montoCentavos: datos.traeCentavos,
-        motivo: `intercambio, ${otroNombre} se lo lleva`,
-        usuarioId: datos.conUsuarioId,
-      });
-    }
-
-    const ahora = new Date();
-    await tx
-      .update(puestoCaja)
-      .set({ turnoId: otro.turnoId, desde: ahora })
-      .where(eq(puestoCaja.usuarioId, datos.usuarioId));
-    await tx
-      .update(puestoCaja)
-      .set({ turnoId: yo.turnoId, desde: ahora })
-      .where(eq(puestoCaja.usuarioId, datos.conUsuarioId));
-    await tx.insert(cambioPuesto).values([
-      {
-        usuarioId: datos.usuarioId,
-        turnoId: otro.turnoId,
-        desdeTurnoId: yo.turnoId,
-        motivo: "intercambio",
-        conUsuarioId: datos.conUsuarioId,
-      },
-      {
-        usuarioId: datos.conUsuarioId,
-        turnoId: yo.turnoId,
-        desdeTurnoId: otro.turnoId,
-        motivo: "intercambio",
-        conUsuarioId: datos.usuarioId,
-      },
-    ]);
-    return { yoAhora: otro.caja, otroAhora: yo.caja, otroNombre };
-  });
+export async function liberarCaja(db: DbOTx, turnoId: number) {
+  await exigirTurnoAbierto(db, turnoId);
+  const ocupante = await ocupanteDe(db, turnoId);
+  if (!ocupante) throw new ErrorDeNegocio("Esa caja ya está libre.");
+  await db.delete(puestoCaja).where(eq(puestoCaja.turnoId, turnoId));
+  return ocupante.nombre;
 }
 
 /**
- * Cambiarse de caja «con todo»: el turno del cajero (fondo, ventas,
- * movimientos y efectivo) se muda a la otra caja, como quien se lleva su
- * cajón. Así el cuadre de cada persona sigue siendo suyo.
+ * La única forma de cambiarse de caja: el turno del cajero (fondo,
+ * ventas, movimientos y efectivo) se muda a la otra caja, como quien se
+ * lleva su cajón. Así el cuadre de cada persona sigue siendo suyo.
  *
- * - Si la caja de destino está libre, el turno simplemente se muda.
- * - Si tiene un turno abierto, los dos turnos se intercambian de caja: la
- *   otra persona se queda con su propio turno, ahora en mi caja de antes.
+ * - Si la caja de destino está libre (cerrada), el turno se muda y la
+ *   caja de antes queda libre.
+ * - Si tiene un turno abierto (de un compañero), los dos turnos se
+ *   intercambian de caja: cada uno se queda con su propio cajón.
  *
  * Quien esté en cada turno se va con él (su puesto apunta al turno).
  */
@@ -540,6 +470,12 @@ export async function mudarTurno(
     if (!destino.activa)
       throw new ErrorDeNegocio(`${destino.nombre} está pausada.`);
     const otro = await turnoAbierto(tx, haciaCajaId);
+    // Una caja abierta sin nadie tiene el cajón de alguien que se fue:
+    // primero hay que cerrarla, no se intercambia con ella.
+    if (otro && !(await ocupanteDe(tx, otro.id)))
+      throw new ErrorDeNegocio(
+        `${destino.nombre} quedó abierta sin nadie. Primero hay que cerrarla.`,
+      );
 
     if (!otro) {
       await tx
@@ -722,6 +658,7 @@ export async function resumenDeTurno(db: DbOTx, turnoId: number) {
     ...t,
     abiertoPor: nombres.get(t.abiertoPor) ?? "—",
     cerradoPor: t.cerradoPor ? (nombres.get(t.cerradoPor) ?? "—") : null,
+    cerradoPorId: t.cerradoPor,
     conteo: t.conteo ? (JSON.parse(t.conteo) as Conteo) : null,
     ventas: porMetodo.reduce((s, p) => s + p.ventas, 0),
     anuladas: anuladas?.n ?? 0,
@@ -804,6 +741,22 @@ export async function cerrarTurno(
       .returning({ id: turnoCaja.id });
     if (cerrados.length === 0)
       throw new ErrorDeNegocio("Otra persona ya cerró esta caja.");
+    // Quien estaba en la caja queda libre para abrir otra.
+    await tx.delete(puestoCaja).where(eq(puestoCaja.turnoId, datos.turnoId));
+    // No cuadra: se avisa a administración (queda hasta que lo vean).
+    if (contado !== r.esperadoCentavos) {
+      const [quien] = await tx
+        .select({ nombre: usuario.name })
+        .from(usuario)
+        .where(eq(usuario.id, datos.usuarioId));
+      await avisarDescuadre(tx, {
+        turnoId: datos.turnoId,
+        caja: r.caja,
+        cerradoPor: quien?.nombre ?? "Alguien",
+        diferenciaCentavos: contado - r.esperadoCentavos,
+        nota,
+      });
+    }
   });
   return resumenDeTurno(db, datos.turnoId);
 }
@@ -813,12 +766,80 @@ export async function cerrarTurno(
 export const CIERRES_POR_PAGINA = 30;
 
 /** Turnos, los más recientes primero (abiertos y cerrados). */
+export const ESTADOS_CIERRE = [
+  "abierta",
+  "cuadro",
+  "sobro",
+  "falto",
+  "por_revisar",
+] as const;
+export type EstadoCierre = (typeof ESTADOS_CIERRE)[number];
+
+export type FiltrosCierres = {
+  cajaId?: number;
+  /** Quien la cerró (o la abrió, si sigue abierta). */
+  usuarioId?: string;
+  estado?: EstadoCierre;
+  desde?: Date;
+  hasta?: Date;
+};
+
+/** Cajas y personas que aparecen en los cierres, para los filtros. */
+export async function opcionesDeCierres(db: DbOTx) {
+  const [cajas, personas] = await Promise.all([
+    db
+      .select({ id: caja.id, nombre: caja.nombre })
+      .from(caja)
+      .orderBy(asc(caja.nombre)),
+    db
+      .selectDistinct({ id: usuario.id, nombre: usuario.name })
+      .from(turnoCaja)
+      .innerJoin(
+        usuario,
+        or(
+          eq(usuario.id, turnoCaja.cerradoPor),
+          eq(usuario.id, turnoCaja.abiertoPor),
+        ),
+      )
+      .orderBy(asc(usuario.name)),
+  ]);
+  return { cajas, personas };
+}
+
 export async function listarTurnos(
   db: DbOTx,
-  { pagina = 1 }: { pagina?: number } = {},
+  { pagina = 1, ...f }: { pagina?: number } & FiltrosCierres = {},
 ) {
   const abrio = alias(usuario, "abrio");
   const cerro = alias(usuario, "cerro");
+  const diferencia = sql`(${turnoCaja.contadoCentavos} - ${turnoCaja.esperadoCentavos})`;
+  const cerrado = eq(turnoCaja.estado, "cerrado");
+  const porEstado: Record<EstadoCierre, SQL | undefined> = {
+    abierta: eq(turnoCaja.estado, "abierto"),
+    cuadro: and(cerrado, eq(diferencia, 0)),
+    sobro: and(cerrado, gt(diferencia, 0)),
+    falto: and(cerrado, lt(diferencia, 0)),
+    por_revisar: and(
+      cerrado,
+      sql`${diferencia} <> 0`,
+      isNull(turnoCaja.revision),
+    ),
+  };
+  const filtro = and(
+    f.cajaId ? eq(turnoCaja.cajaId, f.cajaId) : undefined,
+    f.usuarioId
+      ? or(
+          eq(turnoCaja.cerradoPor, f.usuarioId),
+          and(
+            isNull(turnoCaja.cerradoPor),
+            eq(turnoCaja.abiertoPor, f.usuarioId),
+          ),
+        )
+      : undefined,
+    f.estado ? porEstado[f.estado] : undefined,
+    f.desde ? gte(turnoCaja.abiertoEn, f.desde) : undefined,
+    f.hasta ? lt(turnoCaja.abiertoEn, f.hasta) : undefined,
+  );
   const filas = await db
     .select({
       id: turnoCaja.id,
@@ -830,12 +851,19 @@ export async function listarTurnos(
       cerradoPor: cerro.name,
       esperadoCentavos: turnoCaja.esperadoCentavos,
       contadoCentavos: turnoCaja.contadoCentavos,
+      revision: turnoCaja.revision,
     })
     .from(turnoCaja)
     .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))
     .innerJoin(abrio, eq(abrio.id, turnoCaja.abiertoPor))
     .leftJoin(cerro, eq(cerro.id, turnoCaja.cerradoPor))
-    .orderBy(desc(turnoCaja.abiertoEn), desc(turnoCaja.id))
+    .where(filtro)
+    // Las cajas abiertas, siempre primero.
+    .orderBy(
+      sql`case when ${turnoCaja.estado} = 'abierto' then 0 else 1 end`,
+      desc(turnoCaja.abiertoEn),
+      desc(turnoCaja.id),
+    )
     .limit(CIERRES_POR_PAGINA + 1)
     .offset((Math.max(1, pagina) - 1) * CIERRES_POR_PAGINA);
   return {

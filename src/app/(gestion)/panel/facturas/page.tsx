@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR } from "@/components/movimiento/tipos";
 import { claseCampo } from "@/components/ui/formulario";
+import { puestoDe } from "@/datos/cajas";
 import { listarFacturas, PERIODOS, type Periodo } from "@/datos/ventas";
 import { db } from "@/db";
 import {
@@ -11,6 +12,7 @@ import {
   type MetodoPago,
 } from "@/db/esquema";
 import { formatearDolares } from "@/lib/dinero";
+import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 
 export const metadata = { title: "Facturas" };
@@ -131,7 +133,11 @@ export default async function Facturas({
     estado?: string;
   }>;
 }) {
-  await exigirPermiso("factura:consultar");
+  const { user } = await exigirPermiso("factura:consultar");
+  // El cajero ve solo las facturas de su turno abierto, sin totales (lo
+  // vendido diría cuánto debe haber en el cajón, que cuenta a ciegas).
+  const delLocal = puede(user.role, "resumen:local");
+  const puesto = delLocal ? null : await puestoDe(db, user.id);
   const q = await searchParams;
   const texto = (q.q ?? "").slice(0, 60);
   const periodo = PERIODOS.find((p) => p === q.periodo) ?? "hoy";
@@ -139,9 +145,22 @@ export default async function Facturas({
   const pago = METODOS_PAGO.find((m) => m === q.pago) ?? null;
   const estado = ESTADOS_FACTURA.find((e) => e === q.estado) ?? null;
   const filtros = { texto, periodo, pago, estado };
+  if (!delLocal && !puesto)
+    return (
+      <Escena>
+        <section className="max-w-6xl">
+          <h1 className="entrada mb-6 text-4xl">Facturas</h1>
+          <p className="entrada rounded-3xl bg-papel p-8 text-center text-chocolate-600 [--paso:1]">
+            Aquí aparecen las facturas de tu turno. Entra a una caja para
+            empezar a cobrar.
+          </p>
+        </section>
+      </Escena>
+    );
   const { filas, hayMas, resumen } = await listarFacturas(db, {
     texto,
     periodo,
+    turnoId: puesto?.turnoId,
     pagina,
     formaPago: pago ?? undefined,
     estado: estado ?? undefined,
@@ -150,34 +169,41 @@ export default async function Facturas({
 
   return (
     <Escena>
-      <section className="max-w-4xl">
+      <section className="max-w-6xl">
         <div className="entrada mb-6">
           <h1 className="text-4xl">Facturas</h1>
           <p className="mt-2 text-chocolate-600">
-            Todo lo que se cobró, de lo más nuevo a lo más antiguo. Toca una
-            para verla, imprimirla o anularla.
+            {delLocal
+              ? "Todo lo que se cobró, de lo más nuevo a lo más antiguo. Toca una para verla, imprimirla o anularla."
+              : `Las facturas de tu turno en ${puesto?.caja}. Toca una para verla o volver a imprimirla.`}
           </p>
         </div>
 
-        {/* Resumen del periodo */}
-        <dl className="entrada mb-6 grid grid-cols-2 gap-3 [--paso:1] sm:max-w-md">
-          <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
-            <dt className="text-sm text-chocolate-600">
-              {pago
-                ? `${FORMA_PAGO[pago]}, ${EN_PERIODO[periodo]}`
-                : `Vendido ${EN_PERIODO[periodo]}`}
-            </dt>
-            <dd className="font-titulo text-3xl tabular-nums">
-              {formatearDolares(resumen.totalCentavos)}
-            </dd>
-          </div>
-          <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
-            <dt className="text-sm text-chocolate-600">Facturas vigentes</dt>
-            <dd className="font-titulo text-3xl tabular-nums">
-              {resumen.cantidad}
-            </dd>
-          </div>
-        </dl>
+        {delLocal && (
+          <>
+            {/* Resumen del periodo */}
+            <dl className="entrada mb-6 grid grid-cols-2 gap-3 [--paso:1] sm:max-w-md">
+              <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
+                <dt className="text-sm text-chocolate-600">
+                  {pago
+                    ? `${FORMA_PAGO[pago]}, ${EN_PERIODO[periodo]}`
+                    : `Vendido ${EN_PERIODO[periodo]}`}
+                </dt>
+                <dd className="font-titulo text-3xl tabular-nums">
+                  {formatearDolares(resumen.totalCentavos)}
+                </dd>
+              </div>
+              <div className="rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]">
+                <dt className="text-sm text-chocolate-600">
+                  Facturas vigentes
+                </dt>
+                <dd className="font-titulo text-3xl tabular-nums">
+                  {resumen.cantidad}
+                </dd>
+              </div>
+            </dl>
+          </>
+        )}
 
         {/* Filtros */}
         <div className="entrada mb-5 flex flex-col gap-3 [--paso:2] sm:flex-row sm:items-center">
@@ -199,21 +225,23 @@ export default async function Facturas({
               className={claseCampo}
             />
           </form>
-          <nav
-            aria-label="Periodo"
-            className="flex gap-1 sin-barra overflow-x-auto"
-          >
-            {PERIODOS.map((p) => (
-              <Link
-                key={p}
-                href={enlace({ ...filtros, periodo: p })}
-                aria-current={p === periodo ? "page" : undefined}
-                className="shrink-0 rounded-full bg-papel px-4 py-2 text-sm font-semibold text-chocolate-600 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema"
-              >
-                {NOMBRE_PERIODO[p]}
-              </Link>
-            ))}
-          </nav>
+          {delLocal && (
+            <nav
+              aria-label="Periodo"
+              className="flex gap-1 sin-barra overflow-x-auto"
+            >
+              {PERIODOS.map((p) => (
+                <Link
+                  key={p}
+                  href={enlace({ ...filtros, periodo: p })}
+                  aria-current={p === periodo ? "page" : undefined}
+                  className="shrink-0 rounded-full bg-papel px-4 py-2 text-sm font-semibold text-chocolate-600 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema"
+                >
+                  {NOMBRE_PERIODO[p]}
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
         <div className="entrada mb-5 flex flex-col gap-2 [--paso:2] lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-5">
@@ -238,7 +266,7 @@ export default async function Facturas({
               href={(v) => enlace({ ...filtros, estado: v })}
             />
           </div>
-          {filas.length > 0 && (
+          {delLocal && filas.length > 0 && (
             <a
               href={exportar}
               download
@@ -270,44 +298,62 @@ export default async function Facturas({
                 : `No hay facturas ${EN_PERIODO[periodo]}.`}
           </p>
         ) : (
-          <ul className="entrada space-y-2 [--paso:3]">
+          <ul className="entrada grid gap-4 [--paso:3] sm:grid-cols-2 lg:grid-cols-3">
             {filas.map((f) => {
               const anulada = f.estado === "anulada";
               return (
-                <li key={f.id}>
+                <li key={f.id} className="factura-sombra">
                   <Link
                     href={`/panel/facturas/${f.id}`}
                     transitionTypes={AVANZAR}
                     aria-label={`Factura ${f.numeroCompleto}, ${f.clienteNombre}, ${formatearDolares(f.totalCentavos)}${anulada ? ", anulada" : ""}`}
-                    className="tarjeta-viva grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-papel px-4 py-3.5 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] sm:grid-cols-[11rem_1fr_auto_auto] sm:px-5"
+                    className="factura-papel relative flex h-full flex-col bg-papel px-5 pt-4 pb-6 rounded-t-2xl"
                   >
-                    <span className="font-mono text-sm text-chocolate-600 tabular-nums sm:row-start-1">
-                      {f.numeroCompleto}
-                    </span>
-                    <span className="col-start-1 min-w-0 sm:col-start-2 sm:row-start-1">
-                      <span className="block truncate font-semibold">
-                        {f.clienteNombre}
+                    <span className="flex items-center justify-between gap-3 text-xs">
+                      <span className="font-semibold tracking-wide text-chocolate-600 uppercase">
+                        Factura
                       </span>
-                      <span className="block text-sm text-chocolate-600">
-                        {hora.format(f.emitidaEn)} · {f.atendio}
-                        {f.caja ? ` · ${f.caja}` : ""}
+                      <span className="font-mono text-chocolate-600 tabular-nums">
+                        {f.numeroCompleto}
                       </span>
                     </span>
-                    <span className="hidden rounded-full bg-crema-300/60 px-3 py-1 text-xs font-semibold text-chocolate-600 sm:col-start-3 sm:row-start-1 sm:block">
-                      {FORMA_PAGO[f.formaPago]}
+                    <span className="my-3 border-t border-dashed border-chocolate/20" />
+                    <span className="block truncate font-semibold">
+                      {f.clienteNombre}
                     </span>
-                    <span className="col-start-2 row-span-2 row-start-1 text-right sm:col-start-4 sm:row-span-1">
-                      <span
-                        className={`block font-titulo text-xl tabular-nums ${anulada ? "text-chocolate-600 line-through" : ""}`}
-                      >
-                        {formatearDolares(f.totalCentavos)}
-                      </span>
-                      {anulada && (
-                        <span className="block text-xs font-semibold text-fucsia-700">
-                          Anulada
+                    <span className="block text-sm text-chocolate-600">
+                      {hora.format(f.emitidaEn)}
+                    </span>
+                    <span className="block truncate text-sm text-chocolate-600">
+                      {f.atendio}
+                      {f.caja ? ` · ${f.caja}` : ""}
+                    </span>
+                    <span className="mt-auto pt-3">
+                      <span className="mb-3 block border-t border-dashed border-chocolate/20" />
+                      <span className="flex items-end justify-between gap-3">
+                        <span className="rounded-full bg-crema-300/60 px-2.5 py-1 text-xs font-semibold text-chocolate-600">
+                          {FORMA_PAGO[f.formaPago]}
                         </span>
-                      )}
+                        <span className="text-right">
+                          <span className="block text-xs text-chocolate-600">
+                            Total
+                          </span>
+                          <span
+                            className={`block font-titulo text-2xl tabular-nums ${anulada ? "text-chocolate-600 line-through" : ""}`}
+                          >
+                            {formatearDolares(f.totalCentavos)}
+                          </span>
+                        </span>
+                      </span>
                     </span>
+                    {anulada && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-11 right-4 -rotate-6 rounded-lg border-2 border-fucsia-700/70 bg-papel px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] text-fucsia-700 uppercase"
+                      >
+                        Anulada
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

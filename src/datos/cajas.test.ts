@@ -4,6 +4,7 @@ import type { Db } from "@/db/conexion";
 import * as t from "@/db/esquema";
 import { crearDbDePrueba } from "@/db/prueba";
 import { cargarSemilla } from "@/db/semilla/cargar";
+import { avisosPendientes } from "./avisos";
 import {
   abrirTurno,
   cambiarActivaCaja,
@@ -163,6 +164,14 @@ describe("cuadre de caja", () => {
     expect(r.estado).toBe("cerrado");
     expect(r.contadoCentavos).toBe(500);
     expect(r.diferenciaCentavos).toBe(-500);
+    // Administración recibe el aviso del faltante, con la nota.
+    const { avisos } = await avisosPendientes(db);
+    const delCierre = avisos.find(
+      (a) => a.enlace === `/panel/cierres/${turno.id}`,
+    );
+    expect(delCierre?.titulo).toBe("Caja 2 cerró con $5,00 de menos");
+    expect(delCierre?.detalle).toMatch(/Se pagó al heladero/);
+    expect(delCierre?.diferenciaCentavos).toBe(-500);
     await expect(vender(turno.id, "efectivo")).rejects.toThrow(/se cerró/);
     await expect(
       cerrarTurno(db, { turnoId: turno.id, conteo: {}, usuarioId: cajero }),
@@ -179,6 +188,10 @@ describe("cuadre de caja", () => {
       usuarioId: cajero,
     });
     expect(r.diferenciaCentavos).toBe(0);
+    const { avisos } = await avisosPendientes(db);
+    expect(avisos.some((a) => a.enlace === `/panel/cierres/${turno.id}`)).toBe(
+      false,
+    );
   });
 
   it("administración: no se pausa una caja abierta ni se borra una con cierres", async () => {

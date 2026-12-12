@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { elegir, ingresar, irA } from "./ayudas";
+import { abrirMenu, elegir, ingresar, irA } from "./ayudas";
 
 test.describe("inventario: materia prima (administración)", () => {
   test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
@@ -10,8 +10,8 @@ test.describe("inventario: materia prima (administración)", () => {
     test.slow();
     const nombre = `Prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
-    await irA(page, "Inventario");
-    await page.getByRole("link", { name: "Materia prima" }).click();
+    await irA(page, "Bodega");
+    await page.getByRole("link", { name: /^Inventario/ }).click();
     await page.getByRole("button", { name: "Nuevo insumo" }).click();
     await expect(
       page.getByRole("dialog", { name: "Nuevo insumo" }),
@@ -47,7 +47,7 @@ test.describe("inventario: materia prima (administración)", () => {
     await expect(page.getByText("Ingreso registrado.")).toBeVisible();
     await expect(page.getByText("4 L").first()).toBeVisible();
 
-    await page.getByRole("tab", { name: "Conteo físico" }).click();
+    await page.getByRole("tab", { name: "Conteo" }).click();
     await page.getByLabel("Stock contado").fill("3800");
     await page.getByRole("button", { name: "Registrar ajuste" }).click();
     await expect(page.getByText("Escribe el motivo del ajuste.")).toBeVisible();
@@ -64,7 +64,7 @@ test.describe("inventario: materia prima (administración)", () => {
     test.slow();
     const nombre = `Copa prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
-    await irA(page, "Inventario");
+    await irA(page, "Bodega");
     await page.getByRole("button", { name: "Nuevo producto" }).click();
     const ventana = page.getByRole("dialog", { name: "Nuevo producto" });
     await ventana.getByLabel("Nombre").fill(nombre);
@@ -82,7 +82,10 @@ test.describe("inventario: materia prima (administración)", () => {
     await ventana.getByLabel("Cantidad 1").fill("120");
     await ventana.getByRole("button", { name: "Crear producto" }).click();
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
-    await expect(page.getByText("Copas y helados · $3,50")).toBeVisible();
+    await expect(page.getByText("Copas y helados").first()).toBeVisible();
+    await expect(
+      page.getByRole("definition").filter({ hasText: /^\$3,50$/ }),
+    ).toBeVisible();
   });
 
   test("no permite dos insumos con el mismo nombre", async ({ page }) => {
@@ -99,45 +102,28 @@ test.describe("inventario: materia prima (administración)", () => {
     page,
   }) => {
     await ingresar(page, "admin");
-    await irA(page, "Inventario");
-    await page.getByRole("link", { name: "Materia prima" }).click();
+    await irA(page, "Bodega");
+    await page.getByRole("link", { name: /^Inventario/ }).click();
     for (const tipo of ["Helados", "Frutas", "Conos y empaques"]) {
       await expect(page.getByRole("heading", { name: tipo })).toBeVisible();
     }
     await expect(page.getByText(/de 3,5 kg/).first()).toBeVisible(); // stock contra capacidad
 
-    await page.getByRole("button", { name: /Bajo el mínimo/ }).click();
-    const tarjetas = page.getByRole("main").getByRole("listitem");
+    await page.getByRole("button", { name: /^Reponer \d/ }).click();
+    const tarjetas = page.locator("main section[aria-labelledby^='tipo-'] li");
     await expect(tarjetas.first()).toBeVisible();
     for (const t of await tarjetas.all())
       await expect(t).toContainText("Reponer");
   });
 });
 
-test.describe("inventario: productos (todos los roles)", () => {
-  test("el cajero ve qué productos hay, sin la materia prima", async ({
-    page,
-  }) => {
+test.describe("inventario: productos", () => {
+  test("el cajero no ve la bodega", async ({ page }) => {
     await ingresar(page, "cajero");
-    await irA(page, "Inventario");
-    await expect(
-      page.getByText("Qué se puede ofrecer ahora y qué está agotado."),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Materia prima" })).toHaveCount(
-      0,
-    );
-    await expect(
-      page.getByRole("button", { name: "Nuevo insumo" }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Nuevo producto" }),
-    ).toHaveCount(0);
-    await expect(page.getByText("Copa Rosinelda")).toBeVisible();
-    await expect(
-      page.getByText(/\d+ porciones|Quedan \d|Agotado/).first(),
-    ).toBeVisible();
-
+    await abrirMenu(page);
+    await expect(page.getByRole("link", { name: "Bodega" })).toHaveCount(0);
     for (const ruta of [
+      "/panel/inventario",
       "/panel/inventario/materia-prima",
       "/panel/inventario/nuevo",
     ]) {
@@ -149,44 +135,31 @@ test.describe("inventario: productos (todos los roles)", () => {
   });
 
   test("se filtra por categoría y por estado", async ({ page }) => {
-    await ingresar(page, "cajero");
+    await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByRole("button", { name: "Cafetería" }).click();
-    const tarjetas = page.getByRole("main").getByRole("listitem");
+    const tarjetas = page.locator(
+      'main li:has(a[href^="/panel/inventario/producto/"])',
+    );
     await expect(tarjetas.first()).toBeVisible();
     for (const t of await tarjetas.all())
       await expect(t).toContainText("Cafetería");
 
-    await page.getByRole("button", { name: "Todo" }).click();
-    await page.getByRole("button", { name: /Quedan pocas/ }).click();
+    await page.getByRole("button", { name: "Todo", exact: true }).click();
+    await page.getByRole("button", { name: /^Por agotarse/ }).click();
     for (const t of await tarjetas.all())
-      await expect(t).toContainText(/Queda/);
+      await expect(t).toContainText(/Por agotarse/);
   });
 
   test("busca sin tildes ni mayúsculas", async ({ page }) => {
-    await ingresar(page, "cajero");
+    await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByLabel("Buscar producto").fill("TROPICAL copa");
-    const tarjetas = page.getByRole("main").getByRole("listitem");
+    const tarjetas = page.locator(
+      'main li:has(a[href^="/panel/inventario/producto/"])',
+    );
     await expect(tarjetas).toHaveCount(1);
     await expect(tarjetas.first()).toContainText("Copa Tropical");
-  });
-
-  test("el cajero ve la ficha del producto sin cantidades de bodega ni edición", async ({
-    page,
-  }) => {
-    await ingresar(page, "cajero");
-    await page.goto("/panel/inventario");
-    await page.getByRole("link", { name: /Copa Tropical/ }).click();
-    await expect(
-      page.getByRole("heading", { name: "Copa Tropical" }),
-    ).toBeVisible();
-    await expect(page.getByText(/porciones? disponibles?/)).toBeVisible();
-    await expect(page.getByText(/alcanza para \d+/).first()).toBeVisible();
-    await expect(page.getByText(/por porción/)).toHaveCount(0);
-    await expect(
-      page.getByRole("heading", { name: "Editar producto" }),
-    ).toHaveCount(0);
   });
 });
 
@@ -197,7 +170,8 @@ test.describe("inventario: editar producto (administración)", () => {
     await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByRole("link", { name: /Copa Mix/ }).click();
-    await expect(page.getByText(/por porción/).first()).toBeVisible();
+    await expect(page.getByText(/por porción · hay/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Editar producto" }).click();
 
     const original = await page.getByLabel("Precio").inputValue();
     await page.getByLabel("Precio").fill("abc");
@@ -209,7 +183,9 @@ test.describe("inventario: editar producto (administración)", () => {
     await page.getByLabel("Precio").fill("9,99");
     await page.getByRole("button", { name: "Guardar producto" }).click();
     await expect(page.getByText("Producto guardado.")).toBeVisible();
-    await expect(page.getByText(/· \$9,99/)).toBeVisible();
+    await expect(
+      page.getByRole("definition").filter({ hasText: "$9,99" }),
+    ).toBeVisible();
 
     await page.getByLabel("Precio").fill(original);
     await page.getByRole("button", { name: "Guardar producto" }).click();

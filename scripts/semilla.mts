@@ -1,7 +1,8 @@
 /**
- * pnpm db:semilla [--forzar]
+ * pnpm db:semilla [--forzar] [--sin-historial]
  *
- * Borra los datos y carga la demostración. En una base remota (Turso) pide
+ * Borra los datos y carga la demostración, con unas dos semanas de ventas
+ * para el panel de gestión (--sin-historial para omitirlas). En una base remota (Turso) pide
  * --forzar, para no borrar producción por accidente.
  *
  * Si hay BLOB_READ_WRITE_TOKEN, enlaza las fotos y videos ya subidos a
@@ -9,6 +10,7 @@
  */
 import { crearDb, urlDesdeEntorno } from "../src/db/conexion.ts";
 import { cargarSemilla, SIN_MEDIOS } from "../src/db/semilla/cargar.ts";
+import { cargarHistorial } from "../src/db/semilla/historial.ts";
 import { mediosDesdeBlob } from "./medios-blob.mts";
 
 const { url, authToken } = urlDesdeEntorno();
@@ -29,6 +31,20 @@ if (medios === SIN_MEDIOS)
   console.warn("Sin BLOB_READ_WRITE_TOKEN: los productos quedan sin foto.");
 
 const inicio = performance.now();
-const resumen = await cargarSemilla(crearDb(url, authToken), medios);
+const db = crearDb(url, authToken);
+const resumen = await cargarSemilla(db, medios);
 console.table(resumen);
+if (!process.argv.includes("--sin-historial")) {
+  const comprobanteUrl = medios.elemento("comprobante-demo");
+  if (!comprobanteUrl)
+    console.warn(
+      "Sin la foto sitio/comprobante-demo en Blob: el historial no tendrá transferencias.",
+    );
+  console.log("Historial de ventas:");
+  const historial = await cargarHistorial(db, {
+    comprobanteUrl,
+    alAvanzar: (dia, ventas) => console.log(`  ${dia}: ${ventas} ventas`),
+  });
+  console.table(historial);
+}
 console.log(`Listo en ${Math.round(performance.now() - inicio)} ms.`);

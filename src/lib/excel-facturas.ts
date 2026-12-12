@@ -39,7 +39,7 @@ type Libro = {
   recortado: boolean;
 };
 
-function encabezado(
+export function encabezado(
   hoja: ExcelJS.Worksheet,
   titulo: string,
   subtitulo: string,
@@ -62,7 +62,7 @@ function encabezado(
   hoja.getRow(3).height = 6;
 }
 
-function filaDeTitulos(fila: ExcelJS.Row) {
+export function filaDeTitulos(fila: ExcelJS.Row) {
   fila.height = 22;
   fila.eachCell((c) => {
     c.font = { bold: true, color: { argb: CREMA } };

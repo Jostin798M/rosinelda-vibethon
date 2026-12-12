@@ -6,6 +6,7 @@ import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import {
   ajusteLocal,
+  insumo,
   mesa,
   pedidoMesa,
   pedidoMesaItem,
@@ -144,6 +145,8 @@ export type LineaRonda = {
   nota?: string | null;
   /** Productos de un mismo helado armado llevan el mismo grupo. */
   grupo?: string | null;
+  /** Ingredientes que el cliente no quiere (ids de insumo). */
+  sin?: number[] | null;
 };
 
 /** Agrega una ronda a la cuenta. Todos los productos de la ronda llevan la misma hora. */
@@ -178,6 +181,7 @@ export async function agregarRonda(
       cantidad: l.cantidad,
       nota: l.nota?.trim() || null,
       grupo: l.grupo || null,
+      sin: l.sin?.length ? l.sin : null,
       usuarioId,
       creadoEn: ahora,
     })),
@@ -245,6 +249,7 @@ export async function cuentaDeMesa(db: DbOTx, mesaId: number) {
         cantidad: pedidoMesaItem.cantidad,
         nota: pedidoMesaItem.nota,
         grupo: pedidoMesaItem.grupo,
+        sin: pedidoMesaItem.sin,
         creadoEn: pedidoMesaItem.creadoEn,
         mesero: usuario.name,
       })
@@ -259,9 +264,21 @@ export async function cuentaDeMesa(db: DbOTx, mesaId: number) {
       .where(eq(ajusteLocal.id, 1)),
     reglasActivas(db),
   ]);
+  // Nombres de lo que el cliente no quiso, para «sin barquillos».
+  const quitados = [...new Set(filas.flatMap((f) => f.sin ?? []))];
+  const nombreInsumo = new Map(
+    quitados.length
+      ? (
+          await db
+            .select({ id: insumo.id, nombre: insumo.nombre })
+            .from(insumo)
+            .where(inArray(insumo.id, quitados))
+        ).map((x) => [x.id, x.nombre.toLowerCase()])
+      : [],
+  );
   // El precio de hoy, con promoción si toca (el mismo que se cobrará).
   const ahora = new Date();
-  const items = filas.map(({ categoriaId, ...i }) => {
+  const items = filas.map(({ categoriaId, sin, ...i }) => {
     const r = aplicarPromociones(
       {
         id: i.productoId,
@@ -275,6 +292,12 @@ export async function cuentaDeMesa(db: DbOTx, mesaId: number) {
       ...i,
       precioUnitarioCentavos: r.precioCentavos,
       promocion: r.promocion?.etiqueta ?? r.promocion?.titulo ?? null,
+      sinTexto: (sin ?? [])
+        .flatMap((id) => {
+          const n = nombreInsumo.get(id);
+          return n ? [`sin ${n}`] : [];
+        })
+        .join(", "),
     };
   });
   // Una ronda = lo que se agregó en el mismo momento.
@@ -309,6 +332,7 @@ export async function cobrarMesa(
       cantidad: pedidoMesaItem.cantidad,
       nota: pedidoMesaItem.nota,
       grupo: pedidoMesaItem.grupo,
+      sin: pedidoMesaItem.sin,
     })
     .from(pedidoMesaItem)
     .where(eq(pedidoMesaItem.pedidoId, pedidoId))

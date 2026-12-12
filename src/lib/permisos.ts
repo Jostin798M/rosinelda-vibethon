@@ -12,14 +12,18 @@ export const PERMISOS = {
   "panel:ver": ["admin", "cajero"],
   "venta:crear": ["admin", "cajero"],
   "venta:consultar": ["admin", "cajero"],
+  /** El cajero ve solo las facturas de su turno abierto, sin totales. */
   "factura:consultar": ["admin", "cajero"],
   "factura:anular": ["admin"],
-  /** Historial de cierres de caja (el cajero ve el suyo al cerrar). */
-  "cierres:consultar": ["admin", "cajero"],
+  /** Historial de cierres de caja. El cajero solo ve el suyo al cerrar. */
+  "cierres:consultar": ["admin"],
   "catalogo:consultar": ["admin", "cajero"],
   "catalogo:editar": ["admin"],
-  /** Disponibilidad de productos: qué se puede ofrecer y qué está agotado. */
-  "inventario:consultar": ["admin", "cajero"],
+  /**
+   * Bodega (productos e inventario). Caja ve lo agotado en la misma caja
+   * y desde ahí pide que se reponga.
+   */
+  "inventario:consultar": ["admin"],
   /**
    * Materia prima (bodega): stock, capacidad, historial. Caja y meseros no
    * la necesitan para atender; basta con saber qué producto está agotado.
@@ -31,6 +35,20 @@ export const PERMISOS = {
   "promociones:gestionar": ["admin"],
   "usuarios:gestionar": ["admin"],
   "ajustes:editar": ["admin"],
+  /**
+   * Cifras de todo el local en el inicio: lo vendido, por cajero, cierres
+   * y bodega. Caja ve solo lo suyo.
+   */
+  "resumen:local": ["admin"],
+  /** Análisis del negocio: pérdidas, compras, pronóstico, márgenes. */
+  "analisis:ver": ["admin"],
+  /**
+   * Dar o no el visto bueno a un cierre que no cuadró, y decidir cuánto
+   * se descuenta a cada persona.
+   */
+  "cierres:revisar": ["admin"],
+  /** Avisos de lo que hay que revisar (por ejemplo, cajas que no cuadran). */
+  "avisos:ver": ["admin"],
   /** Crear, renombrar, quitar, dividir y unir mesas. */
   "mesas:gestionar": ["admin"],
 } as const satisfies Record<string, readonly Rol[]>;

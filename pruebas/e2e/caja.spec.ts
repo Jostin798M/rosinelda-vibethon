@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { entrarACaja, ingresar } from "./ayudas";
+import { entrarACaja, entrarACajaPropia, ingresar } from "./ayudas";
 
 test.describe("caja", () => {
   test("venta rápida: rechazo con tarjeta, luego efectivo con vuelto y factura", async ({
@@ -23,6 +23,15 @@ test.describe("caja", () => {
     await copa.click();
     const pedido = page.getByRole("complementary", { name: "Pedido" });
     await expect(pedido.getByText("Copa Tropical")).toBeVisible();
+    // El cliente no quiere crema: no se descuenta y sale en la factura.
+    await pedido
+      .getByRole("button", { name: "Quitar ingredientes de Copa Tropical" })
+      .click();
+    await pedido
+      .getByRole("button", { name: "Crema chantilly", exact: true })
+      .click();
+    await pedido.getByRole("button", { name: "Listo" }).click();
+    await expect(pedido.getByText("Sin crema chantilly")).toBeVisible();
     // 2 × 4,75 = 9,50 + IVA 15 % = 10,93
     await expect(
       pedido.getByRole("button", { name: "Cobrar $10,93" }),
@@ -57,6 +66,9 @@ test.describe("caja", () => {
     await expect(
       factura.getByRole("cell", { name: "Copa Tropical" }),
     ).toBeVisible();
+    await expect(
+      page.getByText("Copa Tropical: sin crema chantilly"),
+    ).toBeVisible();
     // Caja no anula: solo administración.
     await expect(
       page.getByRole("button", { name: "Anular factura" }),
@@ -72,7 +84,7 @@ test.describe("caja", () => {
     );
     test.slow();
     await ingresar(page, "admin");
-    await entrarACaja(page);
+    await entrarACajaPropia(page);
     await page.goto("/panel/caja/mesas");
     // La última mesa libre, para no depender de lo que dejaron otras pruebas.
     const libre = page.getByRole("link", { name: /: libre$/ }).last();
@@ -99,20 +111,21 @@ test.describe("caja", () => {
     await expect(panel.getByText("Ronda agregada a la cuenta.")).toBeVisible();
     await expect(panel.getByText("sin crema")).toBeVisible();
 
-    await page.getByLabel("Buscar producto").fill("cono");
-    await page.getByRole("button", { name: "Agregar Cono" }).click();
+    // Conos y sabores sueltos no están en el catálogo: van en «Armar helado».
+    await page.getByLabel("Buscar producto").fill("helado de palo");
+    await page.getByRole("button", { name: "Agregar Helado de palo" }).click();
     await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
     await expect(panel.getByText(/^Ronda 2/)).toBeVisible();
 
     await page.goto("/panel/caja/mesas");
     const ocupada = page.getByRole("link", {
-      name: `${nombre}: ocupada, $5,46`,
+      name: new RegExp(`^${nombre}: ocupada, \\$6,3[23]$`),
     });
     await expect(ocupada).toBeVisible();
     await ocupada.click();
 
     await panel
-      .getByRole("button", { name: "Quitar Cono de la cuenta" })
+      .getByRole("button", { name: "Quitar Helado de palo de la cuenta" })
       .click();
     await expect(panel.getByText(/^Ronda 2/)).toHaveCount(0);
     // Copa Mix $4,50 + IVA = $5,18
@@ -162,7 +175,7 @@ test.describe("caja", () => {
     );
     test.slow();
     await ingresar(page, "admin");
-    await entrarACaja(page);
+    await entrarACajaPropia(page);
 
     // Dividir la Mesa 8 en dos de 4.
     await page.goto("/panel/caja/mesas");
@@ -180,8 +193,9 @@ test.describe("caja", () => {
     // Pedir en la 8A y pasarse a la Mesa 6.
     await page.getByRole("link", { name: "Mesa 8A: libre" }).click();
     const panel = page.getByRole("complementary", { name: "Ronda y cuenta" });
-    await page.getByLabel("Buscar producto").fill("cono");
-    await page.getByRole("button", { name: "Agregar Cono" }).click();
+    // Conos y sabores sueltos no están en el catálogo: van en «Armar helado».
+    await page.getByLabel("Buscar producto").fill("helado de palo");
+    await page.getByRole("button", { name: "Agregar Helado de palo" }).click();
     await panel.getByRole("button", { name: /Enviar a la cuenta/ }).click();
     await expect(panel.getByText("Ronda agregada a la cuenta.")).toBeVisible();
     await panel.getByRole("button", { name: "Cambiar de mesa" }).click();
@@ -189,7 +203,7 @@ test.describe("caja", () => {
     await dialogo.getByRole("button", { name: /^Mesa 6/ }).click();
     await page.waitForURL(/\/panel\/caja\/mesas\/\d+$/);
     await expect(page.getByRole("heading", { name: "Mesa 6" })).toBeVisible();
-    await expect(panel.getByText("Cono")).toBeVisible();
+    await expect(panel.getByText("Helado de palo")).toBeVisible();
 
     // Con la cuenta en la 6, la 8 se puede volver a unir.
     await page.goto("/panel/caja/mesas/organizar");
@@ -202,7 +216,7 @@ test.describe("caja", () => {
     // Dejar la Mesa 6 libre para las demás pruebas.
     await page.getByRole("link", { name: /^Mesa 6: ocupada/ }).click();
     await panel
-      .getByRole("button", { name: "Quitar Cono de la cuenta" })
+      .getByRole("button", { name: "Quitar Helado de palo de la cuenta" })
       .click();
     await panel.getByRole("button", { name: "Liberar la mesa" }).click();
     await expect(

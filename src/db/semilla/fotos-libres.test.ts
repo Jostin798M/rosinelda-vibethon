@@ -3,9 +3,11 @@ import { CATEGORIAS, INSUMOS } from "./datos";
 import { fotoLibre } from "./fotos-libres";
 
 describe("fotos libres", () => {
-  it("un sabor usa la foto de su fruta", () => {
+  it("el insumo usa la foto de su fruta y la bola, una bola de helado", () => {
     expect(fotoLibre("Helado de mora")).toBe("mora");
-    expect(fotoLibre("Bola de tomate de árbol")).toBe("tomate-de-arbol");
+    expect(fotoLibre("Bola de tomate de árbol")).toBe("bola-tomate-de-arbol");
+    expect(fotoLibre("Bola de café")).toBe("bola-cafe");
+    expect(fotoLibre("Bola de ron pasas")).toBe("bola-ron-pasas");
     expect(fotoLibre("Mora")).toBe("mora");
     expect(fotoLibre("Algo que no existe")).toBeNull();
   });

@@ -111,6 +111,7 @@ export function FormularioProductoNuevo({
           insumos={insumos}
           inicial={leerReceta(v?.receta)}
           error={estado.errores?.receta}
+          precioCentavos={centavos}
         />
       </section>
 

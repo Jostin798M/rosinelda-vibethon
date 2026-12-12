@@ -22,6 +22,14 @@ import { usuario } from "./auth";
 import { fecha, marcasDeTiempo, soloValores } from "./comun";
 
 export const ESTADOS_TURNO = ["abierto", "cerrado"] as const;
+/**
+ * Revisión de un cierre que no cuadró: con visto bueno (aprobado) se
+ * acepta la diferencia y nadie la paga; sin visto bueno (no_aprobado, solo
+ * si faltó) se descuenta del sueldo (descuento_caja) y lo que no se
+ * descuenta lo pone el local.
+ */
+export const REVISIONES_CIERRE = ["aprobado", "no_aprobado"] as const;
+export type RevisionCierre = (typeof REVISIONES_CIERRE)[number];
 export const TIPOS_MOVIMIENTO_CAJA = ["entrada", "salida"] as const;
 export type TipoMovimientoCaja = (typeof TIPOS_MOVIMIENTO_CAJA)[number];
 
@@ -57,6 +65,11 @@ export const turnoCaja = sqliteTable(
     conteo: text(),
     /** Obligatoria si el cierre no cuadra. */
     nota: text(),
+    /** Si no cuadró: la revisión de administración (null = pendiente). */
+    revision: text({ enum: REVISIONES_CIERRE }),
+    revisadoPor: text().references(() => usuario.id, { onDelete: "restrict" }),
+    revisadoEn: integer({ mode: "timestamp_ms" }),
+    revisionNota: text(),
   },
   (t) => [
     // Una caja tiene a lo sumo un turno abierto.
@@ -101,19 +114,24 @@ export const movimientoCaja = sqliteTable(
 );
 
 /**
- * En qué caja (turno abierto) está cada cajero ahora. Una fila por
- * persona: elegir otra caja o intercambiar la cambia. Si el turno se
- * cierra, la fila queda pero ya no cuenta (el turno no está abierto).
+ * En qué caja (turno abierto) está cada cajero ahora. Regla: una persona
+ * por caja y una caja por persona (una fila por persona y por turno). Al
+ * cerrar la caja la fila se borra; cambiarse de caja mueve el turno
+ * entero (el cajón va con su dueño), así que la fila no cambia.
  */
-export const puestoCaja = sqliteTable("puesto_caja", {
-  usuarioId: text()
-    .primaryKey()
-    .references(() => usuario.id, { onDelete: "cascade" }),
-  turnoId: integer()
-    .notNull()
-    .references(() => turnoCaja.id, { onDelete: "restrict" }),
-  desde: fecha().notNull(),
-});
+export const puestoCaja = sqliteTable(
+  "puesto_caja",
+  {
+    usuarioId: text()
+      .primaryKey()
+      .references(() => usuario.id, { onDelete: "cascade" }),
+    turnoId: integer()
+      .notNull()
+      .references(() => turnoCaja.id, { onDelete: "restrict" }),
+    desde: fecha().notNull(),
+  },
+  (t) => [uniqueIndex("puesto_un_cajero_por_turno").on(t.turnoId)],
+);
 
 export const MOTIVOS_CAMBIO_PUESTO = ["entra", "intercambio"] as const;
 
@@ -181,5 +199,33 @@ export const trasladoTurno = sqliteTable(
       "traslado_turno_cajas_distintas",
       sql`${t.desdeCajaId} <> ${t.haciaCajaId}`,
     ),
+  ],
+);
+
+/**
+ * Lo que se descuenta a cada persona por un faltante sin visto bueno.
+ * Una fila por persona y cierre; la suma no pasa de lo que faltó.
+ */
+export const descuentoCaja = sqliteTable(
+  "descuento_caja",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    turnoId: integer()
+      .notNull()
+      .references(() => turnoCaja.id, { onDelete: "cascade" }),
+    usuarioId: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    montoCentavos: integer().notNull(),
+    /** Quién lo decidió (administración). */
+    decididoPor: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "restrict" }),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [
+    uniqueIndex("descuento_caja_turno_usuario").on(t.turnoId, t.usuarioId),
+    index("descuento_caja_usuario_idx").on(t.usuarioId, t.creadoEn),
+    check("descuento_caja_monto_positivo", sql`${t.montoCentavos} > 0`),
   ],
 );

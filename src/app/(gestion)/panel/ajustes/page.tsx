@@ -8,6 +8,7 @@ import { listarCajas } from "@/datos/cajas";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { db } from "@/db";
 import { formatearPorcentaje } from "@/lib/dinero";
+import PaginaLocal from "./local/page";
 import {
   IconoAjuste,
   SECCIONES_AJUSTES,
@@ -15,8 +16,8 @@ import {
 } from "./secciones";
 
 /**
- * Portada de Ajustes: cada sección con un resumen de cómo está. En el
- * celular es el menú; en el computador acompaña al submenú de la izquierda.
+ * Portada de Ajustes. En el celular es el menú: cada sección con un
+ * resumen de cómo está. En el computador muestra la primera sección.
  */
 export default async function Ajustes() {
   const [a, cajas, cuentas] = await Promise.all([
@@ -40,33 +41,40 @@ export default async function Ajustes() {
     impuestos: `IVA ${formatearPorcentaje(a.ivaBp)} · RUC ${a.ruc}`,
   };
   return (
-    <Escena>
-      <h1 className="entrada mb-6 text-4xl lg:hidden">Ajustes</h1>
-      <p className="entrada mt-1 mb-6 text-chocolate-600 max-lg:hidden">
-        Elige una sección. Cada una se guarda por separado.
-      </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {SECCIONES_AJUSTES.map((s, i) => (
-          <li key={s.slug} className="entrada" style={paso(i + 1)}>
-            <Link
-              href={`/panel/ajustes/${s.slug}`}
-              transitionTypes={AVANZAR}
-              className="tarjeta-viva flex h-full items-center gap-4 rounded-2xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
-            >
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-fucsia-50 text-fucsia-700">
-                <IconoAjuste seccion={s.slug} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{s.titulo}</span>
-                <span className="block truncate text-sm text-chocolate-600">
-                  {resumen[s.slug]}
-                </span>
-              </span>
-              <Flecha className="text-chocolate-600" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Escena>
+    <>
+      {/* En el computador el submenú de la izquierda ya lista las
+          secciones: se abre directo la primera, sin repetirlas en
+          tarjetas. En el celular, las tarjetas son el menú. */}
+      <div className="max-lg:hidden">
+        <PaginaLocal />
+      </div>
+      <div className="lg:hidden">
+        <Escena>
+          <h1 className="entrada mb-6 text-4xl">Ajustes</h1>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {SECCIONES_AJUSTES.map((s, i) => (
+              <li key={s.slug} className="entrada" style={paso(i + 1)}>
+                <Link
+                  href={`/panel/ajustes/${s.slug}`}
+                  transitionTypes={AVANZAR}
+                  className="tarjeta-viva flex h-full items-center gap-4 rounded-2xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-fucsia-50 text-fucsia-700">
+                    <IconoAjuste seccion={s.slug} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{s.titulo}</span>
+                    <span className="block truncate text-sm text-chocolate-600">
+                      {resumen[s.slug]}
+                    </span>
+                  </span>
+                  <Flecha className="text-chocolate-600" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Escena>
+      </div>
+    </>
   );
 }

@@ -1,14 +1,9 @@
 import { Pestanas } from "@/components/panel/pestanas";
-import {
-  cajerosParaIntercambio,
-  listarCajas,
-  resumenDeTurno,
-} from "@/datos/cajas";
+import { listarCajas, resumenDeTurno } from "@/datos/cajas";
 import { db } from "@/db";
 import { turnoActual } from "@/lib/caja-actual";
 import { exigirPermiso } from "@/lib/sesion";
 import { BarraCaja } from "./turno/barra-caja";
-import { ResumenVendido } from "./turno/resumen-vendido";
 
 export const metadata = { title: "Caja" };
 
@@ -23,19 +18,16 @@ export default async function LayoutCaja({
 }: {
   children: React.ReactNode;
 }) {
-  const { user } = await exigirPermiso("venta:crear");
+  await exigirPermiso("venta:crear");
   const [cajas, t] = await Promise.all([
     listarCajas(db, { soloActivas: true }),
     turnoActual(),
   ]);
   const actual = cajas.find((c) => c.id === t?.cajaId && c.turno);
 
-  const [resumen, companeros] = actual?.turno
-    ? await Promise.all([
-        resumenDeTurno(db, actual.turno.id),
-        cajerosParaIntercambio(db, user.id),
-      ])
-    : [null, null];
+  const resumen = actual?.turno
+    ? await resumenDeTurno(db, actual.turno.id)
+    : null;
   return (
     <section className="max-w-7xl">
       <div className="entrada mb-6 space-y-5">
@@ -69,24 +61,10 @@ export default async function LayoutCaja({
                 movimientos: resumen.movimientos,
               }}
               cajas={cajas}
-              companeros={companeros}
+              cajon={{ ventas: resumen.ventas }}
             />
           )}
         </div>
-        {actual?.turno && resumen && (
-          <ResumenVendido
-            caja={actual.nombre}
-            r={resumen}
-            yo={
-              resumen.cajeros.length > 1
-                ? (resumen.cajeros.find((c) => c.usuarioId === user.id) ?? {
-                    ventas: 0,
-                    totalCentavos: 0,
-                  })
-                : null
-            }
-          />
-        )}
       </div>
       {children}
     </section>

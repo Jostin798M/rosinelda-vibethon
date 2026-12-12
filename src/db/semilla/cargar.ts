@@ -5,11 +5,15 @@
  *
  * La usan el script `pnpm db:semilla` y las pruebas de integración.
  */
+
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
+import { isNotNull } from "drizzle-orm";
+import { esBasicoPorDefecto } from "@/lib/basicos";
 import type { Db } from "../conexion";
 import * as t from "../esquema";
 import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
+import { costoDeCompra, diasEntrega, vidaUtil } from "./costos";
 import {
   AJUSTES,
   CAJAS,
@@ -75,6 +79,7 @@ export type ResumenSemilla = {
 
 /** Orden de borrado: primero lo que depende de otras tablas. */
 const TABLAS_EN_ORDEN_DE_BORRADO = [
+  t.aviso,
   t.pedidoMesaItem,
   t.pedidoMesa,
   t.mesa,
@@ -83,6 +88,8 @@ const TABLAS_EN_ORDEN_DE_BORRADO = [
   t.factura,
   t.ventaDetalle,
   t.venta,
+  t.descuentoCaja,
+  t.trasladoTurno,
   t.cambioPuesto,
   t.puestoCaja,
   t.movimientoCaja,
@@ -119,7 +126,12 @@ export async function cargarSemilla(
   );
 
   return db.transaction(async (tx) => {
-    for (const tabla of TABLAS_EN_ORDEN_DE_BORRADO) await tx.delete(tabla);
+    for (const tabla of TABLAS_EN_ORDEN_DE_BORRADO) {
+      // Las partes de una mesa dividida apuntan a su mesa: van primero.
+      if (tabla === t.mesa)
+        await tx.delete(t.mesa).where(isNotNull(t.mesa.padreId));
+      await tx.delete(tabla);
+    }
 
     // Usuarios con cuenta de correo y contraseña (formato de Better Auth).
     for (const u of usuarios) {
@@ -178,6 +190,8 @@ export async function cargarSemilla(
           stockActual: i.stock,
           stockMinimo: i.minimo,
           capacidad: i.capacidad ?? capacidadSugerida(i.stock, i.minimo),
+          diasEntrega: diasEntrega(i.tipo),
+          vidaUtilDias: vidaUtil(i.nombre, i.tipo),
           imagenUrl: fotoDe(
             medios,
             i.nombre,
@@ -194,6 +208,17 @@ export async function cargarSemilla(
         nota: "Inventario inicial",
         usuarioId: admin?.id,
       });
+      // Lo que hay al empezar es un lote más, con lo que costó.
+      const vida = vidaUtil(i.nombre, i.tipo);
+      if (i.stock > 0)
+        await tx.insert(t.loteInsumo).values({
+          insumoId: fila.id,
+          cantidadInicial: i.stock,
+          cantidadRestante: i.stock,
+          costoCentavos: costoDeCompra(i, i.stock),
+          expiraEn: vida ? new Date(Date.now() + vida * 86_400_000) : null,
+          usuarioId: admin?.id,
+        });
     }
 
     let productos = 0;
@@ -243,9 +268,13 @@ export async function cargarSemilla(
               `La receta de «${p.nombre}» usa un insumo inexistente: «${nombreInsumo}».`,
             );
           }
-          await tx
-            .insert(t.receta)
-            .values({ productoId: producto.id, insumoId, cantidad });
+          const datosInsumo = INSUMOS.find((i) => i.nombre === nombreInsumo);
+          await tx.insert(t.receta).values({
+            productoId: producto.id,
+            insumoId,
+            cantidad,
+            basico: datosInsumo ? esBasicoPorDefecto(datosInsumo) : false,
+          });
           recetas++;
         }
       }

@@ -170,12 +170,15 @@ export function VentaRapida({
         pedidoRef={pedidoRef}
         campos={{
           lineas: JSON.stringify(
-            pedido.lineas.map(({ productoId, cantidad, nota: n, grupo }) => ({
-              productoId,
-              cantidad,
-              nota: n || null,
-              grupo: grupo ?? null,
-            })),
+            pedido.lineas.map(
+              ({ productoId, cantidad, nota: n, grupo, sin }) => ({
+                productoId,
+                cantidad,
+                nota: n || null,
+                grupo: grupo ?? null,
+                sin: sin?.length ? sin : null,
+              }),
+            ),
           ),
           nota,
         }}

@@ -23,7 +23,7 @@ export default function NuevoInsumo() {
           className="entrada mb-6 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
           <Flecha direccion="izquierda" className="mr-1" />
-          Materia prima
+          Inventario
         </Link>
         <h1 className="entrada mb-8 text-4xl [--paso:1]">Nuevo insumo</h1>
         <div className="entrada max-w-2xl [--paso:2]">

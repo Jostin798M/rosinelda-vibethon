@@ -85,6 +85,62 @@
       "when": 1797026488318,
       "tag": "0011_cajon_viaja_con_el_cajero",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797051106213,
+      "tag": "0012_avisos_para_administracion",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797054142374,
+      "tag": "0013_revision_de_descuadres",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797058683231,
+      "tag": "0014_ingredientes_quitados",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797061237072,
+      "tag": "0015_ingredientes_basicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797062073948,
+      "tag": "0016_lotes_y_mermas",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797066795657,
+      "tag": "0017_un_cajero_por_caja",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797111147499,
+      "tag": "0018_pedir_reposicion",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797111766081,
+      "tag": "0019_eliminar_productos_e_insumos",
+      "breakpoints": true
     }
   ]
 }

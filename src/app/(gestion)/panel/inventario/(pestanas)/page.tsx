@@ -1,21 +1,36 @@
 import { Escena } from "@/components/movimiento/escena";
-import { disponibilidadDeProductos } from "@/datos/disponibilidad";
-import { db } from "@/db";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
+import { datosDeInventario } from "./datos-pestanas";
 import { ProductosDisponibles } from "./productos-disponibles";
 
-/** Pestaña Productos: la ven todos los roles. */
-export default async function InventarioProductos() {
+/**
+ * Bodega › Productos: lo que se vende suelto y las partes de «Armar
+ * helado» (bases, sabores, toppings). La ven todos los roles.
+ */
+export default async function InventarioProductos({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const { user } = await exigirPermiso("inventario:consultar");
-  // Administración ve también lo que no está a la venta, para reactivarlo.
-  const productos = await disponibilidadDeProductos(db, {
-    incluirInactivos: puede(user.role, "catalogo:editar"),
-  });
+  const [{ productos, otras }, { q }] = await Promise.all([
+    datosDeInventario({
+      // Administración ve también lo que no está a la venta, para reactivarlo.
+      conInactivos: puede(user.role, "catalogo:editar"),
+      conBodega: puede(user.role, "insumos:consultar"),
+    }),
+    searchParams,
+  ]);
   return (
     <Escena>
       <div className="entrada [--paso:1]">
-        <ProductosDisponibles productos={productos} />
+        <ProductosDisponibles
+          key={q ?? ""}
+          productos={productos}
+          otras={otras("productos")}
+          busquedaInicial={q?.slice(0, 60) ?? ""}
+        />
       </div>
     </Escena>
   );

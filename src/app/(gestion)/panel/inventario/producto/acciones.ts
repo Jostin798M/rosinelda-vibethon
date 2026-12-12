@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { guardarProducto } from "@/datos/catalogo";
+import { eliminarProducto, guardarProducto } from "@/datos/catalogo";
 import { detalleDeProducto } from "@/datos/disponibilidad";
 import { ErrorDeNegocio } from "@/datos/errores";
 import {
@@ -27,6 +27,7 @@ import { exigirPermiso } from "@/lib/sesion";
 const filaReceta = z.object({
   insumoId: z.number().int().positive().nullable(),
   cantidad: z.string(),
+  basico: z.boolean().optional(),
 });
 
 const receta = z.string().transform((texto, ctx) => {
@@ -60,7 +61,11 @@ const receta = z.string().transform((texto, ctx) => {
       });
       return z.NEVER;
     }
-    lineas.push({ insumoId: f.insumoId, cantidad: Number(f.cantidad) });
+    lineas.push({
+      insumoId: f.insumoId,
+      cantidad: Number(f.cantidad),
+      basico: f.basico ?? false,
+    });
   }
   return lineas;
 });
@@ -184,4 +189,21 @@ export async function crearProductoAccion(
   }
   revalidatePath("/", "layout");
   redirect(`/panel/inventario/producto/${id}`);
+}
+
+/** Elimina un producto (ver eliminarProducto) y vuelve a Productos. */
+export async function eliminarProductoAccion(
+  id: number,
+  _p: EstadoAccion,
+  _f: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("catalogo:editar");
+  try {
+    await eliminarProducto(db, id);
+  } catch (error) {
+    return fallo(error);
+  }
+  revalidatePath("/panel", "layout");
+  revalidatePath("/", "layout");
+  redirect("/panel/inventario");
 }

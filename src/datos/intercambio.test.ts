@@ -6,10 +6,11 @@ import { crearDbDePrueba } from "@/db/prueba";
 import { cargarSemilla } from "@/db/semilla/cargar";
 import {
   abrirTurno,
-  cajerosParaIntercambio,
+  cerrarTurno,
   entrarATurno,
-  intercambiarCajas,
+  liberarCaja,
   listarCajas,
+  mudarTurno,
   puestoDe,
   resumenDeTurno,
 } from "./cajas";
@@ -18,6 +19,8 @@ let db: Db;
 let cerrar: () => void;
 let mayra: string;
 let luis: string;
+let c1: number;
+let c2: number;
 let t1: number;
 let t2: number;
 
@@ -29,77 +32,69 @@ beforeAll(async () => {
       ?.id ?? "";
   mayra = await id("caja@rosinelda.test");
   luis = await id("caja2@rosinelda.test");
-  const [c1, c2] = await listarCajas(db);
+  [c1, c2] = (await listarCajas(db)).map((c) => c.id);
   t1 = await abrirTurno(db, {
-    cajaId: c1.id,
+    cajaId: c1,
     fondoCentavos: 2000,
     usuarioId: mayra,
   });
-  t2 = await abrirTurno(db, {
-    cajaId: c2.id,
-    fondoCentavos: 1000,
-    usuarioId: luis,
-  });
+  await entrarATurno(db, { usuarioId: mayra, turnoId: t1 });
 });
 afterAll(() => cerrar());
 
-describe("puestos e intercambio de caja", () => {
+describe("una persona por caja", () => {
   it("la semilla trae dos cajeros", () => {
-    expect(mayra).not.toBe("");
-    expect(luis).not.toBe("");
+    expect([mayra, luis]).not.toContain("");
   });
 
-  it("cada cajero queda en su caja y se ve quién atiende", async () => {
-    await entrarATurno(db, { usuarioId: mayra, turnoId: t1 });
-    await entrarATurno(db, { usuarioId: luis, turnoId: t2 });
-    expect((await puestoDe(db, mayra))?.caja).toBe("Caja 1");
-    const cajas = await listarCajas(db);
-    expect(cajas.map((c) => c.cajeros)).toEqual([
-      ["Mayra Andrade"],
-      ["Luis Cevallos"],
-    ]);
-    const { yo, otros } = await cajerosParaIntercambio(db, mayra);
-    expect(yo?.caja).toBe("Caja 1");
-    expect(otros.map((o) => o.nombre)).toEqual(["Luis Cevallos"]);
-  });
-
-  it("no deja llevarse más efectivo del que hay", async () => {
+  it("nadie más entra a una caja en uso", async () => {
     await expect(
-      intercambiarCajas(db, {
-        usuarioId: mayra,
-        conUsuarioId: luis,
-        llevoCentavos: 999999,
-      }),
-    ).rejects.toThrow(/no alcanza/);
-    // No cambió nada.
-    expect((await puestoDe(db, mayra))?.caja).toBe("Caja 1");
+      entrarATurno(db, { usuarioId: luis, turnoId: t1 }),
+    ).rejects.toThrow(/ya la está usando Mayra/);
+    const [caja1] = await listarCajas(db);
+    expect(caja1.ocupante?.usuarioId).toBe(mayra);
   });
 
-  it("intercambian; el efectivo que se llevan queda como traslado", async () => {
-    const r = await intercambiarCajas(db, {
-      usuarioId: mayra,
-      conUsuarioId: luis,
-      llevoCentavos: 500,
+  it("quien ya está en una caja no entra a otra: se cambia llevándose su cajón", async () => {
+    t2 = await abrirTurno(db, {
+      cajaId: c2,
+      fondoCentavos: 1000,
+      usuarioId: luis,
     });
-    expect(r).toMatchObject({ yoAhora: "Caja 2", otroAhora: "Caja 1" });
-    expect((await puestoDe(db, mayra))?.caja).toBe("Caja 2");
-    expect((await puestoDe(db, luis))?.caja).toBe("Caja 1");
-    const r1 = await resumenDeTurno(db, t1);
-    const r2 = await resumenDeTurno(db, t2);
-    expect(r1.esperadoCentavos).toBe(1500);
-    expect(r2.esperadoCentavos).toBe(1500);
-    expect(r1.cambios.map((c) => [c.nombre, c.entra, c.motivo])).toEqual(
-      expect.arrayContaining([
-        ["Mayra Andrade", false, "intercambio"],
-        ["Luis Cevallos", true, "intercambio"],
-      ]),
-    );
+    await expect(
+      entrarATurno(db, { usuarioId: mayra, turnoId: t2 }),
+    ).rejects.toThrow(/Cambiarme de caja/);
+    await entrarATurno(db, { usuarioId: luis, turnoId: t2 });
+
+    // Intercambio con un compañero: cada uno con su cajón.
+    await mudarTurno(db, { usuarioId: mayra, haciaCajaId: c2 });
+    expect((await puestoDe(db, mayra))?.cajaId).toBe(c2);
+    expect((await puestoDe(db, luis))?.cajaId).toBe(c1);
+    expect((await resumenDeTurno(db, t1)).fondoCentavos).toBe(2000);
+    // La hora es la de apertura de la caja, no la del cambio.
+    const p = await puestoDe(db, mayra);
+    const r = await resumenDeTurno(db, t1);
+    expect(p?.abiertoEn.getTime()).toBe(r.abiertoEn.getTime());
   });
 
-  it("no se intercambia con alguien de la misma caja", async () => {
-    await entrarATurno(db, { usuarioId: luis, turnoId: t2 });
+  it("administración libera una caja abandonada; nadie se cambia a ella hasta cerrarla", async () => {
+    // Luis (ahora en Caja 1) se fue sin cerrar.
+    expect(await liberarCaja(db, t2)).toBe("Luis Cevallos");
+    await expect(liberarCaja(db, t2)).rejects.toThrow(/ya está libre/);
     await expect(
-      intercambiarCajas(db, { usuarioId: mayra, conUsuarioId: luis }),
-    ).rejects.toThrow(/misma caja/);
+      mudarTurno(db, { usuarioId: mayra, haciaCajaId: c1 }),
+    ).rejects.toThrow(/sin nadie/);
+    // Luis vuelve a entrar a esa caja y la cierra.
+    await entrarATurno(db, { usuarioId: luis, turnoId: t2 });
+    const esperado = (await resumenDeTurno(db, t2)).esperadoCentavos;
+    await cerrarTurno(db, {
+      turnoId: t2,
+      conteo: { m1: esperado },
+      usuarioId: luis,
+    });
+    // Al cerrar queda libre para abrir otra.
+    expect(await puestoDe(db, luis)).toBeNull();
+    const [caja1] = await listarCajas(db);
+    expect(caja1.ocupante).toBeNull();
   });
 });

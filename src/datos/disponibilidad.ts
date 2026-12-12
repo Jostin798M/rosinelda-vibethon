@@ -3,16 +3,27 @@
  * lo que hay en bodega. Es lo que caja y meseros necesitan para atender
  * («¿hay copa tropical?»), sin ver la materia prima.
  */
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import { categoria, insumo, producto, receta } from "@/db/esquema";
 
-/** Con esta cantidad o menos, el producto aparece como «quedan pocas». */
-export const POCAS_PORCIONES = 5;
+import { POCAS_PORCIONES } from "@/lib/faltantes";
+
+export { POCAS_PORCIONES };
 
 export type EstadoDisponibilidad = "agotado" | "pocas" | "disponible";
 
 type LineaConStock = { nombre: string; cantidad: number; stock: number };
+
+/** Un ingrediente de la receta, con lo que hay (para la caja). */
+export type IngredienteCaja = {
+  insumoId: number;
+  nombre: string;
+  cantidad: number;
+  stock: number;
+  /** Sin este no se vende. */
+  basico: boolean;
+};
 
 /**
  * Porciones posibles: el insumo que alcanza para menos manda.
@@ -61,31 +72,44 @@ export async function disponibilidadDeProductos(
       })
       .from(producto)
       .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
-      .where(incluirInactivos ? undefined : eq(producto.activo, true))
+      .where(
+        and(
+          isNull(producto.eliminadoEn),
+          incluirInactivos ? undefined : eq(producto.activo, true),
+        ),
+      )
       .orderBy(asc(categoria.orden), asc(producto.orden), asc(producto.nombre)),
     db
       .select({
         productoId: receta.productoId,
+        insumoId: receta.insumoId,
         cantidad: receta.cantidad,
+        basico: receta.basico,
         nombre: insumo.nombre,
         stock: insumo.stockActual,
       })
       .from(receta)
-      .innerJoin(insumo, eq(insumo.id, receta.insumoId)),
+      .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+      .orderBy(asc(insumo.nombre)),
   ]);
 
-  const porProducto = new Map<number, LineaConStock[]>();
+  const porProducto = new Map<number, IngredienteCaja[]>();
   for (const l of lineas) {
     const lista = porProducto.get(l.productoId) ?? [];
-    lista.push(l);
+    lista.push({
+      insumoId: l.insumoId,
+      nombre: l.nombre,
+      cantidad: l.cantidad,
+      stock: l.stock,
+      basico: l.basico,
+    });
     porProducto.set(l.productoId, lista);
   }
 
   return productos.map((p) => {
-    const { porciones, limitante } = calcularPorciones(
-      porProducto.get(p.id) ?? [],
-    );
-    return { ...p, porciones, limitante, estado: estadoDe(porciones) };
+    const receta = porProducto.get(p.id) ?? [];
+    const { porciones, limitante } = calcularPorciones(receta);
+    return { ...p, porciones, limitante, estado: estadoDe(porciones), receta };
   });
 }
 
@@ -106,10 +130,11 @@ export async function detalleDeProducto(db: DbOTx, id: number) {
       destacado: producto.destacado,
       categoriaId: producto.categoriaId,
       categoria: categoria.nombre,
+      categoriaSlug: categoria.slug,
     })
     .from(producto)
     .innerJoin(categoria, eq(categoria.id, producto.categoriaId))
-    .where(eq(producto.id, id));
+    .where(and(eq(producto.id, id), isNull(producto.eliminadoEn)));
   if (!fila) return null;
 
   const lineas = await db
@@ -118,6 +143,7 @@ export async function detalleDeProducto(db: DbOTx, id: number) {
       nombre: insumo.nombre,
       unidad: insumo.unidad,
       cantidad: receta.cantidad,
+      basico: receta.basico,
       stock: insumo.stockActual,
       stockMinimo: insumo.stockMinimo,
     })
