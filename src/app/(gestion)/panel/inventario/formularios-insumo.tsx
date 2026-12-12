@@ -345,7 +345,7 @@ export function FormularioNuevo({ accion }: { accion: Accion }) {
     nStock !== null && nMinimo !== null && nMinimo > 0 && nStock <= nMinimo;
 
   return (
-    <form action={enviar} noValidate className="max-w-2xl space-y-6">
+    <form action={enviar} noValidate className="space-y-5">
       {/* Lo elegido viaja en campos ocultos: al enviar, React reinicia el
           formulario y desmarcaría los botones, aunque se vean elegidos. */}
       <input type="hidden" name="tipo" value={tipo} />

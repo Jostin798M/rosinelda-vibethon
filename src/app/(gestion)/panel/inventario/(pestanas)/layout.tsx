@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { AVANZAR } from "@/components/movimiento/tipos";
 import { Pestanas } from "@/components/panel/pestanas";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
+import { NuevoInsumo } from "../nuevo-insumo";
 
 export const metadata = { title: "Inventario" };
 
@@ -24,15 +23,7 @@ async function Encabezado() {
               : "Qué se puede ofrecer ahora y qué está agotado."}
           </p>
         </div>
-        {puede(user.role, "inventario:editar") && (
-          <Link
-            href="/panel/inventario/nuevo"
-            transitionTypes={AVANZAR}
-            className="rounded-full bg-fucsia-700 px-6 py-3 font-semibold text-white transition-colors hover:bg-fucsia"
-          >
-            Nuevo insumo
-          </Link>
-        )}
+        {puede(user.role, "inventario:editar") && <NuevoInsumo />}
       </div>
       {veBodega && (
         <Pestanas

@@ -11,7 +11,10 @@ test.describe("inventario: materia prima (administración)", () => {
     const nombre = `Prueba ${info.project.name} ${Date.now()}`;
     await ingresar(page, "admin");
     await irA(page, "Inventario");
-    await page.getByRole("link", { name: "Nuevo insumo" }).click();
+    await page.getByRole("button", { name: "Nuevo insumo" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Nuevo insumo" }),
+    ).toBeVisible();
 
     await page.getByLabel("Nombre").fill(nombre);
     await page.getByText("Por volumen", { exact: true }).click();
@@ -92,9 +95,9 @@ test.describe("inventario: productos (todos los roles)", () => {
     await expect(page.getByRole("link", { name: "Materia prima" })).toHaveCount(
       0,
     );
-    await expect(page.getByRole("link", { name: "Nuevo insumo" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("button", { name: "Nuevo insumo" }),
+    ).toHaveCount(0);
     await expect(page.getByText("Copa Rosinelda")).toBeVisible();
     await expect(
       page.getByText(/\d+ porciones|Quedan \d|Agotado/).first(),
