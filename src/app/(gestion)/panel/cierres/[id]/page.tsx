@@ -11,7 +11,7 @@ import { formatearDolares } from "@/lib/dinero";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { BotonImprimir } from "../../facturas/[id]/acciones-factura";
-import { fechaHora, soloHora } from "../formato";
+import { fechaHora, filtrosDeCierres, soloHora } from "../formato";
 import { LiberarCaja } from "./liberar-caja";
 import { RevisarDescuadre } from "./revisar-descuadre";
 
@@ -22,11 +22,16 @@ export default async function Cierre({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ nuevo?: string }>;
+  searchParams: Promise<{ nuevo?: string; volver?: string }>;
 }) {
   const { user } = await exigirPermiso("cierres:consultar");
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
+  // Vuelve a la lista con los filtros con que se entró.
+  const filtros = filtrosDeCierres(
+    Object.fromEntries(new URLSearchParams((await searchParams).volver ?? "")),
+  );
+  const volver = `/panel/cierres${filtros ? `?${filtros}` : ""}`;
   const r = await resumenDeTurno(db, id).catch((e) => {
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
@@ -38,7 +43,7 @@ export default async function Cierre({
       <Escena>
         <section className="max-w-3xl space-y-6">
           <Link
-            href="/panel/cierres"
+            href={volver}
             className="entrada inline-block text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
           >
             <Flecha direccion="izquierda" className="mr-1" />
@@ -62,7 +67,8 @@ export default async function Cierre({
     r.diferenciaCentavos !== 0
       ? r.diferenciaCentavos
       : null;
-  const nuevo = (await searchParams).nuevo === "1";
+  const sp = await searchParams;
+  const nuevo = sp.nuevo === "1";
   const cuadre =
     r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
   const fila = (t: string, v: number, signo = "") => (
@@ -96,7 +102,7 @@ export default async function Cierre({
         ) : (
           <div className="entrada flex items-center justify-between print:hidden">
             <Link
-              href="/panel/cierres"
+              href={volver}
               className="text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
             >
               <Flecha direccion="izquierda" className="mr-1" />

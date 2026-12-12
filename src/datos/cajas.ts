@@ -857,7 +857,12 @@ export async function listarTurnos(
     .innerJoin(abrio, eq(abrio.id, turnoCaja.abiertoPor))
     .leftJoin(cerro, eq(cerro.id, turnoCaja.cerradoPor))
     .where(filtro)
-    .orderBy(desc(turnoCaja.abiertoEn), desc(turnoCaja.id))
+    // Las cajas abiertas, siempre primero.
+    .orderBy(
+      sql`case when ${turnoCaja.estado} = 'abierto' then 0 else 1 end`,
+      desc(turnoCaja.abiertoEn),
+      desc(turnoCaja.id),
+    )
     .limit(CIERRES_POR_PAGINA + 1)
     .offset((Math.max(1, pagina) - 1) * CIERRES_POR_PAGINA);
   return {
