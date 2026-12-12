@@ -1,54 +1,18 @@
 /**
  * Revisión de los cierres que no cuadran. Administración ve el aviso y
  * decide:
- * - visto bueno: se acepta que sobró o faltó y no se descuenta a nadie;
- * - sin visto bueno (solo si faltó): se decide quién lo pone, descontándolo
- *   del sueldo de quienes atendieron (se propone repartirlo según lo que
- *   cobró cada uno) o poniéndolo el local de sus ganancias. Lo que no se
- *   descuenta a nadie lo pone el local.
+ * - visto bueno: si faltó, lo pone el local de sus ganancias; si sobró,
+ *   se acepta (queda aparte como sobrante);
+ * - sin visto bueno (solo si faltó): todo lo que faltó se descuenta del
+ *   sueldo de quien cerró la caja.
  * Al revisarlo, su aviso queda visto.
  */
-import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import { aviso, caja, descuentoCaja, turnoCaja, usuario } from "@/db/esquema";
 import type { RevisionCierre } from "@/db/esquema/cajas";
-import { formatearDolares } from "@/lib/dinero";
 import { ErrorDeNegocio } from "./errores";
 import type { Rango } from "./resumen";
-
-/**
- * Reparte un monto entre personas en proporción a lo que cobró cada una
- * (si nadie cobró, en partes iguales). Los centavos que sobran del
- * redondeo van a quienes cobraron más, así la suma da exacto.
- */
-export function repartir(
-  montoCentavos: number,
-  personas: readonly { usuarioId: string; totalCentavos: number }[],
-) {
-  if (personas.length === 0 || montoCentavos <= 0) return [];
-  const base = personas.reduce((s, p) => s + p.totalCentavos, 0);
-  const pesos = personas.map((p) => (base > 0 ? p.totalCentavos : 1));
-  const total = pesos.reduce((s, p) => s + p, 0);
-  const partes = personas.map((p, i) => ({
-    usuarioId: p.usuarioId,
-    exacto: (montoCentavos * pesos[i]) / total,
-  }));
-  const resultado = partes.map((p) => ({
-    usuarioId: p.usuarioId,
-    montoCentavos: Math.floor(p.exacto),
-  }));
-  let resto =
-    montoCentavos - resultado.reduce((s, p) => s + p.montoCentavos, 0);
-  const orden = partes
-    .map((p, i) => ({ i, fraccion: p.exacto - Math.floor(p.exacto) }))
-    .sort((a, b) => b.fraccion - a.fraccion || pesos[b.i] - pesos[a.i]);
-  for (const { i } of orden) {
-    if (resto <= 0) break;
-    resultado[i].montoCentavos++;
-    resto--;
-  }
-  return resultado;
-}
 
 /** La revisión de un cierre y lo que se descontó a cada quien. */
 export async function revisionDeCierre(db: DbOTx, turnoId: number) {
@@ -84,19 +48,16 @@ export async function revisionDeCierre(db: DbOTx, turnoId: number) {
 }
 
 /**
- * - visto_bueno: se acepta la diferencia, nadie la paga;
- * - descontar: sin visto bueno, se descuenta del sueldo (el resto, local);
- * - local: sin visto bueno, el local pone todo lo que faltó.
+ * - visto_bueno: lo que faltó lo pone el local (o se acepta lo que sobró);
+ * - descontar: lo que faltó se descuenta entero a quien cerró la caja.
  */
-export type DecisionCierre = "visto_bueno" | "descontar" | "local";
+export type DecisionCierre = "visto_bueno" | "descontar";
 
 export async function revisarDescuadre(
   db: DbOTx,
   datos: {
     turnoId: number;
     decision: DecisionCierre;
-    /** Solo al descontar: cuánto a cada persona. */
-    descuentos: { usuarioId: string; montoCentavos: number }[];
     nota?: string | null;
     adminId: string;
   },
@@ -108,10 +69,9 @@ export async function revisarDescuadre(
         esperado: turnoCaja.esperadoCentavos,
         contado: turnoCaja.contadoCentavos,
         revision: turnoCaja.revision,
-        caja: caja.nombre,
+        cerradoPor: turnoCaja.cerradoPor,
       })
       .from(turnoCaja)
-      .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))
       .where(eq(turnoCaja.id, datos.turnoId));
     if (!t) throw new ErrorDeNegocio("Ese cierre no existe.");
     if (t.estado !== "cerrado")
@@ -120,50 +80,20 @@ export async function revisarDescuadre(
     if (diferencia === 0)
       throw new ErrorDeNegocio("Ese cierre cuadró: no hay nada que revisar.");
     if (t.revision) throw new ErrorDeNegocio("Ese cierre ya se revisó.");
-    if (datos.decision !== "visto_bueno" && diferencia > 0)
+    const descontar = datos.decision === "descontar";
+    if (descontar && diferencia > 0)
       throw new ErrorDeNegocio(
         "Lo que sobró no se descuenta a nadie: solo se le da el visto bueno.",
       );
+    if (descontar && !t.cerradoPor)
+      throw new ErrorDeNegocio("No se sabe quién cerró esta caja.");
 
-    const descuentos =
-      datos.decision === "descontar"
-        ? datos.descuentos.filter((d) => d.montoCentavos !== 0)
-        : [];
-    if (datos.decision === "descontar" && descuentos.length === 0)
-      throw new ErrorDeNegocio(
-        "Pon cuánto se le descuenta a alguien, o elige que lo ponga el local.",
-      );
-    for (const d of descuentos)
-      if (!Number.isSafeInteger(d.montoCentavos) || d.montoCentavos < 0)
-        throw new ErrorDeNegocio("Los montos a descontar deben ser positivos.");
-    const suma = descuentos.reduce((s, d) => s + d.montoCentavos, 0);
-    if (diferencia < 0 && suma > -diferencia)
-      throw new ErrorDeNegocio(
-        `No se puede descontar más de lo que faltó (${formatearDolares(-diferencia)}).`,
-      );
-    if (descuentos.length > 0) {
-      const ids = descuentos.map((d) => d.usuarioId);
-      const existen = await tx
-        .select({ id: usuario.id })
-        .from(usuario)
-        .where(inArray(usuario.id, ids));
-      if (existen.length !== new Set(ids).size)
-        throw new ErrorDeNegocio("Alguna de esas personas ya no existe.");
-      await tx.insert(descuentoCaja).values(
-        descuentos.map((d) => ({
-          turnoId: datos.turnoId,
-          usuarioId: d.usuarioId,
-          montoCentavos: d.montoCentavos,
-          decididoPor: datos.adminId,
-        })),
-      );
-    }
     const revisados = await tx
       .update(turnoCaja)
       .set({
-        revision: (datos.decision === "visto_bueno"
-          ? "aprobado"
-          : "no_aprobado") satisfies RevisionCierre,
+        revision: (descontar
+          ? "no_aprobado"
+          : "aprobado") satisfies RevisionCierre,
         revisadoPor: datos.adminId,
         revisadoEn: new Date(),
         revisionNota: datos.nota?.trim() || null,
@@ -172,14 +102,21 @@ export async function revisarDescuadre(
       .returning({ id: turnoCaja.id });
     if (revisados.length === 0)
       throw new ErrorDeNegocio("Otra persona ya revisó este cierre.");
+    if (descontar && t.cerradoPor)
+      await tx.insert(descuentoCaja).values({
+        turnoId: datos.turnoId,
+        usuarioId: t.cerradoPor,
+        montoCentavos: -diferencia,
+        decididoPor: datos.adminId,
+      });
     await tx
       .update(aviso)
       .set({ vistoEn: new Date(), vistoPor: datos.adminId })
       .where(and(eq(aviso.turnoId, datos.turnoId), isNull(aviso.vistoEn)));
     return {
       diferenciaCentavos: diferencia,
-      descontadoCentavos: suma,
-      localCentavos: datos.decision === "visto_bueno" ? 0 : -diferencia - suma,
+      descontadoCentavos: descontar ? -diferencia : 0,
+      localCentavos: !descontar && diferencia < 0 ? -diferencia : 0,
     };
   });
 }
@@ -247,11 +184,9 @@ export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
       diferenciaCentavos: diferencia,
       revision: c.revision,
       descontadoCentavos,
-      /** Lo que pone el local: solo si no hubo visto bueno y faltó. */
+      /** Lo que pone el local: lo que faltó en un cierre con visto bueno. */
       localCentavos:
-        c.revision === "no_aprobado" && diferencia < 0
-          ? -diferencia - descontadoCentavos
-          : 0,
+        c.revision === "aprobado" && diferencia < 0 ? -diferencia : 0,
     };
   });
   const suma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
@@ -267,12 +202,7 @@ export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
         .map((h) => -h.diferenciaCentavos),
     ),
     localCentavos: suma(historial.map((h) => h.localCentavos)),
-    /** Faltantes que nadie paga (visto bueno) y los que esperan revisión. */
-    aceptadoCentavos: suma(
-      historial
-        .filter((h) => h.diferenciaCentavos < 0 && h.revision === "aprobado")
-        .map((h) => -h.diferenciaCentavos),
-    ),
+    /** Lo que faltó en cierres que esperan revisión. */
     porRevisarCentavos: suma(
       historial
         .filter((h) => h.diferenciaCentavos < 0 && h.revision === null)

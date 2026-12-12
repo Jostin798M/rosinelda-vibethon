@@ -5,13 +5,12 @@ import { liberarCaja } from "@/datos/cajas";
 import { type DecisionCierre, revisarDescuadre } from "@/datos/revision";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
-import { aCentavos, formatearDolares } from "@/lib/dinero";
+import { formatearDolares } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
 
 /**
- * Visto bueno (botón decision=si, con lo que se descuenta a cada persona)
- * o no (decision=no). Los montos llegan como «descuento:<usuarioId>» en
- * dólares.
+ * Visto bueno (decision=visto_bueno: lo que faltó lo pone el local) o no
+ * (decision=descontar: se descuenta entero a quien cerró la caja).
  */
 export async function revisarDescuadreAccion(
   turnoId: number,
@@ -21,49 +20,23 @@ export async function revisarDescuadreAccion(
   const { user } = await exigirPermiso("cierres:revisar");
   const valores = textos(formData);
   const decision: DecisionCierre =
-    valores.decision === "descontar"
-      ? "descontar"
-      : valores.decision === "local"
-        ? "local"
-        : "visto_bueno";
-  const descuentos: { usuarioId: string; montoCentavos: number }[] = [];
-  const errores: Record<string, string> = {};
-  if (decision === "descontar") {
-    for (const [clave, valor] of Object.entries(valores)) {
-      if (!clave.startsWith("descuento:")) continue;
-      try {
-        descuentos.push({
-          usuarioId: clave.slice("descuento:".length),
-          montoCentavos: aCentavos(valor || "0"),
-        });
-      } catch {
-        errores[clave] = "Escribe un monto como 2 o 1,50.";
-      }
-    }
-  }
-  if (Object.keys(errores).length > 0)
-    return {
-      ok: false,
-      mensaje: "Revisa los montos.",
-      errores,
-      valores,
-      vez: Date.now(),
-    };
+    valores.decision === "descontar" ? "descontar" : "visto_bueno";
   try {
     const r = await revisarDescuadre(db, {
       turnoId,
       decision,
-      descuentos,
       nota: valores.nota,
       adminId: user.id,
     });
     revalidatePath("/panel", "layout");
-    if (decision === "visto_bueno")
-      return exito("Visto bueno: la diferencia quedó aceptada.");
+    if (r.descontadoCentavos > 0)
+      return exito(
+        `Sin visto bueno: se descuentan ${formatearDolares(r.descontadoCentavos)} a quien cerró la caja.`,
+      );
     return exito(
       r.localCentavos > 0
-        ? `Listo: el local pone ${formatearDolares(r.localCentavos)}.`
-        : "Listo: el descuento quedó registrado.",
+        ? `Visto bueno: el local pone ${formatearDolares(r.localCentavos)}.`
+        : "Visto bueno: el sobrante quedó aceptado.",
     );
   } catch (error) {
     return fallo(error, valores);

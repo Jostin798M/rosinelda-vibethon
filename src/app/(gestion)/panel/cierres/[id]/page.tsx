@@ -4,7 +4,7 @@ import { Escena } from "@/components/movimiento/escena";
 import { Flecha } from "@/components/ui/flecha";
 import { ocupanteDe, resumenDeTurno, trasladosDeTurno } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
-import { repartir, revisionDeCierre } from "@/datos/revision";
+import { revisionDeCierre } from "@/datos/revision";
 import { db } from "@/db";
 import { cuadreDe, DENOMINACIONES } from "@/lib/cajas";
 import { formatearDolares } from "@/lib/dinero";
@@ -42,13 +42,6 @@ export default async function Cierre({
     r.diferenciaCentavos !== 0
       ? r.diferenciaCentavos
       : null;
-  const reparto =
-    descuadre !== null && descuadre < 0 ? repartir(-descuadre, r.cajeros) : [];
-  const localPone =
-    revision.revision === "no_aprobado" && descuadre !== null && descuadre < 0
-      ? -descuadre -
-        revision.descuentos.reduce((s, d) => s + d.montoCentavos, 0)
-      : 0;
   const nuevo = (await searchParams).nuevo === "1";
   const cuadre =
     r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
@@ -167,7 +160,9 @@ export default async function Cierre({
             >
               <p className="font-semibold">
                 {revision.revision === "aprobado"
-                  ? `Con visto bueno: se aceptó que ${descuadre > 0 ? "sobrara" : "faltara"} y no se descuenta a nadie`
+                  ? descuadre < 0
+                    ? `Con visto bueno: el local pone ${formatearDolares(-descuadre)}`
+                    : "Con visto bueno: el sobrante quedó aceptado"
                   : "Sin visto bueno"}
                 <span className="font-normal text-chocolate-600">
                   {" "}
@@ -177,29 +172,18 @@ export default async function Cierre({
                     : ""}
                 </span>
               </p>
-              {revision.revision === "no_aprobado" && descuadre < 0 && (
-                <ul className="mt-2 space-y-1">
-                  {revision.descuentos.map((d) => (
-                    <li
-                      key={d.usuarioId}
-                      className="flex justify-between gap-3"
-                    >
-                      <span>Se descuenta del sueldo de {d.nombre}</span>
-                      <span className="font-semibold tabular-nums">
-                        {formatearDolares(d.montoCentavos)}
-                      </span>
-                    </li>
-                  ))}
-                  {localPone > 0 && (
-                    <li className="flex justify-between gap-3">
-                      <span>Lo pone el local</span>
-                      <span className="font-semibold tabular-nums">
-                        {formatearDolares(localPone)}
-                      </span>
-                    </li>
-                  )}
-                </ul>
-              )}
+              {revision.revision === "no_aprobado" &&
+                revision.descuentos.map((d) => (
+                  <p
+                    key={d.usuarioId}
+                    className="mt-1 flex justify-between gap-3"
+                  >
+                    <span>Se descuenta del sueldo de {d.nombre}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatearDolares(d.montoCentavos)}
+                    </span>
+                  </p>
+                ))}
               {revision.revisionNota && (
                 <p className="mt-2 text-chocolate-600">
                   «{revision.revisionNota}»
@@ -211,8 +195,9 @@ export default async function Cierre({
             !revision.revision &&
             !puede(user.role, "cierres:revisar") && (
               <p className="rounded-2xl bg-crema-200 px-5 py-3 text-sm">
-                Administración debe revisar este cierre: dar el visto bueno o
-                decidir quién pone lo que faltó.
+                Administración debe revisar este cierre. Con visto bueno, lo que
+                faltó lo pone el local; sin visto bueno, se descuenta a quien
+                cerró la caja.
               </p>
             )}
 
@@ -394,14 +379,7 @@ export default async function Cierre({
               <RevisarDescuadre
                 turnoId={id}
                 diferenciaCentavos={descuadre}
-                personas={r.cajeros.map((c) => ({
-                  usuarioId: c.usuarioId,
-                  nombre: c.nombre,
-                  cobroCentavos: c.totalCentavos,
-                  sugeridoCentavos:
-                    reparto.find((x) => x.usuarioId === c.usuarioId)
-                      ?.montoCentavos ?? 0,
-                }))}
+                cerradoPor={r.cerradoPor ?? "quien cerró"}
               />
             </div>
           )}

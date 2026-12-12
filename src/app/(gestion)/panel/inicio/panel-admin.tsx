@@ -501,8 +501,6 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
                     `${formatearDolares(diferencias.localCentavos)} lo pone el local`,
                   diferencias.descontadoCentavos > 0 &&
                     `${formatearDolares(diferencias.descontadoCentavos)} del sueldo`,
-                  diferencias.aceptadoCentavos > 0 &&
-                    `${formatearDolares(diferencias.aceptadoCentavos)} con visto bueno, nadie lo paga`,
                   diferencias.porRevisarCentavos > 0 &&
                     `${formatearDolares(diferencias.porRevisarCentavos)} por revisar`,
                 ]
@@ -512,12 +510,12 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
               [
                 "Lo pone el local",
                 diferencias.localCentavos,
-                "De sus ganancias, en cierres sin visto bueno.",
+                "De sus ganancias: faltantes con visto bueno.",
               ],
               [
                 "A descontar del sueldo",
                 diferencias.descontadoCentavos,
-                "Suma de lo que se descuenta a cajeros.",
+                "Faltantes sin visto bueno, a quien cerró.",
               ],
             ] as const
           ).map(([titulo, centavos, ayuda]) => (
@@ -565,7 +563,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
           <Bloque
             nivel={3}
             titulo="A descontar del sueldo"
-            ayuda="Por cajero, de los cierres sin visto bueno en que se decidió descontar."
+            ayuda="Por cajero: lo que faltó en los cierres que hizo y no tuvieron visto bueno."
           >
             {diferencias.descuentos.length === 0 ? (
               <p className="text-sm text-chocolate-600">A nadie.</p>
@@ -700,16 +698,17 @@ function HistorialDiferencias({
 function comoQuedo(f: FilaDiferencia) {
   if (f.revision === null)
     return <span className="font-semibold text-fucsia-700">Por revisar</span>;
+  if (f.diferenciaCentavos > 0)
+    return <span className="text-verde">Con visto bueno</span>;
   if (f.revision === "aprobado")
-    return <span className="text-verde">Con visto bueno, nadie lo paga</span>;
-  const partes = [
-    f.descontadoCentavos > 0 &&
-      `del sueldo ${formatearDolares(f.descontadoCentavos)}`,
-    f.localCentavos > 0 && `el local ${formatearDolares(f.localCentavos)}`,
-  ].filter(Boolean);
+    return (
+      <span className="text-chocolate-600">
+        Con visto bueno: lo pone el local
+      </span>
+    );
   return (
     <span className="text-chocolate-600">
-      Sin visto bueno: {partes.join(" · ")}
+      Sin visto bueno: se descuenta a {f.cerradoPor}
     </span>
   );
 }

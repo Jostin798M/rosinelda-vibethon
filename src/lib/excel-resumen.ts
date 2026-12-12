@@ -248,9 +248,11 @@ export async function libroDeResumen(datos: DatosResumen) {
       dolares(x.diferenciaCentavos),
       x.nota,
       x.revision === "aprobado"
-        ? "Visto bueno"
+        ? x.diferenciaCentavos < 0
+          ? "Visto bueno: lo pone el local"
+          : "Visto bueno"
         : x.revision === "no_aprobado"
-          ? "Sin visto bueno: se decidió quién pone"
+          ? "Sin visto bueno: se descuenta a quien cerró"
           : "Por revisar",
     ]);
   if (datos.descuadres.length === 0) d.addRow(["Todos los cierres cuadraron."]);

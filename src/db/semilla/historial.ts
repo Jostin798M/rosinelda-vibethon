@@ -25,7 +25,7 @@ import {
   registrarIngreso,
   registrarMerma,
 } from "@/datos/inventario";
-import { repartir, revisarDescuadre } from "@/datos/revision";
+import { revisarDescuadre } from "@/datos/revision";
 import { anularVenta, cobrarPedido } from "@/datos/ventas";
 import type { Db } from "@/db/conexion";
 import * as t from "@/db/esquema";
@@ -589,9 +589,9 @@ export async function cargarHistorial(
   }
 
   // Administración ya revisó los descuadres viejos: lo que sobró, con
-  // visto bueno; lo que faltó, sin visto bueno y descontado a quienes
-  // atendieron (uno de cada tres lo pone el local). El más reciente queda
-  // pendiente, con su aviso sin ver.
+  // visto bueno; lo que faltó, uno de cada tres con visto bueno (lo pone
+  // el local) y el resto sin él (se descuenta a quien cerró). El más
+  // reciente queda pendiente, con su aviso sin ver.
   if (revisar) {
     const descuadrados = await db
       .select({ id: t.turnoCaja.id, cerradoEn: t.turnoCaja.cerradoEn })
@@ -606,16 +606,9 @@ export async function cargarHistorial(
     for (const [i, d] of descuadrados.slice(1).entries()) {
       const rt = await resumenDeTurno(db, d.id);
       const faltante = -(rt.diferenciaCentavos ?? 0);
-      const reparto = faltante > 0 ? repartir(faltante, rt.cajeros) : [];
       await revisarDescuadre(db, {
         turnoId: d.id,
-        decision:
-          faltante <= 0
-            ? "visto_bueno"
-            : i % 3 === 2 || reparto.length === 0
-              ? "local"
-              : "descontar",
-        descuentos: reparto,
+        decision: faltante <= 0 || i % 3 === 2 ? "visto_bueno" : "descontar",
         adminId: admin.id,
       });
       const revisado = new Date((d.cerradoEn?.getTime() ?? hoy) + 14 * HORA);
