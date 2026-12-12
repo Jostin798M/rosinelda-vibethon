@@ -142,11 +142,25 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
             Se usa primero lo que vence antes.
           </p>
           <Lotes lotes={lotes} unidad={insumo.unidad} editable={editable} />
-          <h2 className="mt-8 mb-3 text-2xl">Historial</h2>
+          <h2 className="mt-8 mb-3 flex items-baseline justify-between gap-3 text-2xl">
+            Historial
+            {movimientos.length > 0 && (
+              <span className="font-sans text-sm font-normal text-chocolate-600">
+                {movimientos.length === 1
+                  ? "1 movimiento"
+                  : `${movimientos.length} movimientos`}
+              </span>
+            )}
+          </h2>
           {movimientos.length === 0 ? (
             <p className="text-chocolate-600">Todavía no hay movimientos.</p>
           ) : (
-            <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
+            // Altura fija con su propio scroll: no hay que bajar hasta el
+            // fondo de la página para ver lo más viejo.
+            <ol
+              aria-label="Historial de movimientos"
+              className="max-h-[26rem] divide-y divide-chocolate/10 overflow-y-auto overscroll-contain rounded-2xl border border-chocolate/10 bg-papel"
+            >
               {movimientos.map((m) => (
                 <li
                   key={m.id}
