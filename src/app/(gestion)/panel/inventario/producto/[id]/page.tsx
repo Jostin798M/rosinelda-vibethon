@@ -139,6 +139,11 @@ export default async function PaginaProducto({
                           ) : (
                             l.nombre
                           )}
+                          {l.basico && (
+                            <span className="ml-2 rounded-full bg-chocolate px-2 py-0.5 align-middle text-xs font-semibold text-crema">
+                              Básico
+                            </span>
+                          )}
                         </span>
                         <span
                           className={`text-sm tabular-nums ${limita ? "font-semibold text-fucsia-700" : "text-chocolate-600"}`}
@@ -179,6 +184,7 @@ export default async function PaginaProducto({
                   receta: p.receta.map((l) => ({
                     insumoId: l.insumoId,
                     cantidad: l.cantidad,
+                    basico: l.basico,
                   })),
                 }}
                 categorias={categorias}

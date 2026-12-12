@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { isNotNull } from "drizzle-orm";
+import { esBasicoPorDefecto } from "@/lib/basicos";
 import type { Db } from "../conexion";
 import * as t from "../esquema";
 import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
@@ -253,9 +254,13 @@ export async function cargarSemilla(
               `La receta de «${p.nombre}» usa un insumo inexistente: «${nombreInsumo}».`,
             );
           }
-          await tx
-            .insert(t.receta)
-            .values({ productoId: producto.id, insumoId, cantidad });
+          const datosInsumo = INSUMOS.find((i) => i.nombre === nombreInsumo);
+          await tx.insert(t.receta).values({
+            productoId: producto.id,
+            insumoId,
+            cantidad,
+            basico: datosInsumo ? esBasicoPorDefecto(datosInsumo) : false,
+          });
           recetas++;
         }
       }

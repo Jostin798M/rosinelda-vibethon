@@ -220,6 +220,31 @@ describe("cobrar un pedido", () => {
       .where(eq(t.insumo.id, barquillos));
   });
 
+  it("sin un ingrediente básico (el helado) no se vende, aunque haya lo demás", async () => {
+    const mango = hay(
+      await db.query.insumo.findFirst({
+        where: eq(t.insumo.nombre, "Helado de mango"),
+      }),
+      "Helado de mango",
+    );
+    await db
+      .update(t.insumo)
+      .set({ stockActual: 0 })
+      .where(eq(t.insumo.id, mango.id));
+    await expect(
+      cobrarPedido(db, {
+        ...base(),
+        lineas: [{ productoId: copa, cantidad: 1 }],
+        pago: { metodo: "efectivo", recibidoCentavos: 10_000 },
+        conFaltantes: true,
+      }),
+    ).rejects.toThrow(/falta un ingrediente básico/);
+    await db
+      .update(t.insumo)
+      .set({ stockActual: mango.stockActual })
+      .where(eq(t.insumo.id, mango.id));
+  });
+
   it("rechaza efectivo insuficiente y datos de factura inválidos", async () => {
     await expect(
       cobrarPedido(db, {

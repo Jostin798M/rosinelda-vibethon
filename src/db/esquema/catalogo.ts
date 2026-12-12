@@ -62,6 +62,11 @@ export const receta = sqliteTable(
       .references(() => insumo.id, { onDelete: "restrict" }),
     /** En la unidad del insumo: gramos, mililitros o unidades. */
     cantidad: integer().notNull(),
+    /**
+     * Sin este ingrediente no se vende (la bola de helado de una copa).
+     * Los demás pueden faltar: se vende con aviso (sin barquillos).
+     */
+    basico: integer({ mode: "boolean" }).notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.productoId, t.insumoId] }),

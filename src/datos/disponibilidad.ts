@@ -21,6 +21,8 @@ export type IngredienteCaja = {
   nombre: string;
   cantidad: number;
   stock: number;
+  /** Sin este no se vende. */
+  basico: boolean;
 };
 
 /**
@@ -77,6 +79,7 @@ export async function disponibilidadDeProductos(
         productoId: receta.productoId,
         insumoId: receta.insumoId,
         cantidad: receta.cantidad,
+        basico: receta.basico,
         nombre: insumo.nombre,
         stock: insumo.stockActual,
       })
@@ -93,6 +96,7 @@ export async function disponibilidadDeProductos(
       nombre: l.nombre,
       cantidad: l.cantidad,
       stock: l.stock,
+      basico: l.basico,
     });
     porProducto.set(l.productoId, lista);
   }
@@ -133,6 +137,7 @@ export async function detalleDeProducto(db: DbOTx, id: number) {
       nombre: insumo.nombre,
       unidad: insumo.unidad,
       cantidad: receta.cantidad,
+      basico: receta.basico,
       stock: insumo.stockActual,
       stockMinimo: insumo.stockMinimo,
     })

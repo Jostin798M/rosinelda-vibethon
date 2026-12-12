@@ -46,4 +46,24 @@ describe("repartir unidades cuando no alcanza", () => {
     );
     expect(vacias).toBe(3);
   });
+
+  it("sin un ingrediente básico no se vende, aunque haya lo demás", () => {
+    const copa = [
+      { insumoId: 1, nombre: "Conos", cantidad: 1, stock: 50 },
+      { insumoId: 2, nombre: "Grageas", cantidad: 5, stock: 500 },
+      {
+        insumoId: 3,
+        nombre: "Helado de fresa",
+        cantidad: 80,
+        stock: 160,
+        basico: true,
+      },
+    ];
+    const restante = new Map<number, number>();
+    const { grupos, vacias } = repartirUnidades(copa, 3, restante);
+    expect(grupos.map(textoDeGrupo)).toEqual(["2 completas"]);
+    expect(vacias).toBe(1);
+    // La que no se vende no gasta conos ni grageas.
+    expect(restante.get(1)).toBe(48);
+  });
 });

@@ -371,6 +371,7 @@ async function consumoDeInsumos(
       productoId: receta.productoId,
       insumoId: receta.insumoId,
       cantidad: receta.cantidad,
+      basico: receta.basico,
       nombre: insumo.nombre,
       stock: insumo.stockActual,
       producto: producto.nombre,
@@ -410,8 +411,8 @@ async function consumoDeInsumos(
       const nombre = filas.find((f) => f.productoId === l.productoId)?.producto;
       throw new ErrorDeNegocio(
         vacias === l.cantidad
-          ? `«${nombre}» está agotado: no hay ninguno de sus ingredientes.`
-          : `Solo alcanza para ${l.cantidad - vacias} de «${nombre}»: las demás no tendrían ningún ingrediente.`,
+          ? `«${nombre}» está agotado: falta un ingrediente básico.`
+          : `Solo alcanza para ${l.cantidad - vacias} de «${nombre}»: a las demás les faltaría un ingrediente básico.`,
       );
     }
     const texto = textoDeFaltantes(grupos);

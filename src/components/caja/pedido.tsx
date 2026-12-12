@@ -95,8 +95,17 @@ export function enVivo(
   const porciones = Math.min(
     ...receta.map((r) => Math.floor(hay(r) / r.cantidad)),
   );
-  const faltan = receta.filter((r) => hay(r) < r.cantidad).map((r) => r.nombre);
-  return { porciones, faltan, agotado: faltan.length === receta.length };
+  const cortos = receta.filter((r) => hay(r) < r.cantidad);
+  // Lo básico primero: es lo que explica por qué está agotado.
+  const faltan = [
+    ...cortos.filter((r) => r.basico),
+    ...cortos.filter((r) => !r.basico),
+  ].map((r) => r.nombre);
+  return {
+    porciones,
+    faltan,
+    agotado: cortos.length === receta.length || cortos.some((r) => r.basico),
+  };
 }
 
 const minusculas = (r: { nombre: string }) => r.nombre.toLowerCase();
@@ -378,15 +387,12 @@ function TarjetaCaja({
   // Se puede vender, pero con algún ingrediente menos.
   const incompleto = agotado ? null : faltanNombres.map((x) => x.toLowerCase());
   // Por qué no se puede agregar más: el insumo que falta.
+  // Por qué no se puede agregar (más): lo que falta, o la receta vacía.
   const motivo = !agotado
     ? null
-    : p.estado === "agotado"
-      ? p.limitante
-        ? `Falta ${p.limitante.toLowerCase()}`
-        : "Sin receta"
-      : p.limitante
-        ? `No alcanza más ${p.limitante.toLowerCase()}`
-        : "No alcanza para más";
+    : faltanNombres[0]
+      ? `${n > 0 ? "No alcanza más" : "Falta"} ${faltanNombres[0].toLowerCase()}`
+      : "Sin receta";
   return (
     <li className="[contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
       <button

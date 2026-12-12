@@ -12,6 +12,7 @@ import {
 import { Selector } from "@/components/ui/selector";
 import { TIPOS_INSUMO, type TipoInsumo, type Unidad } from "@/db/esquema";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
+import { esBasicoPorDefecto } from "@/lib/basicos";
 import { NOMBRE_TIPO, sufijoUnidad } from "@/lib/cantidades";
 
 type Accion = (p: EstadoAccion, f: FormData) => Promise<EstadoAccion>;
@@ -21,7 +22,12 @@ export type InsumoOpcion = {
   unidad: Unidad;
   tipo: TipoInsumo;
 };
-type Fila = { clave: number; insumoId: number | null; cantidad: string };
+type Fila = {
+  clave: number;
+  insumoId: number | null;
+  cantidad: string;
+  basico: boolean;
+};
 
 /** Precio en centavos → «3,50» para editarlo. */
 const comoTexto = (centavos: number) =>
@@ -33,7 +39,7 @@ export function EditorReceta({
   error,
 }: {
   insumos: InsumoOpcion[];
-  inicial: { insumoId: number; cantidad: number }[];
+  inicial: { insumoId: number; cantidad: number; basico?: boolean }[];
   error?: string;
 }) {
   const [filas, setFilas] = useState<Fila[]>(() =>
@@ -41,6 +47,7 @@ export function EditorReceta({
       clave: i,
       insumoId: l.insumoId,
       cantidad: String(l.cantidad),
+      basico: l.basico ?? false,
     })),
   );
   const [siguiente, setSiguiente] = useState(inicial.length);
@@ -56,13 +63,20 @@ export function EditorReceta({
     <fieldset className="@container space-y-3">
       <legend className="text-sm font-semibold">Receta por porción</legend>
       <p className="text-sm text-chocolate-600">
-        Lo que se descuenta de bodega cada vez que se vende una.
+        Lo que se descuenta de bodega cada vez que se vende una. Marca como{" "}
+        <strong>básico</strong> lo que no puede faltar (la bola de helado): sin
+        eso no se vende. Lo demás puede faltar y la caja avisa que se vende sin
+        eso.
       </p>
       <input
         type="hidden"
         name="receta"
         value={JSON.stringify(
-          filas.map(({ insumoId, cantidad }) => ({ insumoId, cantidad })),
+          filas.map(({ insumoId, cantidad, basico }) => ({
+            insumoId,
+            cantidad,
+            basico,
+          })),
         )}
       />
       <ul className="space-y-4 @xs:space-y-2">
@@ -71,16 +85,23 @@ export function EditorReceta({
           return (
             <li
               key={f.clave}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @xs:grid-cols-[minmax(0,1fr)_7rem_auto]"
+              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 @xs:grid-cols-[minmax(0,1fr)_7rem_auto_auto]"
             >
               <Selector
                 etiqueta={`Insumo ${n + 1}`}
                 valor={f.insumoId ? String(f.insumoId) : ""}
                 alCambiar={(v) =>
-                  cambiar(f.clave, { insumoId: v ? Number(v) : null })
+                  cambiar(f.clave, {
+                    insumoId: v ? Number(v) : null,
+                    // Al elegir el insumo se propone si es básico.
+                    basico: (() => {
+                      const i = v ? porId.get(Number(v)) : undefined;
+                      return i ? esBasicoPorDefecto(i) : false;
+                    })(),
+                  })
                 }
                 placeholder="Elige un insumo…"
-                className="col-span-2 min-w-0 @xs:col-span-1"
+                className="col-span-3 min-w-0 @xs:col-span-1"
                 opciones={TIPOS_INSUMO.flatMap((t) =>
                   insumos
                     .filter((i) => i.tipo === t)
@@ -110,6 +131,16 @@ export function EditorReceta({
               </span>
               <button
                 type="button"
+                aria-pressed={f.basico}
+                onClick={() => cambiar(f.clave, { basico: !f.basico })}
+                aria-label={`Insumo ${n + 1} es básico`}
+                title="Sin este ingrediente no se vende"
+                className="h-10 rounded-full border border-chocolate/20 px-3 text-sm font-semibold text-chocolate-600 transition-colors hover:border-chocolate aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema"
+              >
+                Básico
+              </button>
+              <button
+                type="button"
                 onClick={() =>
                   setFilas((fs) => fs.filter((x) => x.clave !== f.clave))
                 }
@@ -127,7 +158,7 @@ export function EditorReceta({
         onClick={() => {
           setFilas((fs) => [
             ...fs,
-            { clave: siguiente, insumoId: null, cantidad: "" },
+            { clave: siguiente, insumoId: null, cantidad: "", basico: false },
           ]);
           setSiguiente((s) => s + 1);
         }}
@@ -155,7 +186,7 @@ export function FormularioProducto({
     activo: boolean;
     destacado: boolean;
     imagenUrl: string | null;
-    receta: { insumoId: number; cantidad: number }[];
+    receta: { insumoId: number; cantidad: number; basico: boolean }[];
   };
   categorias: { id: number; nombre: string }[];
   insumos: InsumoOpcion[];

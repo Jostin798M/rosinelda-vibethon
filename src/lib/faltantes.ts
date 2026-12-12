@@ -18,6 +18,8 @@ export type IngredienteConStock = {
   /** Lo que lleva una porción. */
   cantidad: number;
   stock: number;
+  /** Sin este no se vende (ver lib/basicos). */
+  basico?: boolean;
 };
 
 export type GrupoDeUnidades = {
@@ -30,7 +32,8 @@ export type GrupoDeUnidades = {
  * Reparte `unidades` de un producto. `restante` es el stock que queda por
  * insumo; se descuenta aquí, así varias líneas del mismo pedido se lo
  * reparten en orden. Devuelve los grupos (en orden: primero las
- * completas) y cuántas unidades no llevarían ninguno de sus ingredientes.
+ * completas) y cuántas unidades no se pueden vender: les falta un
+ * ingrediente básico o no tendrían ninguno.
  */
 export function repartirUnidades(
   receta: readonly IngredienteConStock[],
@@ -40,20 +43,24 @@ export function repartirUnidades(
   const grupos: GrupoDeUnidades[] = [];
   let vacias = 0;
   for (let u = 0; u < unidades; u++) {
-    const faltan: string[] = [];
-    for (const r of receta) {
-      const hay = restante.get(r.insumoId) ?? r.stock;
-      if (hay >= r.cantidad) restante.set(r.insumoId, hay - r.cantidad);
-      else {
-        restante.set(r.insumoId, hay);
-        faltan.push(r.nombre);
-      }
+    const hay = (r: IngredienteConStock) => restante.get(r.insumoId) ?? r.stock;
+    const faltan = receta.filter((r) => hay(r) < r.cantidad);
+    // Sin un básico, o sin ninguno, esa unidad no se puede vender: no
+    // gasta nada y se cuenta aparte.
+    if (
+      receta.length > 0 &&
+      (faltan.length === receta.length || faltan.some((r) => r.basico))
+    ) {
+      vacias++;
+      continue;
     }
-    if (receta.length > 0 && faltan.length === receta.length) vacias++;
-    const clave = faltan.join("|");
+    for (const r of receta)
+      if (hay(r) >= r.cantidad) restante.set(r.insumoId, hay(r) - r.cantidad);
+    const nombres = faltan.map((r) => r.nombre);
+    const clave = nombres.join("|");
     const ultimo = grupos.at(-1);
     if (ultimo && ultimo.faltan.join("|") === clave) ultimo.cantidad++;
-    else grupos.push({ cantidad: 1, faltan });
+    else grupos.push({ cantidad: 1, faltan: nombres });
   }
   return { grupos, vacias };
 }

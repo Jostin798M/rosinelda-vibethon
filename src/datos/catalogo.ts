@@ -87,7 +87,12 @@ export async function editarCategoria(
 
 /* ───────────────────────── Productos ───────────────────────── */
 
-export type LineaReceta = { insumoId: number; cantidad: number };
+export type LineaReceta = {
+  insumoId: number;
+  cantidad: number;
+  /** Sin este no se vende (por defecto, no). */
+  basico?: boolean;
+};
 
 export type DatosProducto = {
   categoriaId: number;
@@ -147,6 +152,7 @@ export async function obtenerProducto(db: DbOTx, id: number) {
     .select({
       insumoId: receta.insumoId,
       cantidad: receta.cantidad,
+      basico: receta.basico,
       nombre: insumo.nombre,
       unidad: insumo.unidad,
     })
@@ -230,7 +236,14 @@ export async function guardarProducto(
     if (existentes.length !== ids.length)
       throw new ErrorDeNegocio("La receta usa un insumo que no existe.");
 
-    await tx.insert(receta).values(lineas.map((l) => ({ ...l, productoId })));
+    await tx.insert(receta).values(
+      lineas.map((l) => ({
+        productoId,
+        insumoId: l.insumoId,
+        cantidad: l.cantidad,
+        basico: l.basico ?? false,
+      })),
+    );
     return productoId;
   });
 }

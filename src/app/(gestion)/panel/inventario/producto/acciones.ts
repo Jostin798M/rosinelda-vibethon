@@ -27,6 +27,7 @@ import { exigirPermiso } from "@/lib/sesion";
 const filaReceta = z.object({
   insumoId: z.number().int().positive().nullable(),
   cantidad: z.string(),
+  basico: z.boolean().optional(),
 });
 
 const receta = z.string().transform((texto, ctx) => {
@@ -60,7 +61,11 @@ const receta = z.string().transform((texto, ctx) => {
       });
       return z.NEVER;
     }
-    lineas.push({ insumoId: f.insumoId, cantidad: Number(f.cantidad) });
+    lineas.push({
+      insumoId: f.insumoId,
+      cantidad: Number(f.cantidad),
+      basico: f.basico ?? false,
+    });
   }
   return lineas;
 });

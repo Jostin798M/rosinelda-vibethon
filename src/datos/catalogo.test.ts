@@ -214,7 +214,9 @@ describe("productos", () => {
       .select()
       .from(receta)
       .where(eq(receta.productoId, id));
-    expect(lineas).toEqual([{ productoId: id, insumoId: fresa, cantidad: 90 }]);
+    expect(lineas).toEqual([
+      { productoId: id, insumoId: fresa, cantidad: 90, basico: false },
+    ]);
   });
 
   it("rechaza precios negativos, categorías inexistentes y nombres vacíos", async () => {
