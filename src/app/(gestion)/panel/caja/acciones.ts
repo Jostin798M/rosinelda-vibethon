@@ -37,6 +37,7 @@ const lineas = z.array(
     cantidad: z.number().int().positive().max(999),
     nota: z.string().max(120).nullish(),
     grupo: z.string().max(40).nullish(),
+    sin: z.array(z.number().int().positive()).max(30).nullish(),
   }),
 );
 
@@ -165,6 +166,8 @@ export async function cobrarVentaRapida(
       lineas: leerLineas(formData),
       cliente,
       pago,
+      // La caja ya avisó si a algo le falta un ingrediente.
+      conFaltantes: true,
       nota: String(formData.get("nota") ?? "").slice(0, 200) || null,
     });
   } catch (error) {
@@ -199,6 +202,7 @@ export async function cobrarMesaAccion(
       usuarioId: user.id,
       cliente,
       pago,
+      conFaltantes: true,
     });
   } catch (error) {
     return fallo(error, valores);

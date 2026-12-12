@@ -23,6 +23,15 @@ test.describe("caja", () => {
     await copa.click();
     const pedido = page.getByRole("complementary", { name: "Pedido" });
     await expect(pedido.getByText("Copa Tropical")).toBeVisible();
+    // El cliente no quiere crema: no se descuenta y sale en la factura.
+    await pedido
+      .getByRole("button", { name: "Quitar ingredientes de Copa Tropical" })
+      .click();
+    await pedido
+      .getByRole("button", { name: "Crema chantilly", exact: true })
+      .click();
+    await pedido.getByRole("button", { name: "Listo" }).click();
+    await expect(pedido.getByText("Sin crema chantilly")).toBeVisible();
     // 2 × 4,75 = 9,50 + IVA 15 % = 10,93
     await expect(
       pedido.getByRole("button", { name: "Cobrar $10,93" }),
@@ -56,6 +65,9 @@ test.describe("caja", () => {
     await expect(factura.getByText(/001-001-\d{9}/)).toBeVisible();
     await expect(
       factura.getByRole("cell", { name: "Copa Tropical" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Copa Tropical: sin crema chantilly"),
     ).toBeVisible();
     // Caja no anula: solo administración.
     await expect(

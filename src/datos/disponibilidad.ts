@@ -14,6 +14,14 @@ export type EstadoDisponibilidad = "agotado" | "pocas" | "disponible";
 
 type LineaConStock = { nombre: string; cantidad: number; stock: number };
 
+/** Un ingrediente de la receta, con lo que hay (para la caja). */
+export type IngredienteCaja = {
+  insumoId: number;
+  nombre: string;
+  cantidad: number;
+  stock: number;
+};
+
 /**
  * Porciones posibles: el insumo que alcanza para menos manda.
  * Devuelve también cuál es ese insumo, para explicar por qué se agota.
@@ -66,26 +74,32 @@ export async function disponibilidadDeProductos(
     db
       .select({
         productoId: receta.productoId,
+        insumoId: receta.insumoId,
         cantidad: receta.cantidad,
         nombre: insumo.nombre,
         stock: insumo.stockActual,
       })
       .from(receta)
-      .innerJoin(insumo, eq(insumo.id, receta.insumoId)),
+      .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+      .orderBy(asc(insumo.nombre)),
   ]);
 
-  const porProducto = new Map<number, LineaConStock[]>();
+  const porProducto = new Map<number, IngredienteCaja[]>();
   for (const l of lineas) {
     const lista = porProducto.get(l.productoId) ?? [];
-    lista.push(l);
+    lista.push({
+      insumoId: l.insumoId,
+      nombre: l.nombre,
+      cantidad: l.cantidad,
+      stock: l.stock,
+    });
     porProducto.set(l.productoId, lista);
   }
 
   return productos.map((p) => {
-    const { porciones, limitante } = calcularPorciones(
-      porProducto.get(p.id) ?? [],
-    );
-    return { ...p, porciones, limitante, estado: estadoDe(porciones) };
+    const receta = porProducto.get(p.id) ?? [];
+    const { porciones, limitante } = calcularPorciones(receta);
+    return { ...p, porciones, limitante, estado: estadoDe(porciones), receta };
   });
 }
 

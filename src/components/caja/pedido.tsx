@@ -4,7 +4,10 @@ import Image from "next/image";
 import { useDeferredValue, useState } from "react";
 import { PRIMERAS, useListaCompleta } from "@/components/movimiento/progresivo";
 import { claseCampo } from "@/components/ui/formulario";
-import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
+import type {
+  EstadoDisponibilidad,
+  IngredienteCaja,
+} from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
 import { PARTES_DE_HELADO } from "@/lib/partes-helado";
 import { coincideBusqueda } from "@/lib/texto";
@@ -26,6 +29,8 @@ export type ProductoCaja = {
   /** Si hoy tiene promoción: precioCentavos ya es el de promoción. */
   precioNormalCentavos?: number;
   promocion?: { id: number; titulo: string; etiqueta: string | null } | null;
+  /** Ingredientes de la receta con lo que hay en bodega. */
+  receta?: IngredienteCaja[];
 };
 
 export type Linea = {
@@ -34,7 +39,40 @@ export type Linea = {
   nota: string;
   /** Las partes de un helado armado comparten grupo. */
   grupo?: string;
+  /** Ingredientes que el cliente no quiere (ids de insumo). */
+  sin?: number[];
 };
+
+/**
+ * Para `unidades` de un producto (sin lo que el cliente no quiere): qué
+ * ingredientes no alcanzan y si ya no se puede vender. Se puede vender
+ * con algún ingrediente menos; si no hay ninguno, está agotado.
+ */
+export function faltantesPara(
+  p: ProductoCaja,
+  unidades: number,
+  sin: readonly number[] = [],
+) {
+  if (!p.receta)
+    return {
+      faltan: [],
+      agotado: p.estado === "agotado" || unidades > p.porciones,
+    };
+  const receta = p.receta.filter((r) => !sin.includes(r.insumoId));
+  const faltan = receta.filter((r) => r.stock < r.cantidad * unidades);
+  return {
+    faltan,
+    agotado:
+      p.receta.length === 0 ||
+      (receta.length > 0 && faltan.length === receta.length),
+  };
+}
+
+const minusculas = (r: { nombre: string }) => r.nombre.toLowerCase();
+const enLista = (nombres: string[]) =>
+  nombres.length <= 1
+    ? (nombres[0] ?? "")
+    : `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
 
 /** Cuántas unidades de cada producto lleva el pedido, sumando los helados armados. */
 export function unidadesPorProducto(lineas: readonly Linea[]) {
@@ -288,7 +326,10 @@ function TarjetaCaja({
   enPedido: number;
   alAgregar: (id: number) => void;
 }) {
-  const agotado = p.estado === "agotado" || n >= p.porciones;
+  const siguiente = faltantesPara(p, n + 1);
+  const agotado = siguiente.agotado;
+  // Se puede vender, pero con algún ingrediente menos.
+  const incompleto = agotado ? null : siguiente.faltan.map(minusculas);
   // Por qué no se puede agregar más: el insumo que falta.
   const motivo = !agotado
     ? null
@@ -305,7 +346,7 @@ function TarjetaCaja({
         type="button"
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
-        aria-label={`Agregar ${p.nombre}${p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}${motivo ? ` (${motivo})` : ""}`}
+        aria-label={`Agregar ${p.nombre}${p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}${motivo ? ` (${motivo})` : ""}${incompleto?.length ? ` (se vende sin ${enLista(incompleto)})` : ""}`}
         className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
@@ -334,9 +375,13 @@ function TarjetaCaja({
               {p.promocion.etiqueta ?? "Promo"}
             </span>
           )}
-          {p.estado !== "disponible" && (
+          {(p.estado !== "disponible" || incompleto?.length) && (
             <span className="absolute bottom-2 left-2 rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
-              {p.estado === "agotado" ? "Agotado" : `Quedan ${p.porciones}`}
+              {agotado
+                ? "Agotado"
+                : incompleto?.length
+                  ? "Incompleto"
+                  : `Quedan ${p.porciones}`}
             </span>
           )}
         </span>
@@ -360,6 +405,11 @@ function TarjetaCaja({
             {motivo && (
               <span className="mt-1 block text-xs leading-snug font-semibold text-fucsia-700">
                 {motivo}
+              </span>
+            )}
+            {incompleto && incompleto.length > 0 && (
+              <span className="mt-1 block text-xs leading-snug font-semibold text-chocolate-600">
+                Se vende sin {enLista(incompleto)}
               </span>
             )}
           </span>
@@ -451,6 +501,13 @@ export function ListaPedido({
         .map((l) => {
           const p = porId.get(l.productoId);
           if (!p) return null;
+          const sin = l.sin ?? [];
+          const unidades = usados.get(p.id) ?? 0;
+          const faltan = faltantesPara(p, unidades, sin).faltan.map(minusculas);
+          const tope = faltantesPara(p, unidades + 1, sin).agotado;
+          const quitados = (p.receta ?? []).filter((r) =>
+            sin.includes(r.insumoId),
+          );
           return (
             <li key={l.productoId} className="space-y-2 py-3">
               <div className="flex items-center gap-3">
@@ -458,6 +515,11 @@ export function ListaPedido({
                   <span className="block truncate font-semibold">
                     {p.nombre}
                   </span>
+                  {quitados.length > 0 && (
+                    <span className="block text-sm font-semibold text-fucsia-700">
+                      Sin {enLista(quitados.map(minusculas))}
+                    </span>
+                  )}
                   <span className="text-sm text-chocolate-600 tabular-nums">
                     {formatearDolares(p.precioCentavos * l.cantidad)}
                     {p.promocion && (
@@ -483,7 +545,7 @@ export function ListaPedido({
                   </span>
                   <button
                     type="button"
-                    disabled={(usados.get(p.id) ?? 0) >= p.porciones}
+                    disabled={tope}
                     onClick={() =>
                       alCambiar(l.productoId, { cantidad: l.cantidad + 1 })
                     }
@@ -494,15 +556,104 @@ export function ListaPedido({
                   </button>
                 </span>
               </div>
-              <CampoNota
-                valor={l.nota}
-                etiqueta={`Nota para ${p.nombre}`}
-                alCambiar={(nota) => alCambiar(l.productoId, { nota })}
-              />
+              {faltan.length > 0 && (
+                <p className="rounded-xl bg-amarillo/25 px-3 py-2 text-sm leading-snug">
+                  <span className="font-semibold">Toma en cuenta:</span> se va a
+                  vender con {faltan.length}{" "}
+                  {faltan.length === 1 ? "ingrediente" : "ingredientes"} menos (
+                  {enLista(faltan)}), porque no hay en bodega.
+                </p>
+              )}
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+                <CampoNota
+                  valor={l.nota}
+                  etiqueta={`Nota para ${p.nombre}`}
+                  alCambiar={(nota) => alCambiar(l.productoId, { nota })}
+                />
+                {(p.receta?.length ?? 0) > 1 && (
+                  <QuitarIngredientes
+                    receta={p.receta ?? []}
+                    sin={sin}
+                    nombre={p.nombre}
+                    alCambiar={(nuevo) =>
+                      alCambiar(l.productoId, { sin: nuevo })
+                    }
+                  />
+                )}
+              </div>
             </li>
           );
         })}
     </ul>
+  );
+}
+
+/**
+ * Ingredientes que el cliente no quiere («sin barquillos»). No se
+ * descuentan de bodega y salen en la factura; el precio no cambia.
+ * Siempre queda al menos uno.
+ */
+function QuitarIngredientes({
+  receta,
+  sin,
+  nombre,
+  alCambiar,
+}: {
+  receta: IngredienteCaja[];
+  sin: number[];
+  nombre: string;
+  alCambiar: (sin: number[]) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-label={`Quitar ingredientes de ${nombre}`}
+        className="text-sm font-semibold text-fucsia-700 underline-offset-4 hover:underline"
+      >
+        {sin.length ? "Cambiar ingredientes" : "− Ingredientes"}
+      </button>
+    );
+  }
+  const quedan = receta.length - sin.length;
+  return (
+    <fieldset className="w-full">
+      <legend className="mb-1.5 text-xs font-semibold text-chocolate-600">
+        Toca lo que el cliente no quiere
+      </legend>
+      <div className="flex flex-wrap gap-1.5">
+        {receta.map((r) => {
+          const quitado = sin.includes(r.insumoId);
+          return (
+            <button
+              key={r.insumoId}
+              type="button"
+              aria-pressed={quitado}
+              disabled={!quitado && quedan <= 1}
+              onClick={() =>
+                alCambiar(
+                  quitado
+                    ? sin.filter((x) => x !== r.insumoId)
+                    : [...sin, r.insumoId],
+                )
+              }
+              className="h-8 rounded-full border border-chocolate/15 bg-papel px-3 text-sm transition-colors hover:border-chocolate disabled:opacity-40 aria-pressed:border-fucsia-700 aria-pressed:bg-fucsia-50 aria-pressed:font-semibold aria-pressed:text-fucsia-700 aria-pressed:line-through"
+            >
+              {r.nombre}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setAbierto(false)}
+          className="h-8 rounded-full bg-chocolate px-3 text-sm font-semibold text-crema"
+        >
+          Listo
+        </button>
+      </div>
+    </fieldset>
   );
 }
 
