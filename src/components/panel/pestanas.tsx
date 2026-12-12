@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ViewTransition } from "react";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
+import { useAnterior } from "./anterior";
 
 export type Pestana = {
   href: string;
@@ -31,6 +32,7 @@ export function Pestanas({
     (p) =>
       ruta === p.href || (p.incluyeSubrutas && ruta.startsWith(`${p.href}/`)),
   );
+  const anterior = useAnterior(actual);
   return (
     <nav
       aria-label={etiqueta}
@@ -54,7 +56,19 @@ export function Pestanas({
                 />
               </ViewTransition>
             )}
-            {p.titulo}
+            {/* Capa propia: si no, la pastilla que se desliza la tapa. */}
+            <span
+              style={{
+                viewTransitionName: `${nombre}-texto-${i}`,
+                viewTransitionClass: activa
+                  ? "texto-pestana-activa"
+                  : i === anterior
+                    ? "texto-pestana-sale"
+                    : "texto-pestana",
+              }}
+            >
+              {p.titulo}
+            </span>
           </Link>
         );
       })}

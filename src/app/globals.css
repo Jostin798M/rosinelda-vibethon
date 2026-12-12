@@ -192,6 +192,73 @@
 }
 
 /*
+ * Las pastillas del menú y de las pestañas se deslizan (250 ms) como una
+ * capa propia; cada texto va en otra capa, siempre por encima. Sin esto
+ * los textos desaparecían a ratos: el de la sección nueva se ponía
+ * oscuro antes de que llegara la pastilla y el de la anterior, claro
+ * sobre la pastilla que todavía no se iba.
+ * - Menú lateral: los textos (claros y opacos sobre la barra oscura)
+ *   invierten su color con lo que tengan debajo, así se leen también
+ *   cuando la pastilla clara pasa por detrás. La sección nueva conserva
+ *   su texto claro hasta que termina la transición.
+ * - Pestañas (texto oscuro, no se puede invertir): la sección que se
+ *   deja cambia de color cuando la pastilla ya salió; la nueva, cuando
+ *   casi llegó.
+ */
+::view-transition-group(.transformar) {
+  z-index: 1;
+}
+::view-transition-group(.texto-menu),
+::view-transition-group(.texto-menu-activo),
+::view-transition-group(.texto-pestana),
+::view-transition-group(.texto-pestana-activa),
+::view-transition-group(.texto-pestana-sale) {
+  z-index: 2;
+}
+::view-transition-group(.texto-menu),
+::view-transition-group(.texto-menu-activo) {
+  mix-blend-mode: difference;
+}
+::view-transition-old(.texto-menu) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(.texto-menu) {
+  animation: none;
+}
+::view-transition-old(.texto-menu-activo) {
+  animation: 400ms steps(1, end) both vt-ocultar;
+}
+::view-transition-new(.texto-menu-activo) {
+  animation: 400ms steps(1, end) both vt-mostrar;
+}
+::view-transition-old(.texto-pestana-sale) {
+  animation: 100ms steps(1, end) both vt-ocultar;
+}
+::view-transition-new(.texto-pestana-sale) {
+  animation: 100ms steps(1, end) both vt-mostrar;
+}
+::view-transition-old(.texto-pestana-activa) {
+  animation: 150ms steps(1, end) both vt-ocultar;
+}
+::view-transition-new(.texto-pestana-activa) {
+  animation: 150ms steps(1, end) both vt-mostrar;
+}
+@keyframes vt-ocultar {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-mostrar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
  * Transiciones entre páginas (ver src/components/movimiento).
  *
  * La página anterior sale rápido (140 ms) y la nueva entra en 320 ms.

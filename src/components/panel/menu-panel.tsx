@@ -33,7 +33,7 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
                 href={href}
                 transitionTypes={i < actual ? VOLVER : AVANZAR}
                 aria-current={activa ? "page" : undefined}
-                className="relative isolate flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-leche/70 transition-colors hover:bg-white/8 hover:text-leche aria-[current=page]:text-cacao aria-[current=page]:hover:bg-transparent aria-[current=page]:hover:text-cacao lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[0.95rem]"
+                className="relative isolate flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-[color-mix(in_srgb,var(--color-leche)_70%,var(--color-cacao))] transition-colors hover:bg-white/8 hover:text-leche aria-[current=page]:text-cacao aria-[current=page]:hover:bg-transparent aria-[current=page]:hover:text-cacao lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[0.95rem]"
               >
                 {activa && (
                   <ViewTransition
@@ -47,8 +47,20 @@ export function MenuPanel({ enlaces }: { enlaces: Enlace[] }) {
                     />
                   </ViewTransition>
                 )}
-                <IconoSeccion nombre={icono} />
-                {titulo}
+                {/* Capa propia, por encima de la pastilla que se desliza
+                    (si no, la tapa mientras se mueve; ver globals.css). */}
+                <span
+                  className="flex items-center gap-3"
+                  style={{
+                    viewTransitionName: `menu-enlace-${i}`,
+                    viewTransitionClass: activa
+                      ? "texto-menu-activo"
+                      : "texto-menu",
+                  }}
+                >
+                  <IconoSeccion nombre={icono} />
+                  {titulo}
+                </span>
               </Link>
             </li>
           );
