@@ -6,6 +6,7 @@ import { resumenDeTurno } from "@/datos/cajas";
 import { db } from "@/db";
 import { turnoActual } from "@/lib/caja-actual";
 import { exigirPermiso } from "@/lib/sesion";
+import { soloHora } from "../formato";
 import { CerrarCaja } from "./cerrar-caja";
 
 export const metadata = { title: "Cerrar caja" };
@@ -27,9 +28,9 @@ export default async function PaginaCerrarCaja() {
             Volver a caja
           </Link>
           <h1 className="mt-2 text-4xl">Cerrar {r.caja}</h1>
-          <p className="mt-2 max-w-2xl text-chocolate-600">
-            Cuenta el efectivo del cajón, billete por billete. Al final te
-            decimos si cuadra con lo que debería haber.
+          <p className="mt-2 text-chocolate-600">
+            Abierta por {r.abiertoPor} a las {soloHora.format(r.abiertoEn)} ·{" "}
+            {r.ventas === 1 ? "1 venta" : `${r.ventas} ventas`}
           </p>
         </div>
         <div className="entrada [--paso:1]">

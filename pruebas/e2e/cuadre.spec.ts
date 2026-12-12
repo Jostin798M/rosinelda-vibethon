@@ -42,15 +42,22 @@ test.describe("cuadre de caja", () => {
     await cuadre
       .getByRole("button", { name: "Ya conté: ver el cuadre" })
       .click();
-    await expect(cuadre.getByText("Debería haber")).toBeVisible();
-    const nota = cuadre.getByLabel("¿Qué pasó?");
+    // Paso 2: el conteo queda fijo y se ve el cuadre.
+    const revision = page.getByRole("region", { name: "Cuadre" });
+    await expect(revision.getByText("Debería haber").first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Uno más: Billetes de $5" }),
+    ).toHaveCount(0);
+    const nota = revision.getByLabel("¿Qué pasó?");
     const descuadre = await nota.isVisible();
     if (descuadre) await nota.fill("Prueba de cierre");
-    await cuadre.getByRole("button", { name: "Cerrar Caja 2" }).click();
+    await page.getByRole("button", { name: "Cerrar Caja 2" }).click();
 
     await expect(page.getByText("Caja 2 quedó cerrada.")).toBeVisible();
     await expect(page.getByText("Traslado a Caja 1").first()).toBeVisible();
-    await expect(page.getByText("Billete de $5")).toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: "Billete de $5", exact: true }),
+    ).toBeVisible();
 
     // En el historial.
     await irA(page, "Cierres de caja");
