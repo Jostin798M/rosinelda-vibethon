@@ -1,15 +1,17 @@
 /**
  * Revisión de los cierres que no cuadran. Administración ve el aviso y
  * decide:
- * - visto bueno: lo que faltó se descuenta a quienes atendieron (se
- *   propone repartirlo según lo que cobró cada uno, y se puede cambiar,
- *   hasta $0); lo que sobró queda registrado como sobrante del local;
- * - sin visto bueno: no se descuenta nada; la diferencia queda anotada.
+ * - visto bueno: se acepta que sobró o faltó y no se descuenta a nadie;
+ * - sin visto bueno (solo si faltó): se decide quién lo pone, descontándolo
+ *   del sueldo de quienes atendieron (se propone repartirlo según lo que
+ *   cobró cada uno) o poniéndolo el local de sus ganancias. Lo que no se
+ *   descuenta a nadie lo pone el local.
  * Al revisarlo, su aviso queda visto.
  */
 import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import { aviso, caja, descuentoCaja, turnoCaja, usuario } from "@/db/esquema";
+import type { RevisionCierre } from "@/db/esquema/cajas";
 import { formatearDolares } from "@/lib/dinero";
 import { ErrorDeNegocio } from "./errores";
 import type { Rango } from "./resumen";
@@ -81,12 +83,19 @@ export async function revisionDeCierre(db: DbOTx, turnoId: number) {
   };
 }
 
+/**
+ * - visto_bueno: se acepta la diferencia, nadie la paga;
+ * - descontar: sin visto bueno, se descuenta del sueldo (el resto, local);
+ * - local: sin visto bueno, el local pone todo lo que faltó.
+ */
+export type DecisionCierre = "visto_bueno" | "descontar" | "local";
+
 export async function revisarDescuadre(
   db: DbOTx,
   datos: {
     turnoId: number;
-    aprobado: boolean;
-    /** Solo con visto bueno y si faltó: cuánto a cada persona. */
+    decision: DecisionCierre;
+    /** Solo al descontar: cuánto a cada persona. */
     descuentos: { usuarioId: string; montoCentavos: number }[];
     nota?: string | null;
     adminId: string;
@@ -111,11 +120,19 @@ export async function revisarDescuadre(
     if (diferencia === 0)
       throw new ErrorDeNegocio("Ese cierre cuadró: no hay nada que revisar.");
     if (t.revision) throw new ErrorDeNegocio("Ese cierre ya se revisó.");
+    if (datos.decision !== "visto_bueno" && diferencia > 0)
+      throw new ErrorDeNegocio(
+        "Lo que sobró no se descuenta a nadie: solo se le da el visto bueno.",
+      );
 
     const descuentos =
-      datos.aprobado && diferencia < 0
+      datos.decision === "descontar"
         ? datos.descuentos.filter((d) => d.montoCentavos !== 0)
         : [];
+    if (datos.decision === "descontar" && descuentos.length === 0)
+      throw new ErrorDeNegocio(
+        "Pon cuánto se le descuenta a alguien, o elige que lo ponga el local.",
+      );
     for (const d of descuentos)
       if (!Number.isSafeInteger(d.montoCentavos) || d.montoCentavos < 0)
         throw new ErrorDeNegocio("Los montos a descontar deben ser positivos.");
@@ -144,7 +161,9 @@ export async function revisarDescuadre(
     const revisados = await tx
       .update(turnoCaja)
       .set({
-        revision: datos.aprobado ? "aprobado" : "no_aprobado",
+        revision: (datos.decision === "visto_bueno"
+          ? "aprobado"
+          : "no_aprobado") satisfies RevisionCierre,
         revisadoPor: datos.adminId,
         revisadoEn: new Date(),
         revisionNota: datos.nota?.trim() || null,
@@ -157,14 +176,19 @@ export async function revisarDescuadre(
       .update(aviso)
       .set({ vistoEn: new Date(), vistoPor: datos.adminId })
       .where(and(eq(aviso.turnoId, datos.turnoId), isNull(aviso.vistoEn)));
-    return { diferenciaCentavos: diferencia, descontadoCentavos: suma };
+    return {
+      diferenciaCentavos: diferencia,
+      descontadoCentavos: suma,
+      localCentavos:
+        datos.decision === "visto_bueno" ? 0 : -diferencia - suma,
+    };
   });
 }
 
 /**
- * Diferencias de caja del rango (por fecha de cierre): sobrantes y
- * faltantes con visto bueno, cuánto se descuenta a cada persona y
- * cuántos cierres faltan por revisar.
+ * Diferencias de caja del rango (por fecha de cierre): todo lo que sobró
+ * y faltó, cuánto pone el local, cuánto se descuenta a cada persona, el
+ * historial de cierres que no cuadraron y cuántos faltan por revisar.
  */
 export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
   const enRango = and(
@@ -173,22 +197,38 @@ export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
     lt(turnoCaja.cerradoEn, r.hasta),
     ne(turnoCaja.contadoCentavos, turnoCaja.esperadoCentavos),
   );
-  const diferencia = sql<number>`(${turnoCaja.contadoCentavos} - ${turnoCaja.esperadoCentavos})`;
-  const [[tot], porPersona] = await Promise.all([
+  const descontado = db
+    .select({
+      turnoId: descuentoCaja.turnoId,
+      total: sql<number>`sum(${descuentoCaja.montoCentavos})`.as("total"),
+    })
+    .from(descuentoCaja)
+    .groupBy(descuentoCaja.turnoId)
+    .as("descontado");
+  const [cierres, porPersona] = await Promise.all([
     db
       .select({
-        sobro: sql<number>`coalesce(sum(case when ${turnoCaja.revision} = 'aprobado' and ${diferencia} > 0 then ${diferencia} end), 0)`,
-        falto: sql<number>`coalesce(sum(case when ${turnoCaja.revision} = 'aprobado' and ${diferencia} < 0 then -${diferencia} end), 0)`,
-        pendientes: sql<number>`coalesce(sum(case when ${turnoCaja.revision} is null then 1 else 0 end), 0)`,
-        sinVisto: sql<number>`coalesce(sum(case when ${turnoCaja.revision} = 'no_aprobado' then 1 else 0 end), 0)`,
+        turnoId: turnoCaja.id,
+        caja: caja.nombre,
+        cerradoEn: turnoCaja.cerradoEn,
+        cerradoPor: usuario.name,
+        esperado: turnoCaja.esperadoCentavos,
+        contado: turnoCaja.contadoCentavos,
+        revision: turnoCaja.revision,
+        descontado: descontado.total,
       })
       .from(turnoCaja)
-      .where(enRango),
+      .innerJoin(caja, eq(caja.id, turnoCaja.cajaId))
+      .leftJoin(usuario, eq(usuario.id, turnoCaja.cerradoPor))
+      .leftJoin(descontado, eq(descontado.turnoId, turnoCaja.id))
+      .where(enRango)
+      .orderBy(desc(turnoCaja.cerradoEn)),
     db
       .select({
         usuarioId: descuentoCaja.usuarioId,
         nombre: usuario.name,
         total: sql<number>`sum(${descuentoCaja.montoCentavos})`,
+        cierres: sql<number>`count(distinct ${descuentoCaja.turnoId})`,
       })
       .from(descuentoCaja)
       .innerJoin(turnoCaja, eq(turnoCaja.id, descuentoCaja.turnoId))
@@ -197,15 +237,41 @@ export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
       .groupBy(descuentoCaja.usuarioId)
       .orderBy(desc(sql`sum(${descuentoCaja.montoCentavos})`)),
   ]);
+  const historial = cierres.map((c) => {
+    const diferencia = (c.contado ?? 0) - (c.esperado ?? 0);
+    const descontadoCentavos = Number(c.descontado ?? 0);
+    return {
+      turnoId: c.turnoId,
+      caja: c.caja,
+      cerradoEn: c.cerradoEn,
+      cerradoPor: c.cerradoPor ?? "Sin nombre",
+      diferenciaCentavos: diferencia,
+      revision: c.revision,
+      descontadoCentavos,
+      /** Lo que pone el local: solo si no hubo visto bueno y faltó. */
+      localCentavos:
+        c.revision === "no_aprobado" && diferencia < 0
+          ? -diferencia - descontadoCentavos
+          : 0,
+    };
+  });
+  const suma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
   return {
-    sobranteCentavos: Number(tot?.sobro ?? 0),
-    faltanteCentavos: Number(tot?.falto ?? 0),
-    pendientes: Number(tot?.pendientes ?? 0),
-    sinVisto: Number(tot?.sinVisto ?? 0),
+    sobranteCentavos: suma(
+      historial.filter((h) => h.diferenciaCentavos > 0).map((h) => h.diferenciaCentavos),
+    ),
+    faltanteCentavos: suma(
+      historial.filter((h) => h.diferenciaCentavos < 0).map((h) => -h.diferenciaCentavos),
+    ),
+    localCentavos: suma(historial.map((h) => h.localCentavos)),
+    descontadoCentavos: suma(historial.map((h) => h.descontadoCentavos)),
+    pendientes: historial.filter((h) => h.revision === null).length,
+    historial,
     descuentos: porPersona.map((p) => ({
       usuarioId: p.usuarioId,
       nombre: p.nombre,
       totalCentavos: Number(p.total),
+      cierres: Number(p.cierres),
     })),
   };
 }

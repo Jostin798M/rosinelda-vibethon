@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { liberarCaja } from "@/datos/cajas";
-import { revisarDescuadre } from "@/datos/revision";
+import { type DecisionCierre, revisarDescuadre } from "@/datos/revision";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
-import { aCentavos } from "@/lib/dinero";
+import { aCentavos, formatearDolares } from "@/lib/dinero";
 import { exigirPermiso } from "@/lib/sesion";
 
 /**
@@ -20,10 +20,15 @@ export async function revisarDescuadreAccion(
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("cierres:revisar");
   const valores = textos(formData);
-  const aprobado = valores.decision === "si";
+  const decision: DecisionCierre =
+    valores.decision === "descontar"
+      ? "descontar"
+      : valores.decision === "local"
+        ? "local"
+        : "visto_bueno";
   const descuentos: { usuarioId: string; montoCentavos: number }[] = [];
   const errores: Record<string, string> = {};
-  if (aprobado) {
+  if (decision === "descontar") {
     for (const [clave, valor] of Object.entries(valores)) {
       if (!clave.startsWith("descuento:")) continue;
       try {
@@ -47,18 +52,18 @@ export async function revisarDescuadreAccion(
   try {
     const r = await revisarDescuadre(db, {
       turnoId,
-      aprobado,
+      decision,
       descuentos,
       nota: valores.nota,
       adminId: user.id,
     });
     revalidatePath("/panel", "layout");
-    if (!aprobado)
-      return exito("Listo: sin visto bueno, no se descuenta nada.");
+    if (decision === "visto_bueno")
+      return exito("Visto bueno: la diferencia quedó aceptada.");
     return exito(
-      r.diferenciaCentavos > 0
-        ? "Visto bueno: el sobrante quedó registrado."
-        : "Visto bueno: el descuento quedó registrado.",
+      r.localCentavos > 0
+        ? `Listo: el local pone ${formatearDolares(r.localCentavos)}.`
+        : "Listo: el descuento quedó registrado.",
     );
   } catch (error) {
     return fallo(error, valores);

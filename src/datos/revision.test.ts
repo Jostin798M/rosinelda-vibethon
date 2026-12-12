@@ -81,7 +81,7 @@ describe("revisar un cierre que no cuadró", () => {
     await expect(
       revisarDescuadre(db, {
         turnoId: falta.id,
-        aprobado: true,
+        decision: "descontar",
         descuentos: [
           { usuarioId: r.cajeros[0].usuarioId, montoCentavos: 99_999 },
         ],
@@ -90,7 +90,7 @@ describe("revisar un cierre que no cuadró", () => {
     ).rejects.toThrow(/más de lo que faltó/);
   });
 
-  it("visto bueno: descuenta, marca el aviso visto y sale en el panel", async () => {
+  it("sin visto bueno: se descuenta, marca el aviso visto y sale en el panel", async () => {
     const { falta } = await descuadres();
     const faltante =
       (falta.esperadoCentavos ?? 0) - (falta.contadoCentavos ?? 0);
@@ -98,12 +98,12 @@ describe("revisar un cierre que no cuadró", () => {
     const reparto = repartir(faltante, r.cajeros);
     await revisarDescuadre(db, {
       turnoId: falta.id,
-      aprobado: true,
+      decision: "descontar",
       descuentos: reparto,
       adminId: admin,
     });
     const rev = await revisionDeCierre(db, falta.id);
-    expect(rev.revision).toBe("aprobado");
+    expect(rev.revision).toBe("no_aprobado");
     expect(rev.descuentos.reduce((s, d) => s + d.montoCentavos, 0)).toBe(
       faltante,
     );
@@ -115,7 +115,7 @@ describe("revisar un cierre que no cuadró", () => {
     await expect(
       revisarDescuadre(db, {
         turnoId: falta.id,
-        aprobado: false,
+        decision: "visto_bueno",
         descuentos: [],
         adminId: admin,
       }),
@@ -124,6 +124,8 @@ describe("revisar un cierre que no cuadró", () => {
     const { actual } = rangoDePeriodo("mes", ahora);
     const dif = await diferenciasDeCaja(db, actual);
     expect(dif.faltanteCentavos).toBe(faltante);
+    expect(dif.localCentavos).toBe(0);
+    expect(dif.historial.find((h) => h.turnoId === falta.id)?.cerradoPor).toBeTruthy();
     expect(dif.descuentos.reduce((s, d) => s + d.totalCentavos, 0)).toBe(
       faltante,
     );
@@ -131,11 +133,19 @@ describe("revisar un cierre que no cuadró", () => {
     expect(suyo.totalCentavos).toBe(reparto[0].montoCentavos);
   });
 
-  it("sin visto bueno: no se descuenta nada; el sobrante con visto bueno queda registrado", async () => {
+  it("lo que sobró no se descuenta: solo visto bueno, y suma en sobrantes", async () => {
     const { sobra } = await descuadres();
+    await expect(
+      revisarDescuadre(db, {
+        turnoId: sobra.id,
+        decision: "local",
+        descuentos: [],
+        adminId: admin,
+      }),
+    ).rejects.toThrow(/solo se le da el visto bueno/);
     await revisarDescuadre(db, {
       turnoId: sobra.id,
-      aprobado: true,
+      decision: "visto_bueno",
       descuentos: [],
       adminId: admin,
     });

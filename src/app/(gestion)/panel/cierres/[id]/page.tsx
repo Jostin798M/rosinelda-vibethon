@@ -44,6 +44,11 @@ export default async function Cierre({
       : null;
   const reparto =
     descuadre !== null && descuadre < 0 ? repartir(-descuadre, r.cajeros) : [];
+  const localPone =
+    revision.revision === "no_aprobado" && descuadre !== null && descuadre < 0
+      ? -descuadre -
+        revision.descuentos.reduce((s, d) => s + d.montoCentavos, 0)
+      : 0;
   const nuevo = (await searchParams).nuevo === "1";
   const cuadre =
     r.diferenciaCentavos === null ? null : cuadreDe(r.diferenciaCentavos);
@@ -131,17 +136,24 @@ export default async function Cierre({
               </p>
             ))}
           {cuadre !== null && (
-            <p
-              className={`rounded-2xl px-5 py-4 text-center text-lg font-semibold ${
+            <div
+              className={`rounded-2xl px-5 py-4 text-center ${
                 cuadre === "cuadra"
                   ? "bg-verde/10 text-verde"
                   : "bg-fucsia-50 text-fucsia-700"
               }`}
             >
-              {cuadre === "cuadra"
-                ? "Cuadró exacto"
-                : `${cuadre === "sobra" ? "Sobraron" : "Faltaron"} ${formatearDolares(Math.abs(r.diferenciaCentavos ?? 0))}`}
-            </p>
+              <p className="text-lg font-semibold">
+                {cuadre === "cuadra"
+                  ? "Cuadró exacto"
+                  : `${cuadre === "sobra" ? "Sobraron" : "Faltaron"} ${formatearDolares(Math.abs(r.diferenciaCentavos ?? 0))}`}
+              </p>
+              {cuadre !== "cuadra" && (
+                <p className="mt-1 text-chocolate">
+                  En la caja: <EnCaja r={r} />
+                </p>
+              )}
+            </div>
           )}
           {r.nota && (
             <p className="rounded-2xl bg-crema px-5 py-3 text-sm">
@@ -155,8 +167,8 @@ export default async function Cierre({
             >
               <p className="font-semibold">
                 {revision.revision === "aprobado"
-                  ? "Con visto bueno"
-                  : "Sin visto bueno: no se descontó nada"}
+                  ? `Con visto bueno: se aceptó que ${descuadre > 0 ? "sobrara" : "faltara"} y no se descuenta a nadie`
+                  : "Sin visto bueno"}
                 <span className="font-normal text-chocolate-600">
                   {" "}
                   · {revision.revisadoPor}
@@ -165,30 +177,27 @@ export default async function Cierre({
                     : ""}
                 </span>
               </p>
-              {revision.revision === "aprobado" && descuadre > 0 && (
-                <p className="mt-1">
-                  Sobrante registrado: {formatearDolares(descuadre)}.
-                </p>
-              )}
-              {revision.revision === "aprobado" && descuadre < 0 && (
+              {revision.revision === "no_aprobado" && descuadre < 0 && (
                 <ul className="mt-2 space-y-1">
-                  {revision.descuentos.length === 0 && (
-                    <li>
-                      No se descontó a nadie: el local asume{" "}
-                      {formatearDolares(-descuadre)}.
-                    </li>
-                  )}
                   {revision.descuentos.map((d) => (
                     <li
                       key={d.usuarioId}
                       className="flex justify-between gap-3"
                     >
-                      <span>Se le descuenta a {d.nombre}</span>
+                      <span>Se descuenta del sueldo de {d.nombre}</span>
                       <span className="font-semibold tabular-nums">
                         {formatearDolares(d.montoCentavos)}
                       </span>
                     </li>
                   ))}
+                  {localPone > 0 && (
+                    <li className="flex justify-between gap-3">
+                      <span>Lo pone el local</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatearDolares(localPone)}
+                      </span>
+                    </li>
+                  )}
                 </ul>
               )}
               {revision.revisionNota && (
@@ -202,8 +211,8 @@ export default async function Cierre({
             !revision.revision &&
             !puede(user.role, "cierres:revisar") && (
               <p className="rounded-2xl bg-crema-200 px-5 py-3 text-sm">
-                Administración debe revisar este cierre y decidir si se
-                descuenta.
+                Administración debe revisar este cierre: dar el visto bueno o
+                decidir quién pone lo que faltó.
               </p>
             )}
 
@@ -224,10 +233,10 @@ export default async function Cierre({
                   </dd>
                 </div>
                 {r.contadoCentavos !== null && (
-                  <div className="flex justify-between py-1 font-semibold">
+                  <div className="flex justify-between gap-3 py-1 font-semibold">
                     <dt>Se contó</dt>
-                    <dd className="tabular-nums">
-                      {formatearDolares(r.contadoCentavos)}
+                    <dd className="text-right">
+                      <EnCaja r={r} />
                     </dd>
                   </div>
                 )}
@@ -398,5 +407,31 @@ export default async function Cierre({
           )}
       </section>
     </Escena>
+  );
+}
+
+/**
+ * Lo que había en la caja, sin sumar el descuadre: lo que debía haber y,
+ * aparte, lo que sobró o faltó («$20,00 + $5,00 de sobrante»).
+ */
+function EnCaja({
+  r,
+}: {
+  r: { esperadoCentavos: number; diferenciaCentavos: number | null };
+}) {
+  const d = r.diferenciaCentavos ?? 0;
+  return (
+    <span className="tabular-nums">
+      {formatearDolares(r.esperadoCentavos)}
+      {d !== 0 && (
+        <>
+          {d > 0 ? " + " : " − "}
+          {formatearDolares(Math.abs(d))}{" "}
+          <span className="font-normal">
+            de {d > 0 ? "sobrante" : "faltante"}
+          </span>
+        </>
+      )}
+    </span>
   );
 }

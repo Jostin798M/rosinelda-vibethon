@@ -94,8 +94,14 @@ export default async function Cierres({
                     </span>
                     <span className="flex flex-col items-end gap-1">
                       {t.contadoCentavos !== null && (
-                        <span className="tabular-nums">
-                          {formatearDolares(t.contadoCentavos)}
+                        <span className="text-right tabular-nums">
+                          {formatearDolares(t.esperadoCentavos ?? 0)}
+                          {t.diferenciaCentavos ? (
+                            <span className="text-sm text-chocolate-600">
+                              {t.diferenciaCentavos > 0 ? " + " : " − "}
+                              {formatearDolares(Math.abs(t.diferenciaCentavos))}
+                            </span>
+                          ) : null}
                         </span>
                       )}
                       <span className="flex flex-wrap justify-end gap-1">

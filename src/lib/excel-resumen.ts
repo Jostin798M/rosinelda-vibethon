@@ -250,12 +250,12 @@ export async function libroDeResumen(datos: DatosResumen) {
       x.revision === "aprobado"
         ? "Visto bueno"
         : x.revision === "no_aprobado"
-          ? "Sin visto bueno"
+          ? "Sin visto bueno: se decidió quién pone"
           : "Por revisar",
     ]);
   if (datos.descuadres.length === 0) d.addRow(["Todos los cierres cuadraron."]);
 
-  // 7. A descontar del sueldo (faltantes con visto bueno).
+  // 7. A descontar del sueldo (faltantes sin visto bueno).
   const ds = hoja(libro, "A descontar", datos, "A descontar por faltantes", [
     { titulo: "Persona", ancho: 28 },
     { titulo: "A descontar", ancho: 14, formato: DOLARES },
@@ -264,16 +264,12 @@ export async function libroDeResumen(datos: DatosResumen) {
     ds.addRow([x.nombre, dolares(x.totalCentavos)]);
   if (datos.diferencias.descuentos.length === 0) ds.addRow(["A nadie."]);
   ds.addRow([]);
-  const so = ds.addRow([
-    "Sobrante con visto bueno",
-    dolares(datos.diferencias.sobranteCentavos),
-  ]);
-  so.getCell(2).numFmt = DOLARES;
-  const fa = ds.addRow([
-    "Faltante con visto bueno",
-    dolares(datos.diferencias.faltanteCentavos),
-  ]);
-  fa.getCell(2).numFmt = DOLARES;
+  for (const [texto, centavos] of [
+    ["Sobró en total", datos.diferencias.sobranteCentavos],
+    ["Faltó en total", datos.diferencias.faltanteCentavos],
+    ["Lo pone el local", datos.diferencias.localCentavos],
+  ] as const)
+    ds.addRow([texto, dolares(centavos)]).getCell(2).numFmt = DOLARES;
   if (datos.diferencias.pendientes > 0)
     ds.addRow([`${datos.diferencias.pendientes} cierre(s) por revisar`]);
 

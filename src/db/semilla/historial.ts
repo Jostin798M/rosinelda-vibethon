@@ -588,8 +588,9 @@ export async function cargarHistorial(
       .where(gt(t.movimientoInventario.id, antes ?? 0));
   }
 
-  // Administración ya revisó los descuadres viejos con visto bueno (lo
-  // que faltó, repartido entre quienes atendieron); el más reciente queda
+  // Administración ya revisó los descuadres viejos: lo que sobró, con
+  // visto bueno; lo que faltó, sin visto bueno y descontado a quienes
+  // atendieron (uno de cada tres lo pone el local). El más reciente queda
   // pendiente, con su aviso sin ver.
   if (revisar) {
     const descuadrados = await db
@@ -602,13 +603,19 @@ export async function cargarHistorial(
         ),
       )
       .orderBy(sql`${t.turnoCaja.cerradoEn} desc`);
-    for (const d of descuadrados.slice(1)) {
+    for (const [i, d] of descuadrados.slice(1).entries()) {
       const rt = await resumenDeTurno(db, d.id);
       const faltante = -(rt.diferenciaCentavos ?? 0);
+      const reparto = faltante > 0 ? repartir(faltante, rt.cajeros) : [];
       await revisarDescuadre(db, {
         turnoId: d.id,
-        aprobado: true,
-        descuentos: faltante > 0 ? repartir(faltante, rt.cajeros) : [],
+        decision:
+          faltante <= 0
+            ? "visto_bueno"
+            : i % 3 === 2 || reparto.length === 0
+              ? "local"
+              : "descontar",
+        descuentos: reparto,
         adminId: admin.id,
       });
       const revisado = new Date((d.cerradoEn?.getTime() ?? hoy) + 14 * HORA);
