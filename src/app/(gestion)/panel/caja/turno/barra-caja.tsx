@@ -55,7 +55,7 @@ export function BarraCaja({
   };
   cajas: CajaConTurno[];
   /** Lo que lleva el cajón (va con la persona si se cambia de caja). */
-  cajon: { ventas: number; totalCentavos: number };
+  cajon: { ventas: number };
 }) {
   const cambiar = useRef<HTMLDialogElement>(null);
   // Se vuelve a montar al abrir, para empezar limpio cada vez.

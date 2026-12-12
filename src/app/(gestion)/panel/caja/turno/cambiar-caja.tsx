@@ -7,7 +7,6 @@ import { Aviso } from "@/components/ui/formulario";
 import { Avatar } from "@/components/usuarios/avatar";
 import type { CajaConTurno } from "@/datos/cajas";
 import { ESTADO_INICIAL } from "@/lib/acciones";
-import { formatearDolares } from "@/lib/dinero";
 import { cambiarmeDeCajaAccion } from "../turno-acciones";
 
 const nombreCorto = (n: string) => n.split(/\s+/)[0];
@@ -41,7 +40,7 @@ export function CambiarCaja({
   actual: { id: number; nombre: string };
   cajas: CajaConTurno[];
   /** Lo que llevas en tu cajón ahora. */
-  cajon: { ventas: number; totalCentavos: number };
+  cajon: { ventas: number };
   alTerminar: () => void;
 }) {
   const destinos = cajas.filter((c) => c.id !== actual.id);
@@ -71,7 +70,7 @@ export function CambiarCaja({
     );
   }
 
-  const lleva = `${cajon.ventas === 1 ? "1 venta" : `${cajon.ventas} ventas`}, ${formatearDolares(cajon.totalCentavos)} cobrados`;
+  const lleva = cajon.ventas === 1 ? "1 venta" : `${cajon.ventas} ventas`;
 
   return (
     <form action={enviar} className="space-y-6">

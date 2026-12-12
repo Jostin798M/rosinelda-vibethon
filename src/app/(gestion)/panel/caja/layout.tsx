@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { turnoActual } from "@/lib/caja-actual";
 import { exigirPermiso } from "@/lib/sesion";
 import { BarraCaja } from "./turno/barra-caja";
-import { ResumenVendido } from "./turno/resumen-vendido";
 
 export const metadata = { title: "Caja" };
 
@@ -62,19 +61,10 @@ export default async function LayoutCaja({
                 movimientos: resumen.movimientos,
               }}
               cajas={cajas}
-              cajon={{
-                ventas: resumen.ventas,
-                totalCentavos:
-                  resumen.efectivoCentavos +
-                  resumen.tarjetaCentavos +
-                  resumen.transferenciaCentavos,
-              }}
+              cajon={{ ventas: resumen.ventas }}
             />
           )}
         </div>
-        {actual?.turno && resumen && (
-          <ResumenVendido caja={actual.nombre} r={resumen} />
-        )}
       </div>
       {children}
     </section>

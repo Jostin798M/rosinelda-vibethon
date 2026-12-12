@@ -31,6 +31,26 @@ export default async function Cierre({
     if (e instanceof ErrorDeNegocio) notFound();
     throw e;
   });
+  // Lo que hay en una caja abierta solo lo ve administración: quien
+  // atiende cuenta a ciegas al cerrar.
+  if (r.estado === "abierto" && !puede(user.role, "cierres:revisar"))
+    return (
+      <Escena>
+        <section className="max-w-3xl space-y-6">
+          <Link
+            href="/panel/cierres"
+            className="entrada inline-block text-sm font-semibold text-chocolate-600 hover:text-fucsia-700"
+          >
+            <Flecha direccion="izquierda" className="mr-1" />
+            Todos los cierres
+          </Link>
+          <p className="entrada rounded-3xl bg-papel p-8 text-center text-chocolate-600 [--paso:1]">
+            {r.caja} sigue abierta. Lo que hay en ella solo lo ve
+            administración; tú lo ves cuando la cierres.
+          </p>
+        </section>
+      </Escena>
+    );
   const [traslados, revision, ocupante] = await Promise.all([
     trasladosDeTurno(db, id),
     revisionDeCierre(db, id),
