@@ -263,11 +263,24 @@ export function Campana({
                     <div className="mt-3 flex gap-2">
                       {a.enlace && (
                         <Link
-                          href={a.enlace}
+                          href={
+                            // Reposición: directo al inventario (al ingrediente
+                            // que falta, si es uno solo) para registrar el ingreso.
+                            a.tipo === "reposicion"
+                              ? a.faltan.length === 1
+                                ? `/panel/inventario/${a.faltan[0]?.id}`
+                                : "/panel/inventario/materia-prima"
+                              : a.enlace
+                          }
                           onClick={() => {
                             setAbierta(false);
-                            // Un descuadre queda pendiente hasta revisarlo.
-                            if (a.tipo !== "descuadre") marcar(a.id);
+                            // Un descuadre queda hasta revisarlo y una
+                            // reposición hasta marcarla «Listo».
+                            if (
+                              a.tipo !== "descuadre" &&
+                              a.tipo !== "reposicion"
+                            )
+                              marcar(a.id);
                           }}
                           className="rounded-full bg-chocolate px-4 py-2 text-sm font-semibold text-crema"
                         >
