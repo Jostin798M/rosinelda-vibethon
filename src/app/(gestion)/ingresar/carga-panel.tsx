@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { type Ref, useLayoutEffect, useRef } from "react";
+import { aquietarTransiciones } from "@/components/movimiento/quieta";
 import { AnilloTexto } from "./anillo";
 import { saludoDeLaHora } from "./bienvenida";
 
@@ -178,7 +179,11 @@ export function CargaPanel({
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Espera a que el panel esté en pantalla con su contenido (máx. 10 s). */
+/**
+ * Espera a que el panel esté en pantalla con todo su contenido (máx.
+ * 10 s): su logo cargado y sin ningún esqueleto (`data-cargando-pagina`),
+ * ni el de la página ni el del menú de la barra, que llegan por separado.
+ */
 async function panelListo() {
   const limite = performance.now() + 10_000;
   while (performance.now() < limite) {
@@ -189,7 +194,10 @@ async function panelListo() {
       logo &&
       logo.getBoundingClientRect().width > 0 &&
       logo.complete &&
-      !document.querySelector("[data-cargando-pagina]")
+      // Solo los que se ven: Next puede guardar ocultas otras pantallas.
+      ![...document.querySelectorAll("[data-cargando-pagina]")].some(
+        (e) => e.getClientRects().length > 0,
+      )
     )
       return logo;
     await espera(50);
@@ -228,9 +236,11 @@ export function salirAlPanel(capa: HTMLElement | null) {
   // Mientras tanto el panel entra sin su transición (quedaría encima del
   // chocolate) y sus bloques esperan para aparecer cuando se descubra.
   raiz.classList.add("entrando-panel");
+  const soltarCalma = aquietarTransiciones();
 
   const terminar = () => {
     copia.remove();
+    soltarCalma();
     raiz.classList.remove("entrando-panel");
   };
 

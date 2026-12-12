@@ -72,7 +72,7 @@ async function Usuario() {
 
 function UsuarioCargando() {
   return (
-    <div aria-hidden className="flex gap-2 lg:flex-col">
+    <div aria-hidden data-cargando-pagina className="flex gap-2 lg:flex-col">
       {[1, 2, 3].map((i) => (
         <div
           key={i}

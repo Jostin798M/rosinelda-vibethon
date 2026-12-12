@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { AnilloTexto } from "@/app/(gestion)/ingresar/anillo";
+import { aquietarTransiciones } from "@/components/movimiento/quieta";
 
 const CURVA = "cubic-bezier(0.65, 0, 0.35, 1)";
 const escritorio = () => matchMedia("(min-width: 1024px)").matches;
@@ -203,6 +204,7 @@ export function iniciarSalida(logo: string, nombre: string) {
   // El login aparece sin transición de vista (quedaría encima) y su
   // columna espera para derretirse cuando el chocolate llegue.
   raiz.classList.add("saliendo-panel");
+  const soltarCalma = aquietarTransiciones();
   let avisar = () => {};
   const navegado = new Promise<void>((r) => {
     avisar = r;
@@ -213,6 +215,7 @@ export function iniciarSalida(logo: string, nombre: string) {
     await contenedor.animate({ opacity: [1, 0] }, { duration: 250 }).finished;
     root.unmount();
     contenedor.remove();
+    soltarCalma();
   };
   root.render(
     <CapaSalida

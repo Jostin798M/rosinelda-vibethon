@@ -647,12 +647,9 @@ html.derritiendo::view-transition-new(root) {
 /* Al llegar al panel desde el login, la capa de chocolate sigue encima
    (ver carga-panel.tsx): el cambio de página va sin transición y los
    bloques del panel esperan para entrar cuando el chocolate se retira. */
-html.entrando-panel::view-transition-group(*),
-html.entrando-panel::view-transition-old(*),
-html.entrando-panel::view-transition-new(*),
-html.saliendo-panel::view-transition-group(*),
-html.saliendo-panel::view-transition-old(*),
-html.saliendo-panel::view-transition-new(*) {
+html.transicion-quieta::view-transition-group(*),
+html.transicion-quieta::view-transition-old(*),
+html.transicion-quieta::view-transition-new(*) {
   animation: none;
 }
 /* Durante ese cambio de página solo se ve la capa de chocolate (que
