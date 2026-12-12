@@ -536,14 +536,28 @@ html.derritiendo::view-transition-new(root) {
   background: rgb(15 7 3 / 0.55);
   animation: aparecer-fondo 300ms ease-out both;
 }
+/* El cajón empieza 3 rem antes del borde de la pantalla: el rebote de
+   entrada lo pasa unos píxeles de su lugar y, sin ese tramo de más, se
+   veía un hueco entre el cajón y el borde del teléfono. */
+.cajon {
+  margin-left: -3rem;
+  width: calc(min(20rem, 86vw) + 3rem);
+}
 .cajon[open] {
   animation: cajon-entra 480ms var(--ease-rebote) both;
 }
+/* Al cerrar, el cajón se recoge acelerando (como algo que se guarda, no
+   que sale disparado) y el fondo se aclara al mismo ritmo, para que el
+   cajón no quede flotando sobre la página ya clara. Lo de adentro se
+   desvanece primero: así no se ve texto cortado cruzando el borde. */
 .cajon[data-cerrando] {
-  animation: cajon-sale 260ms var(--ease-suave) both;
+  animation: cajon-sale 280ms cubic-bezier(0.4, 0, 0.8, 0.4) both;
 }
 .cajon[data-cerrando]::backdrop {
-  animation: aparecer-fondo 260ms ease-in reverse both;
+  animation: desaparecer-fondo 280ms linear both;
+}
+.cajon[data-cerrando] .cajon-papel > * {
+  animation: desvanecer 120ms ease-out both;
 }
 /* Login en computadores con pantalla baja (laptops de 700 px): la tarjeta
    se compacta para no tocar los bordes. */
@@ -588,6 +602,9 @@ html.derritiendo::view-transition-new(root) {
 }
 
 .cajon-papel {
+  /* Los 3 rem de más que el cajón tiene fuera de la pantalla (ver .cajon)
+     también son chocolate. */
+  padding-left: calc(1.25rem + 3rem);
   /* Borde derecho ondulado: una sola onda continua (sale y entra con
      curvas suaves), como chocolate que chorrea, sin cortes entre olas.
      Se pinta como fondo (no como máscara) para que la orilla no deje una
@@ -662,7 +679,17 @@ html.menu-abierto {
 }
 @keyframes cajon-sale {
   to {
-    translate: -105% 0;
+    translate: -110% 0;
+  }
+}
+@keyframes desaparecer-fondo {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes desvanecer {
+  to {
+    opacity: 0;
   }
 }
 @keyframes cajon-item {
