@@ -41,17 +41,11 @@ test.describe("búsquedas por sección", () => {
     await expect(page.getByLabel("Buscar producto")).toHaveValue("Copa Mix");
   });
 
-  test("inventario: caja no recibe sugerencias de materia prima", async ({
-    page,
-  }) => {
+  test("inventario: caja no entra a la bodega", async ({ page }) => {
     await ingresar(page, "cajero");
     await page.goto("/panel/inventario");
-    await page.getByLabel("Buscar producto").fill("almíbar");
     await expect(
-      page.getByText("No hay productos con esa búsqueda o filtro."),
+      page.getByRole("heading", { name: /solo para administración/ }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Buscar en Inventario" }),
-    ).toHaveCount(0);
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { elegir, ingresar, irA } from "./ayudas";
+import { abrirMenu, elegir, ingresar, irA } from "./ayudas";
 
 test.describe("inventario: materia prima (administración)", () => {
   test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
@@ -117,30 +117,13 @@ test.describe("inventario: materia prima (administración)", () => {
   });
 });
 
-test.describe("inventario: productos (todos los roles)", () => {
-  test("el cajero ve qué productos hay, sin la materia prima", async ({
-    page,
-  }) => {
+test.describe("inventario: productos", () => {
+  test("el cajero no ve la bodega", async ({ page }) => {
     await ingresar(page, "cajero");
-    await irA(page, "Bodega");
-    await expect(
-      page.getByText("Qué se puede ofrecer ahora y qué está agotado."),
-    ).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Inventario/ })).toHaveCount(
-      0,
-    );
-    await expect(
-      page.getByRole("button", { name: "Nuevo insumo" }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Nuevo producto" }),
-    ).toHaveCount(0);
-    await expect(page.getByText("Copa Rosinelda")).toBeVisible();
-    await expect(
-      page.getByText(/\d+ porciones|Quedan \d|Agotado/).first(),
-    ).toBeVisible();
-
+    await abrirMenu(page);
+    await expect(page.getByRole("link", { name: "Bodega" })).toHaveCount(0);
     for (const ruta of [
+      "/panel/inventario",
       "/panel/inventario/materia-prima",
       "/panel/inventario/nuevo",
     ]) {
@@ -152,10 +135,12 @@ test.describe("inventario: productos (todos los roles)", () => {
   });
 
   test("se filtra por categoría y por estado", async ({ page }) => {
-    await ingresar(page, "cajero");
+    await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByRole("button", { name: "Cafetería" }).click();
-    const tarjetas = page.getByRole("main").getByRole("listitem");
+    const tarjetas = page.locator(
+      'main li:has(a[href^="/panel/inventario/producto/"])',
+    );
     await expect(tarjetas.first()).toBeVisible();
     for (const t of await tarjetas.all())
       await expect(t).toContainText("Cafetería");
@@ -167,29 +152,14 @@ test.describe("inventario: productos (todos los roles)", () => {
   });
 
   test("busca sin tildes ni mayúsculas", async ({ page }) => {
-    await ingresar(page, "cajero");
+    await ingresar(page, "admin");
     await page.goto("/panel/inventario");
     await page.getByLabel("Buscar producto").fill("TROPICAL copa");
-    const tarjetas = page.getByRole("main").getByRole("listitem");
+    const tarjetas = page.locator(
+      'main li:has(a[href^="/panel/inventario/producto/"])',
+    );
     await expect(tarjetas).toHaveCount(1);
     await expect(tarjetas.first()).toContainText("Copa Tropical");
-  });
-
-  test("el cajero ve la ficha del producto sin cantidades de bodega ni edición", async ({
-    page,
-  }) => {
-    await ingresar(page, "cajero");
-    await page.goto("/panel/inventario");
-    await page.getByRole("link", { name: /Copa Tropical/ }).click();
-    await expect(
-      page.getByRole("heading", { name: "Copa Tropical" }),
-    ).toBeVisible();
-    await expect(page.getByText(/porciones? disponibles?/i)).toBeVisible();
-    await expect(page.getByText(/alcanza para \d+/).first()).toBeVisible();
-    await expect(page.getByText(/por porción/)).toHaveCount(0);
-    await expect(
-      page.getByRole("heading", { name: "Editar producto" }),
-    ).toHaveCount(0);
   });
 });
 

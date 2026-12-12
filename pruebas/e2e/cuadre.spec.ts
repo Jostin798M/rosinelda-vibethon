@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { elegir, entrarACaja, ingresar, irA } from "./ayudas";
+import { elegir, entrarACaja, ingresar } from "./ayudas";
 
 test.describe("cuadre de caja", () => {
   test("lleva efectivo a otra caja, cuenta y cierra; queda en el historial", async ({
@@ -59,10 +59,10 @@ test.describe("cuadre de caja", () => {
       page.getByRole("cell", { name: "Billete de $5", exact: true }),
     ).toBeVisible();
 
-    // En el historial.
-    await irA(page, "Cierres de caja");
+    // El historial de cierres es solo de administración.
+    await page.goto("/panel/cierres");
     await expect(
-      page.getByRole("link", { name: /^Caja 2, / }).first(),
+      page.getByRole("heading", { name: /solo para administración/ }),
     ).toBeVisible();
 
     // Caja no ve avisos; administración recibe el del descuadre.

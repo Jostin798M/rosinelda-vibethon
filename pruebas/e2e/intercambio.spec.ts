@@ -37,13 +37,12 @@ test.describe("cambio de caja", () => {
       luis.getByText("Estás en Caja 1", { exact: true }),
     ).toBeAttached();
 
-    // Lo que hay en una caja abierta solo lo ve administración.
+    // Los cierres (y lo que hay en una caja abierta) solo los ve
+    // administración.
     await luis.goto("/panel/cierres");
-    await luis
-      .getByRole("link", { name: /^Caja 1, .*Abierta$/ })
-      .first()
-      .click();
-    await expect(luis.getByText(/solo lo ve\s+administración/)).toBeVisible();
+    await expect(
+      luis.getByRole("heading", { name: /solo para administración/ }),
+    ).toBeVisible();
 
     // De vuelta, cada uno a su caja.
     await mayra.reload();

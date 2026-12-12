@@ -2,8 +2,21 @@ import { expect, test } from "@playwright/test";
 import { ingresar, irA } from "./ayudas";
 
 test.describe("facturas", () => {
-  test("se llega desde el menú, se filtra y se abre una", async ({ page }) => {
+  test("caja ve solo las de su turno, sin totales ni Excel", async ({
+    page,
+  }) => {
     await ingresar(page, "cajero");
+    await page.goto("/panel/facturas");
+    await expect(page.getByRole("heading", { name: "Facturas" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Periodo" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByRole("link", { name: /Excel/ })).toHaveCount(0);
+    await expect(page.getByText(/turno/).first()).toBeVisible();
+  });
+
+  test("se llega desde el menú, se filtra y se abre una", async ({ page }) => {
+    await ingresar(page, "admin");
     await irA(page, "Facturas");
     await expect(page.getByRole("heading", { name: "Facturas" })).toBeVisible();
 
