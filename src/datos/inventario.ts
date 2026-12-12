@@ -6,10 +6,12 @@
  * no quede negativo, y deja un movimiento con el stock resultante. Así el
  * historial de cada insumo siempre explica su stock actual.
  */
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, sql } from "drizzle-orm";
 import type { DbOTx, Tx } from "@/db/conexion";
 import {
   insumo,
+  loteInsumo,
+  type MotivoAjuste,
   movimientoInventario,
   type TipoInsumo,
   type TipoMovimiento,
@@ -17,6 +19,16 @@ import {
   usuario,
 } from "@/db/esquema";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
+
+/** Datos del lote que llega con un ingreso. */
+export type DatosLote = {
+  /** Lo que se pagó por todo lo que llegó. */
+  costoCentavos?: number | null;
+  /** Cuándo llegó (por defecto, ahora). */
+  entradaEn?: Date | null;
+  /** Cuándo vence (por defecto, según la vida útil del insumo). */
+  expiraEn?: Date | null;
+};
 
 type Movimiento = {
   insumoId: number;
@@ -26,7 +38,84 @@ type Movimiento = {
   nota?: string | null;
   usuarioId?: string | null;
   ventaId?: number | null;
+  /** Solo en ajustes. */
+  motivo?: MotivoAjuste | null;
+  /** Solo en ingresos. */
+  lote?: DatosLote;
+  /** En una salida: sacar primero de este lote (dar de baja un lote). */
+  loteId?: number;
 };
+
+const DIA_MS = 86_400_000;
+
+/**
+ * Descuenta una salida de los lotes: primero el que vence antes (los que
+ * no vencen, al final) y, a igual vencimiento, el más antiguo. Si los
+ * lotes no alcanzan (stock anterior a los lotes), se descuenta lo que
+ * haya: el stock del insumo es la verdad.
+ */
+async function sacarDeLotes(
+  tx: Tx,
+  insumoId: number,
+  cantidad: number,
+  primero?: number,
+) {
+  const lotes = await tx
+    .select({ id: loteInsumo.id, restante: loteInsumo.cantidadRestante })
+    .from(loteInsumo)
+    .where(
+      and(
+        eq(loteInsumo.insumoId, insumoId),
+        gt(loteInsumo.cantidadRestante, 0),
+      ),
+    )
+    .orderBy(
+      sql`${loteInsumo.id} <> ${primero ?? -1}`,
+      sql`${loteInsumo.expiraEn} is null`,
+      asc(loteInsumo.expiraEn),
+      asc(loteInsumo.entradaEn),
+      asc(loteInsumo.id),
+    );
+  let falta = cantidad;
+  for (const l of lotes) {
+    if (falta <= 0) break;
+    const usa = Math.min(falta, l.restante);
+    await tx
+      .update(loteInsumo)
+      .set({ cantidadRestante: l.restante - usa })
+      .where(eq(loteInsumo.id, l.id));
+    falta -= usa;
+  }
+}
+
+/** Lo que vuelve sin ser compra (anulación, conteo con más): al lote más nuevo. */
+async function devolverALote(
+  tx: Tx,
+  insumoId: number,
+  cantidad: number,
+  usuarioId: string | null,
+) {
+  const [ultimo] = await tx
+    .select({ id: loteInsumo.id })
+    .from(loteInsumo)
+    .where(and(eq(loteInsumo.insumoId, insumoId), isNull(loteInsumo.bajaEn)))
+    .orderBy(desc(loteInsumo.entradaEn), desc(loteInsumo.id))
+    .limit(1);
+  if (ultimo)
+    await tx
+      .update(loteInsumo)
+      .set({
+        cantidadRestante: sql`${loteInsumo.cantidadRestante} + ${cantidad}`,
+      })
+      .where(eq(loteInsumo.id, ultimo.id));
+  else
+    await tx.insert(loteInsumo).values({
+      insumoId,
+      cantidadInicial: cantidad,
+      cantidadRestante: cantidad,
+      usuarioId,
+    });
+}
 
 /** Suma o resta stock y registra el movimiento. Debe ir dentro de una transacción. */
 export async function moverStock(tx: Tx, m: Movimiento) {
@@ -44,7 +133,11 @@ export async function moverStock(tx: Tx, m: Movimiento) {
         gte(sql`${insumo.stockActual} + ${m.cantidad}`, 0),
       ),
     )
-    .returning({ stockActual: insumo.stockActual, nombre: insumo.nombre });
+    .returning({
+      stockActual: insumo.stockActual,
+      nombre: insumo.nombre,
+      vidaUtilDias: insumo.vidaUtilDias,
+    });
 
   if (!fila) {
     const existente = await tx.query.insumo.findFirst({
@@ -64,7 +157,34 @@ export async function moverStock(tx: Tx, m: Movimiento) {
     nota: m.nota || null,
     usuarioId: m.usuarioId ?? null,
     ventaId: m.ventaId ?? null,
+    motivo: m.tipo === "ajuste" ? (m.motivo ?? "conteo") : null,
   });
+
+  if (m.cantidad < 0) await sacarDeLotes(tx, m.insumoId, -m.cantidad, m.loteId);
+  else if (m.tipo === "ingreso") {
+    const entradaEn = m.lote?.entradaEn ?? new Date();
+    const expiraEn =
+      m.lote?.expiraEn ??
+      (fila.vidaUtilDias
+        ? new Date(entradaEn.getTime() + fila.vidaUtilDias * DIA_MS)
+        : null);
+    if (expiraEn && expiraEn.getTime() < entradaEn.getTime())
+      throw new ErrorDeNegocio(
+        "El vencimiento no puede ser antes de la entrada.",
+      );
+    const costo = m.lote?.costoCentavos ?? null;
+    if (costo !== null && (!Number.isSafeInteger(costo) || costo < 0))
+      throw new ErrorDeNegocio("El costo no puede ser negativo.");
+    await tx.insert(loteInsumo).values({
+      insumoId: m.insumoId,
+      cantidadInicial: m.cantidad,
+      cantidadRestante: m.cantidad,
+      costoCentavos: costo,
+      entradaEn,
+      expiraEn,
+      usuarioId: m.usuarioId ?? null,
+    });
+  } else await devolverALote(tx, m.insumoId, m.cantidad, m.usuarioId ?? null);
   return fila.stockActual;
 }
 
@@ -75,7 +195,19 @@ export type DatosInsumo = {
   stockMinimo: number;
   /** Lo que cabe en bodega llena. null = sin definir. */
   capacidad: number | null;
+  /** Días que tarda el proveedor. null = sin definir. */
+  diasEntrega?: number | null;
+  /** Días que dura desde que llega. null = no vence. */
+  vidaUtilDias?: number | null;
 };
+
+function validarDias(dias: number | null | undefined, que: string) {
+  if (dias === null || dias === undefined) return;
+  if (!Number.isInteger(dias) || dias <= 0 || dias > 3650)
+    throw new ErrorDeNegocio(
+      `${que} debe ser un número de días mayor que cero.`,
+    );
+}
 
 function validarCapacidad(capacidad: number | null, minimo: number) {
   if (capacidad === null) return;
@@ -97,6 +229,8 @@ export async function crearInsumo(
   usuarioId: string | null,
 ) {
   validarCapacidad(datos.capacidad, datos.stockMinimo);
+  validarDias(datos.diasEntrega, "La entrega");
+  validarDias(datos.vidaUtilDias, "La vida útil");
   try {
     return await db.transaction(async (tx) => {
       const [nuevo] = await tx
@@ -107,6 +241,8 @@ export async function crearInsumo(
           tipo: datos.tipo,
           stockMinimo: datos.stockMinimo,
           capacidad: datos.capacidad,
+          diasEntrega: datos.diasEntrega ?? null,
+          vidaUtilDias: datos.vidaUtilDias ?? null,
         })
         .returning({ id: insumo.id });
       if (datos.stockInicial > 0) {
@@ -139,10 +275,14 @@ export async function editarInsumo(
     tipo: TipoInsumo;
     stockMinimo: number;
     capacidad: number | null;
+    diasEntrega?: number | null;
+    vidaUtilDias?: number | null;
     activo: boolean;
   },
 ) {
   validarCapacidad(datos.capacidad, datos.stockMinimo);
+  validarDias(datos.diasEntrega, "La entrega");
+  validarDias(datos.vidaUtilDias, "La vida útil");
   try {
     const filas = await db
       .update(insumo)
@@ -181,16 +321,129 @@ export async function cambiarImagenInsumo(
 /** Llegó mercadería. */
 export async function registrarIngreso(
   db: DbOTx,
-  datos: { insumoId: number; cantidad: number; nota?: string },
+  datos: { insumoId: number; cantidad: number; nota?: string } & DatosLote,
   usuarioId: string | null,
 ) {
   if (datos.cantidad <= 0)
     throw new ErrorDeNegocio(
       "La cantidad que ingresa debe ser mayor que cero.",
     );
+  const { costoCentavos, entradaEn, expiraEn, ...mov } = datos;
   return db.transaction((tx) =>
-    moverStock(tx, { ...datos, tipo: "ingreso", usuarioId }),
+    moverStock(tx, {
+      ...mov,
+      tipo: "ingreso",
+      usuarioId,
+      lote: { costoCentavos, entradaEn, expiraEn },
+    }),
   );
+}
+
+export const NOMBRE_MOTIVO: Record<MotivoAjuste, string> = {
+  conteo: "Conteo físico",
+  vencido: "Vencido",
+  danado: "Dañado o derretido",
+  preparacion: "Error al preparar",
+  cortesia: "Cortesía",
+  personal: "Consumo del personal",
+  otro: "Otro",
+};
+
+/**
+ * Merma: se botó, se regaló o se consumió algo fuera de una venta. Se
+ * registra con su motivo para saber dónde se pierde (ver análisis).
+ */
+export async function registrarMerma(
+  db: DbOTx,
+  datos: {
+    insumoId: number;
+    cantidad: number;
+    motivo: Exclude<MotivoAjuste, "conteo">;
+    nota?: string | null;
+    loteId?: number;
+  },
+  usuarioId: string | null,
+) {
+  if (!Number.isInteger(datos.cantidad) || datos.cantidad <= 0)
+    throw new ErrorDeNegocio(
+      "La cantidad de la merma debe ser mayor que cero.",
+    );
+  if (datos.motivo === "otro" && !datos.nota?.trim())
+    throw new ErrorDeNegocio("Escribe qué pasó.");
+  return db.transaction((tx) =>
+    moverStock(tx, {
+      insumoId: datos.insumoId,
+      tipo: "ajuste",
+      motivo: datos.motivo,
+      cantidad: -datos.cantidad,
+      nota: datos.nota?.trim() || NOMBRE_MOTIVO[datos.motivo],
+      usuarioId,
+      loteId: datos.loteId,
+    }),
+  );
+}
+
+/** Bota lo que queda de un lote (vencido o dañado) y lo marca dado de baja. */
+export async function darDeBajaLote(
+  db: DbOTx,
+  loteId: number,
+  motivo: "vencido" | "danado",
+  usuarioId: string | null,
+) {
+  return db.transaction(async (tx) => {
+    const [l] = await tx
+      .select()
+      .from(loteInsumo)
+      .where(eq(loteInsumo.id, loteId));
+    if (!l) throw new ErrorDeNegocio("Ese lote no existe.");
+    if (l.bajaEn) throw new ErrorDeNegocio("Ese lote ya se dio de baja.");
+    const [i] = await tx
+      .select({ stock: insumo.stockActual })
+      .from(insumo)
+      .where(eq(insumo.id, l.insumoId));
+    const cantidad = Math.min(l.cantidadRestante, i?.stock ?? 0);
+    if (cantidad > 0)
+      await moverStock(tx, {
+        insumoId: l.insumoId,
+        tipo: "ajuste",
+        motivo,
+        cantidad: -cantidad,
+        nota: `${NOMBRE_MOTIVO[motivo]}: lote del ${l.entradaEn.toLocaleDateString("es-EC", { timeZone: "America/Guayaquil" })}`,
+        usuarioId,
+        loteId,
+      });
+    await tx
+      .update(loteInsumo)
+      .set({ bajaEn: new Date(), cantidadRestante: 0 })
+      .where(eq(loteInsumo.id, loteId));
+    return cantidad;
+  });
+}
+
+/** Lotes con algo que queda, del que vence primero al último. */
+export async function lotesDeInsumo(db: DbOTx, insumoId: number) {
+  return db
+    .select({
+      id: loteInsumo.id,
+      cantidadInicial: loteInsumo.cantidadInicial,
+      cantidadRestante: loteInsumo.cantidadRestante,
+      costoCentavos: loteInsumo.costoCentavos,
+      entradaEn: loteInsumo.entradaEn,
+      expiraEn: loteInsumo.expiraEn,
+    })
+    .from(loteInsumo)
+    .where(
+      and(
+        eq(loteInsumo.insumoId, insumoId),
+        gt(loteInsumo.cantidadRestante, 0),
+        isNull(loteInsumo.bajaEn),
+      ),
+    )
+    .orderBy(
+      sql`${loteInsumo.expiraEn} is null`,
+      asc(loteInsumo.expiraEn),
+      asc(loteInsumo.entradaEn),
+    );
 }
 
 /**
@@ -223,6 +476,7 @@ export async function registrarAjuste(
     return moverStock(tx, {
       insumoId: datos.insumoId,
       tipo: "ajuste",
+      motivo: "conteo",
       cantidad: diferencia,
       nota: datos.nota.trim(),
       usuarioId,

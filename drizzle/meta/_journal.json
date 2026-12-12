@@ -113,6 +113,13 @@
       "when": 1797061237072,
       "tag": "0015_ingredientes_basicos",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797062073948,
+      "tag": "0016_lotes_y_mermas",
+      "breakpoints": true
     }
   ]
 }
