@@ -61,13 +61,15 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const estado = estadoStock(insumo.stockActual, insumo.stockMinimo);
 
   return (
-    // Dos columnas independientes: a la izquierda la ficha, lotes e
-    // historial; a la derecha mover stock. Los datos del insumo se editan
+    // En pantallas grandes, dos columnas independientes: a la izquierda la
+    // ficha, lotes e historial; a la derecha mover stock. En tablet y
+    // laptop (con el menú de Bodega al lado no cabrían) va todo en una
+    // columna, con mover stock justo debajo de la ficha. Los datos del insumo se editan
     // en una ventana, así ninguna columna se estira de más.
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] items-start gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
+      className={`grid grid-cols-[minmax(0,1fr)] items-start gap-6 ${editable ? "2xl:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
     >
-      <div className="contents lg:block lg:space-y-6">
+      <div className="contents 2xl:block 2xl:space-y-6">
         <header className="entrada order-1 grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[11rem_1fr] sm:gap-5 sm:p-5 2xl:grid-cols-[16rem_1fr]">
           <div className="overflow-hidden rounded-2xl">
             <Retrato
@@ -229,7 +231,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         </section>
       </div>
       {editable && (
-        <div className="contents lg:block lg:space-y-6">
+        <div className="contents 2xl:block 2xl:space-y-6">
           <div className="entrada order-2 [--paso:1]">
             <TarjetaMovimiento
               ingreso={ingresoAccion.bind(null, id)}
