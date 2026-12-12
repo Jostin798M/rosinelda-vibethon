@@ -56,134 +56,136 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const estado = estadoStock(insumo.stockActual, insumo.stockMinimo);
 
   return (
-    // Dos filas parejas: ficha | mover stock, y historial | datos.
+    // Dos columnas independientes: a la izquierda la ficha, lotes e
+    // historial; a la derecha mover stock y los datos. Así ninguna
+    // tarjeta se estira para igualar la altura de la otra.
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
+      className={`grid grid-cols-[minmax(0,1fr)] items-start gap-6 ${editable ? "lg:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}
     >
-      <header className="entrada grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
-        <div className="overflow-hidden rounded-2xl">
-          <Retrato
-            nombre={insumo.nombre}
-            imagenUrl={insumo.imagenUrl}
-            ajuste={
-              insumo.imagenUrl?.includes("/sitio/") ? "contener" : "cubrir"
-            }
-            apagado={!insumo.activo}
-          />
-        </div>
-        <div>
-          <p className="text-sm font-semibold text-chocolate-600">
-            {NOMBRE_TIPO[insumo.tipo]}
-          </p>
-          <h1 className="text-3xl sm:text-4xl">{insumo.nombre}</h1>
-          <p className="mt-3 font-titulo text-4xl tabular-nums sm:text-5xl">
-            {formatearCantidad(insumo.stockActual, insumo.unidad)}
-            {insumo.capacidad && (
-              <span className="font-sans text-lg text-chocolate-600">
-                {" "}
-                de {formatearCantidad(insumo.capacidad, insumo.unidad)}
-              </span>
-            )}
-          </p>
-          <div className="mt-3 max-w-sm">
-            <Nivel
-              actual={insumo.stockActual}
-              minimo={insumo.stockMinimo}
-              capacidad={insumo.capacidad}
-              grueso
+      <div className="contents lg:block lg:space-y-6">
+        <header className="entrada order-1 grid grid-cols-[6.5rem_1fr] items-center gap-4 rounded-3xl border border-chocolate/10 bg-papel p-4 sm:grid-cols-[13rem_1fr] sm:gap-5 sm:p-5 xl:grid-cols-[18rem_1fr]">
+          <div className="overflow-hidden rounded-2xl">
+            <Retrato
+              nombre={insumo.nombre}
+              imagenUrl={insumo.imagenUrl}
+              ajuste={
+                insumo.imagenUrl?.includes("/sitio/") ? "contener" : "cubrir"
+              }
+              apagado={!insumo.activo}
             />
           </div>
-          <p className="mt-2 text-sm text-chocolate-600">
-            Mínimo {formatearCantidad(insumo.stockMinimo, insumo.unidad)}
-            {estado === "bajo" && (
-              <span className="font-semibold text-fucsia-700">
-                {" "}
-                · Hay que reponer
-              </span>
-            )}
-            {!insumo.activo && " · Inactivo"}
+          <div>
+            <p className="text-sm font-semibold text-chocolate-600">
+              {NOMBRE_TIPO[insumo.tipo]}
+            </p>
+            <h1 className="text-3xl sm:text-4xl">{insumo.nombre}</h1>
+            <p className="mt-3 font-titulo text-4xl tabular-nums sm:text-5xl">
+              {formatearCantidad(insumo.stockActual, insumo.unidad)}
+              {insumo.capacidad && (
+                <span className="font-sans text-lg text-chocolate-600">
+                  {" "}
+                  de {formatearCantidad(insumo.capacidad, insumo.unidad)}
+                </span>
+              )}
+            </p>
+            <div className="mt-3 max-w-sm">
+              <Nivel
+                actual={insumo.stockActual}
+                minimo={insumo.stockMinimo}
+                capacidad={insumo.capacidad}
+                grueso
+              />
+            </div>
+            <p className="mt-2 text-sm text-chocolate-600">
+              Mínimo {formatearCantidad(insumo.stockMinimo, insumo.unidad)}
+              {estado === "bajo" && (
+                <span className="font-semibold text-fucsia-700">
+                  {" "}
+                  · Hay que reponer
+                </span>
+              )}
+              {!insumo.activo && " · Inactivo"}
+            </p>
+          </div>
+        </header>
+
+        <section className="entrada order-3 [--paso:2]">
+          <h2 className="mb-1 text-2xl">En bodega por lote</h2>
+          <p className="mb-3 text-sm text-chocolate-600">
+            Se usa primero lo que vence antes.
           </p>
-        </div>
-      </header>
-
-      {editable && (
-        <div className="entrada [--paso:1]">
-          <TarjetaMovimiento
-            ingreso={ingresoAccion.bind(null, id)}
-            merma={mermaAccion.bind(null, id)}
-            ajuste={ajusteAccion.bind(null, id)}
-            unidad={insumo.unidad}
-            actual={insumo.stockActual}
-            vidaUtilDias={insumo.vidaUtilDias}
-          />
-        </div>
-      )}
-
-      <section className="entrada [--paso:2]">
-        <h2 className="mb-1 text-2xl">En bodega por lote</h2>
-        <p className="mb-3 text-sm text-chocolate-600">
-          Se usa primero lo que vence antes.
-        </p>
-        <Lotes lotes={lotes} unidad={insumo.unidad} editable={editable} />
-        <h2 className="mt-8 mb-3 text-2xl">Historial</h2>
-        {movimientos.length === 0 ? (
-          <p className="text-chocolate-600">Todavía no hay movimientos.</p>
-        ) : (
-          <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
-            {movimientos.map((m) => (
-              <li
-                key={m.id}
-                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-5 py-3"
-              >
-                <span className="font-semibold">
-                  {m.tipo === "ajuste" && m.motivo
-                    ? m.motivo === "conteo"
-                      ? "Conteo físico"
-                      : `Merma · ${NOMBRE_MOTIVO[m.motivo]}`
-                    : TIPO[m.tipo]}
-                  {m.ventaId && (
-                    <span className="font-normal text-chocolate-600">
-                      {" "}
-                      · venta #{m.ventaId}
-                    </span>
-                  )}
-                </span>
-                <span
-                  className={`text-right font-semibold tabular-nums ${m.cantidad > 0 ? "text-verde" : "text-fucsia-700"}`}
+          <Lotes lotes={lotes} unidad={insumo.unidad} editable={editable} />
+          <h2 className="mt-8 mb-3 text-2xl">Historial</h2>
+          {movimientos.length === 0 ? (
+            <p className="text-chocolate-600">Todavía no hay movimientos.</p>
+          ) : (
+            <ol className="divide-y divide-chocolate/10 rounded-2xl border border-chocolate/10 bg-papel">
+              {movimientos.map((m) => (
+                <li
+                  key={m.id}
+                  className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 px-5 py-3"
                 >
-                  {m.cantidad > 0 ? "+" : ""}
-                  {formatearCantidad(m.cantidad, insumo.unidad)}
-                </span>
-                <span className="text-sm text-chocolate-600">
-                  {fecha.format(m.creadoEn)}
-                  {m.usuario && ` · ${m.usuario}`}
-                  {m.nota && ` · ${m.nota}`}
-                </span>
-                <span className="text-right text-sm text-chocolate-600 tabular-nums">
-                  quedó {formatearCantidad(m.stockResultante, insumo.unidad)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
+                  <span className="font-semibold">
+                    {m.tipo === "ajuste" && m.motivo
+                      ? m.motivo === "conteo"
+                        ? "Conteo físico"
+                        : `Merma · ${NOMBRE_MOTIVO[m.motivo]}`
+                      : TIPO[m.tipo]}
+                    {m.ventaId && (
+                      <span className="font-normal text-chocolate-600">
+                        {" "}
+                        · venta #{m.ventaId}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`text-right font-semibold tabular-nums ${m.cantidad > 0 ? "text-verde" : "text-fucsia-700"}`}
+                  >
+                    {m.cantidad > 0 ? "+" : ""}
+                    {formatearCantidad(m.cantidad, insumo.unidad)}
+                  </span>
+                  <span className="text-sm text-chocolate-600">
+                    {fecha.format(m.creadoEn)}
+                    {m.usuario && ` · ${m.usuario}`}
+                    {m.nota && ` · ${m.nota}`}
+                  </span>
+                  <span className="text-right text-sm text-chocolate-600 tabular-nums">
+                    quedó {formatearCantidad(m.stockResultante, insumo.unidad)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
       {editable && (
-        <div className="entrada [--paso:3] lg:mt-11">
-          <FormularioEdicion
-            accion={editarInsumoAccion.bind(null, id)}
-            unidad={insumo.unidad}
-            valores={{
-              nombre: insumo.nombre,
-              tipo: insumo.tipo,
-              stockMinimo: insumo.stockMinimo,
-              capacidad: insumo.capacidad,
-              diasEntrega: insumo.diasEntrega,
-              vidaUtilDias: insumo.vidaUtilDias,
-              activo: insumo.activo,
-              imagenUrl: insumo.imagenUrl,
-            }}
-          />
+        <div className="contents lg:block lg:space-y-6">
+          <div className="entrada order-2 [--paso:1]">
+            <TarjetaMovimiento
+              ingreso={ingresoAccion.bind(null, id)}
+              merma={mermaAccion.bind(null, id)}
+              ajuste={ajusteAccion.bind(null, id)}
+              unidad={insumo.unidad}
+              actual={insumo.stockActual}
+              vidaUtilDias={insumo.vidaUtilDias}
+            />
+          </div>
+          <div className="entrada order-4 [--paso:3]">
+            <FormularioEdicion
+              accion={editarInsumoAccion.bind(null, id)}
+              unidad={insumo.unidad}
+              valores={{
+                nombre: insumo.nombre,
+                tipo: insumo.tipo,
+                stockMinimo: insumo.stockMinimo,
+                capacidad: insumo.capacidad,
+                diasEntrega: insumo.diasEntrega,
+                vidaUtilDias: insumo.vidaUtilDias,
+                activo: insumo.activo,
+                imagenUrl: insumo.imagenUrl,
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
