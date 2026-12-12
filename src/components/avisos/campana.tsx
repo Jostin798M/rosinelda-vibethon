@@ -28,7 +28,7 @@ function IconoCampana({ className = "size-5" }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -158,7 +158,7 @@ export function Campana({
             : "Avisos: no hay nada pendiente"
         }
         title="Avisos"
-        className={`relative grid size-11 place-items-center rounded-full transition-[translate,box-shadow,background-color] active:translate-y-px ${oscura ? "bg-white/10 text-leche hover:bg-white/20" : "bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.12),inset_0_-2px_0_rgb(61_28_12/0.08)] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.35)]"}`}
+        className={`relative grid size-11 place-items-center rounded-full transition-[translate,box-shadow,background-color] active:translate-y-px ${oscura ? "bg-white/10 text-leche hover:bg-white/20" : "bg-chocolate text-crema shadow-[0_2px_6px_rgb(61_28_12/0.25)] hover:bg-chocolate-700"}`}
       >
         <span
           key={nuevo?.id ?? 0}

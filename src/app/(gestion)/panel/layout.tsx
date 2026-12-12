@@ -130,7 +130,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
           {/* Computador: modo oscuro arriba a la derecha. */}
           <div className="absolute top-6 right-20 z-20 hidden lg:block print:hidden">
             <Suspense>
-              <CampanaAvisos oscura />
+              <CampanaAvisos />
             </Suspense>
           </div>
           <BotonTema className="absolute top-6 right-6 z-10 hidden bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.12),inset_0_-2px_0_rgb(61_28_12/0.08)] hover:shadow-[0_0_0_1px_rgb(61_28_12/0.35)] print:hidden lg:grid" />
