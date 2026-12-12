@@ -58,6 +58,7 @@ export function IconoCierre({ estado }: { estado: EstadoIcono }) {
       className={`grid size-11 shrink-0 place-items-center rounded-2xl ${ESTILO[estado]}`}
     >
       <svg
+        aria-hidden="true"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
