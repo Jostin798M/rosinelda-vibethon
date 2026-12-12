@@ -180,8 +180,8 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
             titulo="Cierres por revisar"
             ayuda={
               diferencias.pendientes === 0
-                ? "Cierres que no cuadraron y esperan tu visto bueno."
-                : `${diferencias.pendientes === 1 ? "1 cierre no cuadró y espera" : `${diferencias.pendientes} cierres no cuadraron y esperan`} tu visto bueno.`
+                ? "Cierres que no cuadraron y esperan tu revisión."
+                : `${diferencias.pendientes === 1 ? "1 cierre no cuadró y espera" : `${diferencias.pendientes} cierres no cuadraron y esperan`} tu revisión.`
             }
             accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
           >
@@ -482,110 +482,104 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
       <Seccion
         id="cuadre"
         titulo="Cuadre de caja"
-        detalle="Lo que sobró o faltó al cerrar las cajas y lo que se descuenta."
+        detalle={`Lo que sobró o faltó al cerrar las cajas (${rango.dias >= 7 ? EN_PERIODO[periodo] : "últimos 7 días"}), quién lo pone y a quién se le descuenta.`}
         paso={7}
       >
-        <Bloque
-          nivel={3}
-          titulo="Sobrantes y faltantes"
-          ayuda={`Cierres que no cuadraron (${rango.dias >= 7 ? EN_PERIODO[periodo] : "últimos 7 días"}). Lo que faltó con visto bueno se descuenta a quienes atendieron.`}
-        >
-          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-            <div className="space-y-4">
-              <dl className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-crema-200/70 p-4">
-                  <dt className="text-sm text-chocolate-600">Sobró</dt>
-                  <dd className="font-titulo text-2xl tabular-nums">
-                    {formatearDolares(diferencias.sobranteCentavos)}
-                  </dd>
-                </div>
-                <div className="rounded-2xl bg-crema-200/70 p-4">
-                  <dt className="text-sm text-chocolate-600">Faltó</dt>
-                  <dd className="font-titulo text-2xl tabular-nums">
-                    {formatearDolares(diferencias.faltanteCentavos)}
-                  </dd>
-                </div>
-              </dl>
-              <p className="text-xs text-chocolate-600">
-                Solo los cierres con visto bueno.
-                {diferencias.pendientes > 0 &&
-                  ` ${diferencias.pendientes === 1 ? "1 cierre espera" : `${diferencias.pendientes} cierres esperan`} tu revisión.`}
-              </p>
-              <div>
-                <h3 className="mb-2 text-sm font-semibold">
-                  A descontar del sueldo
-                </h3>
-                {diferencias.descuentos.length === 0 ? (
-                  <p className="text-sm text-chocolate-600">A nadie.</p>
-                ) : (
-                  <ul className="space-y-1.5 text-sm">
-                    {diferencias.descuentos.map((d) => (
-                      <li
-                        key={d.usuarioId}
-                        className="flex justify-between gap-3"
-                      >
-                        <span>{d.nombre}</span>
-                        <span className="font-semibold tabular-nums">
-                          {formatearDolares(d.totalCentavos)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {(
+            [
+              [
+                "Sobró en total",
+                diferencias.sobranteCentavos,
+                "Aparte de la caja, no se suma a las ventas.",
+              ],
+              [
+                "Faltó en total",
+                diferencias.faltanteCentavos,
+                "Todos los cierres en los que faltó.",
+              ],
+              [
+                "Lo pone el local",
+                diferencias.localCentavos,
+                "De sus ganancias, en cierres sin visto bueno.",
+              ],
+              [
+                "A descontar del sueldo",
+                diferencias.descontadoCentavos,
+                "Suma de lo que se descuenta a cajeros.",
+              ],
+            ] as const
+          ).map(([titulo, centavos, ayuda]) => (
+            <div
+              key={titulo}
+              className="rounded-2xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
+            >
+              <dt className="text-sm font-semibold">{titulo}</dt>
+              <dd className="font-titulo text-3xl tabular-nums">
+                {formatearDolares(centavos)}
+              </dd>
+              <dd className="mt-1 text-xs text-chocolate-600">{ayuda}</dd>
             </div>
-            {descuadres.length === 0 ? (
-              <p className="text-sm text-chocolate-600">
-                Todos los cierres cuadraron.
-              </p>
+          ))}
+        </dl>
+        {diferencias.pendientes > 0 && (
+          <p className="text-sm">
+            <Link
+              href="/panel/cierres?estado=por_revisar"
+              className="font-semibold text-fucsia-700 hover:underline"
+            >
+              {diferencias.pendientes === 1
+                ? "1 cierre espera tu revisión"
+                : `${diferencias.pendientes} cierres esperan tu revisión`}
+            </Link>
+          </p>
+        )}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <HistorialDiferencias
+            titulo="Cierres en los que faltó"
+            vacio="En ningún cierre faltó dinero."
+            href="/panel/cierres?estado=falto"
+            filas={diferencias.historial.filter(
+              (h) => h.diferenciaCentavos < 0,
+            )}
+          />
+          <HistorialDiferencias
+            titulo="Cierres en los que sobró"
+            vacio="En ningún cierre sobró dinero."
+            href="/panel/cierres?estado=sobro"
+            filas={diferencias.historial.filter(
+              (h) => h.diferenciaCentavos > 0,
+            )}
+          />
+          <Bloque
+            nivel={3}
+            titulo="A descontar del sueldo"
+            ayuda="Por cajero, de los cierres sin visto bueno en que se decidió descontar."
+          >
+            {diferencias.descuentos.length === 0 ? (
+              <p className="text-sm text-chocolate-600">A nadie.</p>
             ) : (
               <ul className="divide-y divide-chocolate/10">
-                {descuadres.map((d) => (
-                  <li key={d.turnoId}>
-                    <Link
-                      href={`/panel/cierres/${d.turnoId}`}
-                      className="group flex items-start gap-3 py-2.5"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full font-titulo ${d.diferenciaCentavos < 0 ? "bg-rojo/15 text-rojo" : "bg-amarillo/30 text-chocolate"}`}
-                      >
-                        {d.diferenciaCentavos < 0 ? "−" : "+"}
+                {diferencias.descuentos.map((d) => (
+                  <li
+                    key={d.usuarioId}
+                    className="flex items-baseline justify-between gap-3 py-2.5"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{d.nombre}</span>
+                      <span className="block text-xs text-chocolate-600">
+                        {d.cierres === 1 ? "1 cierre" : `${d.cierres} cierres`}
                       </span>
-                      <span className="min-w-0 flex-1 text-sm">
-                        <span className="block font-semibold group-hover:underline">
-                          {d.caja}:{" "}
-                          {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
-                          {formatearDolares(Math.abs(d.diferenciaCentavos))}
-                        </span>
-                        <span className="block truncate text-chocolate-600">
-                          {d.cerradoEn ? diaYHora.format(d.cerradoEn) : ""} ·{" "}
-                          {d.cerradoPor}
-                          {d.nota ? ` · «${d.nota}»` : ""}
-                        </span>
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          d.revision === null
-                            ? "bg-fucsia-700 text-white"
-                            : d.revision === "aprobado"
-                              ? "bg-verde/15 text-verde"
-                              : "bg-crema-300 text-chocolate"
-                        }`}
-                      >
-                        {d.revision === null
-                          ? "Revisar"
-                          : d.revision === "aprobado"
-                            ? "Visto bueno"
-                            : "Sin visto bueno"}
-                      </span>
-                    </Link>
+                    </span>
+                    <span className="font-titulo text-xl tabular-nums">
+                      {formatearDolares(d.totalCentavos)}
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
-        </Bloque>
+          </Bloque>
+        </div>
       </Seccion>
     </div>
   );
@@ -619,5 +613,92 @@ function Seccion({
       </header>
       {children}
     </section>
+  );
+}
+
+type FilaDiferencia = Awaited<
+  ReturnType<typeof diferenciasDeCaja>
+>["historial"][number];
+
+/** Historial de cierres que no cuadraron, con quién cerró y cómo quedó. */
+function HistorialDiferencias({
+  titulo,
+  vacio,
+  href,
+  filas,
+}: {
+  titulo: string;
+  vacio: string;
+  href: string;
+  filas: FilaDiferencia[];
+}) {
+  const total = filas.reduce((s, f) => s + Math.abs(f.diferenciaCentavos), 0);
+  return (
+    <Bloque
+      nivel={3}
+      titulo={titulo}
+      ayuda={
+        filas.length === 0
+          ? undefined
+          : `${filas.length === 1 ? "1 cierre" : `${filas.length} cierres`} · ${formatearDolares(total)}`
+      }
+    >
+      {filas.length === 0 ? (
+        <p className="text-sm text-chocolate-600">{vacio}</p>
+      ) : (
+        <>
+          <ul className="divide-y divide-chocolate/10">
+            {filas.slice(0, 6).map((f) => (
+              <li key={f.turnoId}>
+                <Link
+                  href={`/panel/cierres/${f.turnoId}`}
+                  className="group flex items-start justify-between gap-3 py-2.5 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold group-hover:underline">
+                      {f.cerradoPor}
+                    </span>
+                    <span className="block text-chocolate-600">
+                      {f.caja} ·{" "}
+                      {f.cerradoEn ? diaYHora.format(f.cerradoEn) : ""}
+                    </span>
+                    <span className="mt-0.5 block text-xs">{comoQuedo(f)}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums">
+                    {f.diferenciaCentavos < 0 ? "−" : "+"}
+                    {formatearDolares(Math.abs(f.diferenciaCentavos))}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {filas.length > 6 && (
+            <Link
+              href={href}
+              className="mt-2 inline-block text-sm font-semibold text-fucsia-700 hover:underline"
+            >
+              Ver los {filas.length}
+            </Link>
+          )}
+        </>
+      )}
+    </Bloque>
+  );
+}
+
+function comoQuedo(f: FilaDiferencia) {
+  if (f.revision === null)
+    return <span className="font-semibold text-fucsia-700">Por revisar</span>;
+  if (f.revision === "aprobado")
+    return <span className="text-verde">Con visto bueno, nadie lo paga</span>;
+  const partes = [
+    f.descontadoCentavos > 0 &&
+      `del sueldo ${formatearDolares(f.descontadoCentavos)}`,
+    f.localCentavos > 0 && `el local ${formatearDolares(f.localCentavos)}`,
+  ].filter(Boolean);
+  return (
+    <span className="text-chocolate-600">
+      Sin visto bueno: {partes.join(" · ")}
+    </span>
   );
 }

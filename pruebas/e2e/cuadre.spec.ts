@@ -88,7 +88,7 @@ test.describe("cuadre de caja", () => {
       await expect(
         admin.getByRole("heading", { name: /Caja 2/ }).first(),
       ).toBeVisible();
-      // Visto bueno: si faltó, se propone descontárselo a Luis.
+      // Visto bueno: se acepta la diferencia y no se descuenta a nadie.
       await expect(
         admin.getByRole("heading", { name: "¿Das el visto bueno?" }),
       ).toBeVisible();
