@@ -29,6 +29,7 @@ import {
 } from "@/db/esquema";
 import { type Conteo, limpiarConteo, totalDelConteo } from "@/lib/cajas";
 import { formatearDolares } from "@/lib/dinero";
+import { avisarDescuadre } from "./avisos";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 
 // ── Cajas (administración) ─────────────────────────────────────────────
@@ -804,6 +805,20 @@ export async function cerrarTurno(
       .returning({ id: turnoCaja.id });
     if (cerrados.length === 0)
       throw new ErrorDeNegocio("Otra persona ya cerró esta caja.");
+    // No cuadra: se avisa a administración (queda hasta que lo vean).
+    if (contado !== r.esperadoCentavos) {
+      const [quien] = await tx
+        .select({ nombre: usuario.name })
+        .from(usuario)
+        .where(eq(usuario.id, datos.usuarioId));
+      await avisarDescuadre(tx, {
+        turnoId: datos.turnoId,
+        caja: r.caja,
+        cerradoPor: quien?.nombre ?? "Alguien",
+        diferenciaCentavos: contado - r.esperadoCentavos,
+        nota,
+      });
+    }
   });
   return resumenDeTurno(db, datos.turnoId);
 }

@@ -1,0 +1,37 @@
+/**
+ * Avisos para administración: cosas que pasaron y que alguien con
+ * permiso debe revisar (por ejemplo, una caja que cerró sin cuadrar).
+ * Se guardan en la base, así llegan aunque el administrador no esté
+ * conectado en ese momento, y quedan hasta que alguien los marca vistos.
+ */
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { usuario } from "./auth";
+import { turnoCaja } from "./cajas";
+import { fecha, soloValores } from "./comun";
+
+export const TIPOS_AVISO = ["descuadre"] as const;
+export type TipoAviso = (typeof TIPOS_AVISO)[number];
+
+export const aviso = sqliteTable(
+  "aviso",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    tipo: text({ enum: TIPOS_AVISO }).notNull(),
+    /** Frase corta: «Caja 2 cerró con $1,50 de menos». */
+    titulo: text().notNull(),
+    /** Quién, cuándo y qué escribió. */
+    detalle: text(),
+    /** A dónde lleva el aviso dentro del panel. */
+    enlace: text(),
+    /** Descuadre: lo contado menos lo esperado (negativo si falta). */
+    diferenciaCentavos: integer(),
+    turnoId: integer().references(() => turnoCaja.id, { onDelete: "cascade" }),
+    creadoEn: fecha().notNull(),
+    vistoEn: integer({ mode: "timestamp_ms" }),
+    vistoPor: text().references(() => usuario.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    index("aviso_pendiente_idx").on(t.vistoEn, t.creadoEn),
+    soloValores("aviso_tipo_valido", t.tipo, TIPOS_AVISO),
+  ],
+);

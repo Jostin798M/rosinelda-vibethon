@@ -85,6 +85,13 @@
       "when": 1797026488318,
       "tag": "0011_cajon_viaja_con_el_cajero",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797051106213,
+      "tag": "0012_avisos_para_administracion",
+      "breakpoints": true
     }
   ]
 }
