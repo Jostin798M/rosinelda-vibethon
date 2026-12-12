@@ -36,6 +36,8 @@ export const PERMISOS = {
    * y bodega. Caja ve solo lo suyo.
    */
   "resumen:local": ["admin"],
+  /** Análisis del negocio: pérdidas, compras, pronóstico, márgenes. */
+  "analisis:ver": ["admin"],
   /**
    * Dar o no el visto bueno a un cierre que no cuadró, y decidir cuánto
    * se descuenta a cada persona.

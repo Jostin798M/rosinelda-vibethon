@@ -15,7 +15,7 @@ export type Columna = {
 };
 
 /** Dólares redondos para el eje (los valores van en centavos): $50, $1,2 mil. */
-function dolaresEje(centavos: number) {
+export function dolaresEje(centavos: number) {
   const d = centavos / 100;
   if (d >= 1000)
     return `$${(d / 1000).toLocaleString("es-EC", { maximumFractionDigits: 1 })} mil`;
@@ -23,7 +23,7 @@ function dolaresEje(centavos: number) {
 }
 
 /** Números redondos para las líneas guía: 0, 50, 100… */
-function escala(maximo: number) {
+export function escala(maximo: number) {
   if (maximo <= 0) return { tope: 1, pasos: [] as number[] };
   const bruto = maximo / 3;
   const potencia = 10 ** Math.floor(Math.log10(bruto));

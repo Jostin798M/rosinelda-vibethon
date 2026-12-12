@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { type Columna, Columnas } from "@/components/graficos/columnas";
 import {
   BarraDePartes,
@@ -25,6 +26,7 @@ import { diferenciasDeCaja } from "@/datos/revision";
 import { db } from "@/db";
 import { formatearCantidad } from "@/lib/cantidades";
 import { formatearDolares } from "@/lib/dinero";
+import { EntradaAnalisis, EntradaAnalisisCargando } from "./entrada-analisis";
 import {
   Bloque,
   Cambio,
@@ -221,6 +223,12 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
           contexto={`Lo que se dejó de cobrar ${EN_PERIODO[periodo]}`}
         />
       </dl>
+
+      <div className="entrada [--paso:5]">
+        <Suspense fallback={<EntradaAnalisisCargando />}>
+          <EntradaAnalisis />
+        </Suspense>
+      </div>
 
       <div className="entrada grid gap-5 [--paso:5] xl:grid-cols-[1.7fr_1fr]">
         <Bloque
