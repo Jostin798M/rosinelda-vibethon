@@ -122,6 +122,9 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
         resumen: c.turno ? await resumenDeTurno(db, c.turno.id) : null,
       })),
   );
+  const porRevisar = descuadres.filter((d) => d.revision === null);
+  const sinNadie = abiertas.filter((c) => !c.ocupante);
+  const urgentes = bajos.total + diferencias.pendientes + sinNadie.length;
   const maxTendencia = Math.max(...tendencia.map((d) => d.totalCentavos), 1);
   const nombreAntes = {
     hoy: "Semana pasada",
@@ -131,380 +134,494 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
   }[periodo];
 
   return (
-    <div className="space-y-5">
-      <div className="entrada flex flex-col gap-3 [--paso:3] sm:flex-row sm:items-center sm:justify-between">
-        <ElegirPeriodo actual={periodo} />
-        <a
-          href={`/panel/resumen/exportar?periodo=${periodo}`}
-          download
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-chocolate/20 bg-papel px-5 text-sm font-semibold transition-colors hover:border-chocolate sm:self-auto"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" />
-          </svg>
-          Descargar en Excel
-        </a>
-      </div>
-
-      {/* Cifras del periodo */}
-      <dl className="entrada grid gap-4 [--paso:4] sm:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <Cifra
-          nombre={`Vendido ${EN_PERIODO[periodo]}`}
-          valor={formatearDolares(tot.totalCentavos)}
-          grande
-          contexto={
-            <Cambio
-              porcentaje={variacion(tot.totalCentavos, totAntes.totalCentavos)}
-              frente={rango.comparacion}
-            />
-          }
-        >
-          {/* Tendencia de la semana, con el día del periodo resaltado. */}
-          {porHora && (
-            <dd className="mt-4">
-              <span className="sr-only">
-                Últimos 7 días:{" "}
-                {tendencia
-                  .map(
-                    (d) => `${d.etiqueta} ${formatearDolares(d.totalCentavos)}`,
-                  )
-                  .join(", ")}
-              </span>
-              <span aria-hidden="true" className="flex h-10 items-end gap-1.5">
-                {tendencia.map((d, i) => (
-                  <span
-                    key={d.clave}
-                    title={`${d.etiqueta}: ${formatearDolares(d.totalCentavos)}`}
-                    className={`flex-1 rounded-t-[3px] ${i === tendencia.length - (periodo === "ayer" ? 2 : 1) ? "bg-serie-1" : "bg-serie-1/30"}`}
-                    style={{
-                      height: `${Math.max((d.totalCentavos / maxTendencia) * 100, 4)}%`,
-                    }}
-                  />
-                ))}
-              </span>
-              <span
-                aria-hidden="true"
-                className="mt-1 flex justify-between text-[0.7rem] text-chocolate-600"
-              >
-                <span>{tendencia[0]?.etiqueta}</span>
-                <span>Hoy</span>
-              </span>
-            </dd>
-          )}
-        </Cifra>
-        <Cifra
-          nombre="Ventas"
-          valor={String(tot.ventas)}
-          contexto={`Ticket promedio ${formatearDolares(tot.ticketPromedioCentavos)}`}
-        />
-        <Cifra
-          nombre="Anuladas"
-          valor={String(tot.anuladas.ventas)}
-          contexto={
-            tot.anuladas.ventas > 0
-              ? `${formatearDolares(tot.anuladas.totalCentavos)} que no cuentan`
-              : "Ninguna"
-          }
-        />
-        <Cifra
-          nombre="Promociones y descuentos"
-          valor={formatearDolares(
-            tot.ahorroPromocionesCentavos + tot.descuentosCentavos,
-          )}
-          contexto={`Lo que se dejó de cobrar ${EN_PERIODO[periodo]}`}
-        />
-      </dl>
-
-      <div className="entrada [--paso:5]">
-        <Suspense fallback={<EntradaAnalisisCargando />}>
-          <EntradaAnalisis />
-        </Suspense>
-      </div>
-
-      <div className="entrada grid gap-5 [--paso:5] xl:grid-cols-[1.7fr_1fr]">
-        <Bloque
-          titulo={porHora ? "Ventas por hora" : "Ventas por día"}
-          ayuda={
-            porHora
-              ? "Para ver las horas de más movimiento. La raya es el mismo día de la semana pasada."
-              : `Cada día del periodo. La raya es ${rango.comparacion}.`
-          }
-        >
-          {tot.ventas === 0 && totAntes.ventas === 0 ? (
-            <p className="py-16 text-center text-sm text-chocolate-600">
-              Todavía no hay ventas {EN_PERIODO[periodo]}.
-            </p>
-          ) : (
-            <Columnas
-              titulo={NOMBRE_PERIODO_PANEL[periodo]}
-              nombreAntes={nombreAntes}
-              columnas={columnas(puntos, puntosAntes, porHora)}
-            />
-          )}
-        </Bloque>
-        <Bloque
-          titulo="Forma de pago"
-          ayuda={`Cómo pagaron ${EN_PERIODO[periodo]}.`}
-          accion={{ href: "/panel/facturas", texto: "Ver facturas" }}
-        >
-          <BarraDePartes
-            titulo="Forma de pago"
-            partes={tot.porMetodo.map((m) => ({
-              nombre: FORMA_PAGO[m.metodo],
-              valor: m.totalCentavos,
-              texto: formatearDolares(m.totalCentavos),
-              detalle: ventasTexto(m.ventas),
-              color: COLOR_PAGO[m.metodo],
-            }))}
-          />
-        </Bloque>
-      </div>
-
-      <div className="entrada grid gap-5 [--paso:6] lg:grid-cols-[1.4fr_1fr]">
-        <Bloque
-          titulo="Lo más vendido"
-          ayuda={`Por unidades, ${EN_PERIODO[periodo]}.`}
-          accion={{ href: "/panel/inventario", texto: "Ver productos" }}
-        >
-          <BarrasOrdenadas
-            titulo="Lo más vendido"
-            vacio={`Todavía no se vendió nada ${EN_PERIODO[periodo]}.`}
-            filas={top.map((p) => ({
-              clave: p.productoId,
-              nombre: p.nombre,
-              detalle: formatearDolares(p.totalCentavos),
-              valor: p.unidades,
-              texto: `${p.unidades} u.`,
-            }))}
-          />
-        </Bloque>
-        <Bloque
-          titulo="Por reponer"
-          ayuda={
-            bajos.total === 0
-              ? "Materia prima en o bajo su mínimo."
-              : `${bajos.total} ${bajos.total === 1 ? "insumo está" : "insumos están"} en o bajo su mínimo.`
-          }
-          accion={{
-            href: "/panel/inventario/materia-prima",
-            texto: "Ir a bodega",
-          }}
-        >
-          {bajos.insumos.length === 0 ? (
-            <p className="py-6 text-center text-sm text-chocolate-600">
-              Todo sobre su mínimo. Nada que reponer.
-            </p>
-          ) : (
-            <ListaDeNiveles
-              niveles={bajos.insumos.map((i) => ({
-                clave: i.id,
-                nombre: i.nombre,
-                proporcion: i.minimo > 0 ? i.stock / i.minimo : 0,
-                estado: i.agotado ? "agotado" : "bajo",
-                texto: `Quedan ${formatearCantidad(i.stock, i.unidad)} · mínimo ${formatearCantidad(i.minimo, i.unidad)}`,
-              }))}
-            />
-          )}
-        </Bloque>
-      </div>
-
-      <div className="entrada grid gap-5 [--paso:7] lg:grid-cols-2">
-        <Bloque
-          titulo="Por cajero"
-          ayuda={`Lo que cobró cada persona ${EN_PERIODO[periodo]}.`}
-        >
-          {cajeros.length === 0 ? (
-            <p className="py-6 text-center text-sm text-chocolate-600">
-              Nadie ha cobrado {EN_PERIODO[periodo]}.
-            </p>
-          ) : (
-            <ul className="divide-y divide-chocolate/10">
-              {cajeros.map((c) => (
-                <li
-                  key={c.usuarioId}
-                  className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <Avatar
-                    avatar={c.avatar}
-                    nombre={c.nombre}
-                    className="size-10"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">
-                      {c.nombre}
-                    </span>
-                    <span className="text-sm text-chocolate-600">
-                      {ventasTexto(c.ventas)} ·{" "}
-                      {Math.round(
-                        (c.totalCentavos / Math.max(tot.totalCentavos, 1)) *
-                          100,
-                      )}{" "}
-                      % del total
-                    </span>
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {formatearDolares(c.totalCentavos)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Bloque>
-        <Bloque
-          titulo="Cajas"
-          ayuda="Las que están abiertas ahora."
-          accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
-        >
-          {abiertas.length === 0 ? (
-            <p className="text-sm text-chocolate-600">
-              No hay ninguna caja abierta ahora.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {abiertas.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    href={`/panel/cierres/${c.turno?.id}`}
-                    className="flex items-center gap-3 rounded-2xl bg-crema-200/70 px-4 py-3 transition-colors hover:bg-crema-200"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full bg-verde"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{c.nombre}</span>
-                      <span className="block truncate text-sm text-chocolate-600">
-                        {c.ocupante?.nombre ?? "Sin nadie, falta cerrarla"} ·
-                        desde las{" "}
-                        {c.turno ? hora.format(c.turno.abiertoEn) : ""}
-                      </span>
-                    </span>
-                    <span className="text-right">
-                      <span className="block font-semibold tabular-nums">
-                        {formatearDolares(c.resumen?.esperadoCentavos ?? 0)}
-                      </span>
-                      <span className="block text-xs text-chocolate-600">
-                        en efectivo
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Bloque>
-      </div>
-
-      <Bloque
-        titulo="Sobrantes y faltantes"
-        ayuda={`Cierres que no cuadraron (${rango.dias >= 7 ? EN_PERIODO[periodo] : "últimos 7 días"}). Lo que faltó con visto bueno se descuenta a quienes atendieron.`}
-        className="entrada [--paso:8]"
+    <div className="space-y-10">
+      <Seccion
+        id="urgente"
+        titulo="Para atender ahora"
+        detalle={
+          urgentes === 0
+            ? "Nada urgente: la bodega está sobre sus mínimos y los cierres están revisados."
+            : `${urgentes} ${urgentes === 1 ? "cosa necesita" : "cosas necesitan"} tu atención.`
+        }
+        paso={3}
       >
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-          <div className="space-y-4">
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-crema-200/70 p-4">
-                <dt className="text-sm text-chocolate-600">Sobró</dt>
-                <dd className="font-titulo text-2xl tabular-nums">
-                  {formatearDolares(diferencias.sobranteCentavos)}
-                </dd>
-              </div>
-              <div className="rounded-2xl bg-crema-200/70 p-4">
-                <dt className="text-sm text-chocolate-600">Faltó</dt>
-                <dd className="font-titulo text-2xl tabular-nums">
-                  {formatearDolares(diferencias.faltanteCentavos)}
-                </dd>
-              </div>
-            </dl>
-            <p className="text-xs text-chocolate-600">
-              Solo los cierres con visto bueno.
-              {diferencias.pendientes > 0 &&
-                ` ${diferencias.pendientes === 1 ? "1 cierre espera" : `${diferencias.pendientes} cierres esperan`} tu revisión.`}
-            </p>
-            <div>
-              <h3 className="mb-2 text-sm font-semibold">
-                A descontar del sueldo
-              </h3>
-              {diferencias.descuentos.length === 0 ? (
-                <p className="text-sm text-chocolate-600">A nadie.</p>
+        <div className="grid items-start gap-5 lg:grid-cols-[1.3fr_1fr]">
+          <Bloque
+            nivel={3}
+            titulo="Por reponer"
+            ayuda={
+              bajos.total === 0
+                ? "Materia prima en o bajo su mínimo."
+                : `${bajos.total} ${bajos.total === 1 ? "insumo está" : "insumos están"} en o bajo su mínimo.`
+            }
+            accion={{
+              href: "/panel/inventario/materia-prima",
+              texto: "Ir a bodega",
+            }}
+          >
+            {bajos.insumos.length === 0 ? (
+              <p className="py-6 text-center text-sm text-chocolate-600">
+                Todo sobre su mínimo. Nada que reponer.
+              </p>
+            ) : (
+              <ListaDeNiveles
+                niveles={bajos.insumos.map((i) => ({
+                  clave: i.id,
+                  nombre: i.nombre,
+                  proporcion: i.minimo > 0 ? i.stock / i.minimo : 0,
+                  estado: i.agotado ? "agotado" : "bajo",
+                  texto: `Quedan ${formatearCantidad(i.stock, i.unidad)} · mínimo ${formatearCantidad(i.minimo, i.unidad)}`,
+                }))}
+              />
+            )}
+          </Bloque>
+          <div className="grid content-start gap-5">
+            <Bloque
+              nivel={3}
+              titulo="Cierres por revisar"
+              ayuda={
+                diferencias.pendientes === 0
+                  ? "Cierres que no cuadraron y esperan tu visto bueno."
+                  : `${diferencias.pendientes === 1 ? "1 cierre no cuadró y espera" : `${diferencias.pendientes} cierres no cuadraron y esperan`} tu visto bueno.`
+              }
+              accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
+            >
+              {porRevisar.length === 0 ? (
+                <p className="text-sm text-chocolate-600">Todo revisado.</p>
               ) : (
-                <ul className="space-y-1.5 text-sm">
-                  {diferencias.descuentos.map((d) => (
-                    <li
-                      key={d.usuarioId}
-                      className="flex justify-between gap-3"
-                    >
-                      <span>{d.nombre}</span>
-                      <span className="font-semibold tabular-nums">
-                        {formatearDolares(d.totalCentavos)}
-                      </span>
+                <ul className="space-y-2">
+                  {porRevisar.map((d) => (
+                    <li key={d.turnoId}>
+                      <Link
+                        href={`/panel/cierres/${d.turnoId}`}
+                        className="flex items-center gap-3 rounded-2xl bg-fucsia-50 px-4 py-3 text-sm transition-colors hover:bg-fucsia-50/70"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">
+                            {d.caja}:{" "}
+                            {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
+                            {formatearDolares(Math.abs(d.diferenciaCentavos))}
+                          </span>
+                          <span className="block truncate text-chocolate-600">
+                            {d.cerradoEn ? diaYHora.format(d.cerradoEn) : ""} ·{" "}
+                            {d.cerradoPor}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-semibold text-fucsia-700">
+                          Revisar
+                        </span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
+            </Bloque>
+            <Bloque
+              nivel={3}
+              titulo="Cajas"
+              ayuda={
+                sinNadie.length > 0
+                  ? `${sinNadie.length === 1 ? "Una quedó" : `${sinNadie.length} quedaron`} abierta${sinNadie.length === 1 ? "" : "s"} sin nadie: hay que cerrarla${sinNadie.length === 1 ? "" : "s"}.`
+                  : "Las que están abiertas ahora."
+              }
+              accion={{ href: "/panel/cierres", texto: "Ver cierres" }}
+            >
+              {abiertas.length === 0 ? (
+                <p className="text-sm text-chocolate-600">
+                  No hay ninguna caja abierta ahora.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {abiertas.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        href={`/panel/cierres/${c.turno?.id}`}
+                        className="flex items-center gap-3 rounded-2xl bg-crema-200/70 px-4 py-3 transition-colors hover:bg-crema-200"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="size-2.5 shrink-0 rounded-full bg-verde"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">
+                            {c.nombre}
+                          </span>
+                          <span className="block truncate text-sm text-chocolate-600">
+                            {c.ocupante?.nombre ?? "Sin nadie, falta cerrarla"}{" "}
+                            · desde las{" "}
+                            {c.turno ? hora.format(c.turno.abiertoEn) : ""}
+                          </span>
+                        </span>
+                        <span className="text-right">
+                          <span className="block font-semibold tabular-nums">
+                            {formatearDolares(c.resumen?.esperadoCentavos ?? 0)}
+                          </span>
+                          <span className="block text-xs text-chocolate-600">
+                            en efectivo
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Bloque>
           </div>
-          {descuadres.length === 0 ? (
-            <p className="text-sm text-chocolate-600">
-              Todos los cierres cuadraron.
-            </p>
-          ) : (
-            <ul className="divide-y divide-chocolate/10">
-              {descuadres.map((d) => (
-                <li key={d.turnoId}>
-                  <Link
-                    href={`/panel/cierres/${d.turnoId}`}
-                    className="group flex items-start gap-3 py-2.5"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full font-titulo ${d.diferenciaCentavos < 0 ? "bg-rojo/15 text-rojo" : "bg-amarillo/30 text-chocolate"}`}
-                    >
-                      {d.diferenciaCentavos < 0 ? "−" : "+"}
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm">
-                      <span className="block font-semibold group-hover:underline">
-                        {d.caja}:{" "}
-                        {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
-                        {formatearDolares(Math.abs(d.diferenciaCentavos))}
-                      </span>
-                      <span className="block truncate text-chocolate-600">
-                        {d.cerradoEn ? diaYHora.format(d.cerradoEn) : ""} ·{" "}
-                        {d.cerradoPor}
-                        {d.nota ? ` · «${d.nota}»` : ""}
-                      </span>
-                    </span>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                        d.revision === null
-                          ? "bg-fucsia-700 text-white"
-                          : d.revision === "aprobado"
-                            ? "bg-verde/15 text-verde"
-                            : "bg-crema-300 text-chocolate"
-                      }`}
-                    >
-                      {d.revision === null
-                        ? "Revisar"
-                        : d.revision === "aprobado"
-                          ? "Visto bueno"
-                          : "Sin visto bueno"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
-      </Bloque>
+        <Suspense fallback={<EntradaAnalisisCargando />}>
+          <EntradaAnalisis />
+        </Suspense>
+      </Seccion>
+
+      <Seccion
+        id="ventas"
+        titulo="Cómo van las ventas"
+        detalle="Elige el periodo: las cifras y gráficos de esta parte cambian con él."
+        paso={5}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <ElegirPeriodo actual={periodo} />
+          <a
+            href={`/panel/resumen/exportar?periodo=${periodo}`}
+            download
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-chocolate/20 bg-papel px-5 text-sm font-semibold transition-colors hover:border-chocolate sm:self-auto"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" />
+            </svg>
+            Descargar en Excel
+          </a>
+        </div>
+
+        {/* Cifras del periodo */}
+        <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <Cifra
+            nombre={`Vendido ${EN_PERIODO[periodo]}`}
+            valor={formatearDolares(tot.totalCentavos)}
+            grande
+            contexto={
+              <Cambio
+                porcentaje={variacion(
+                  tot.totalCentavos,
+                  totAntes.totalCentavos,
+                )}
+                frente={rango.comparacion}
+              />
+            }
+          >
+            {/* Tendencia de la semana, con el día del periodo resaltado. */}
+            {porHora && (
+              <dd className="mt-4">
+                <span className="sr-only">
+                  Últimos 7 días:{" "}
+                  {tendencia
+                    .map(
+                      (d) =>
+                        `${d.etiqueta} ${formatearDolares(d.totalCentavos)}`,
+                    )
+                    .join(", ")}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-10 items-end gap-1.5"
+                >
+                  {tendencia.map((d, i) => (
+                    <span
+                      key={d.clave}
+                      title={`${d.etiqueta}: ${formatearDolares(d.totalCentavos)}`}
+                      className={`flex-1 rounded-t-[3px] ${i === tendencia.length - (periodo === "ayer" ? 2 : 1) ? "bg-serie-1" : "bg-serie-1/30"}`}
+                      style={{
+                        height: `${Math.max((d.totalCentavos / maxTendencia) * 100, 4)}%`,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="mt-1 flex justify-between text-[0.7rem] text-chocolate-600"
+                >
+                  <span>{tendencia[0]?.etiqueta}</span>
+                  <span>Hoy</span>
+                </span>
+              </dd>
+            )}
+          </Cifra>
+          <Cifra
+            nombre="Ventas"
+            valor={String(tot.ventas)}
+            contexto={`Ticket promedio ${formatearDolares(tot.ticketPromedioCentavos)}`}
+          />
+          <Cifra
+            nombre="Anuladas"
+            valor={String(tot.anuladas.ventas)}
+            contexto={
+              tot.anuladas.ventas > 0
+                ? `${formatearDolares(tot.anuladas.totalCentavos)} que no cuentan`
+                : "Ninguna"
+            }
+          />
+          <Cifra
+            nombre="Promociones y descuentos"
+            valor={formatearDolares(
+              tot.ahorroPromocionesCentavos + tot.descuentosCentavos,
+            )}
+            contexto={`Lo que se dejó de cobrar ${EN_PERIODO[periodo]}`}
+          />
+        </dl>
+
+        <div className="grid gap-5 xl:grid-cols-[1.7fr_1fr]">
+          <Bloque
+            nivel={3}
+            titulo={porHora ? "Ventas por hora" : "Ventas por día"}
+            ayuda={
+              porHora
+                ? "Para ver las horas de más movimiento. La raya es el mismo día de la semana pasada."
+                : `Cada día del periodo. La raya es ${rango.comparacion}.`
+            }
+          >
+            {tot.ventas === 0 && totAntes.ventas === 0 ? (
+              <p className="py-16 text-center text-sm text-chocolate-600">
+                Todavía no hay ventas {EN_PERIODO[periodo]}.
+              </p>
+            ) : (
+              <Columnas
+                titulo={NOMBRE_PERIODO_PANEL[periodo]}
+                nombreAntes={nombreAntes}
+                columnas={columnas(puntos, puntosAntes, porHora)}
+              />
+            )}
+          </Bloque>
+          <Bloque
+            nivel={3}
+            titulo="Forma de pago"
+            ayuda={`Cómo pagaron ${EN_PERIODO[periodo]}.`}
+            accion={{ href: "/panel/facturas", texto: "Ver facturas" }}
+          >
+            <BarraDePartes
+              titulo="Forma de pago"
+              partes={tot.porMetodo.map((m) => ({
+                nombre: FORMA_PAGO[m.metodo],
+                valor: m.totalCentavos,
+                texto: formatearDolares(m.totalCentavos),
+                detalle: ventasTexto(m.ventas),
+                color: COLOR_PAGO[m.metodo],
+              }))}
+            />
+          </Bloque>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Bloque
+            nivel={3}
+            titulo="Lo más vendido"
+            ayuda={`Por unidades, ${EN_PERIODO[periodo]}.`}
+            accion={{ href: "/panel/inventario", texto: "Ver productos" }}
+          >
+            <BarrasOrdenadas
+              titulo="Lo más vendido"
+              vacio={`Todavía no se vendió nada ${EN_PERIODO[periodo]}.`}
+              filas={top.map((p) => ({
+                clave: p.productoId,
+                nombre: p.nombre,
+                detalle: formatearDolares(p.totalCentavos),
+                valor: p.unidades,
+                texto: `${p.unidades} u.`,
+              }))}
+            />
+          </Bloque>
+          <Bloque
+            nivel={3}
+            titulo="Por cajero"
+            ayuda={`Lo que cobró cada persona ${EN_PERIODO[periodo]}.`}
+          >
+            {cajeros.length === 0 ? (
+              <p className="py-6 text-center text-sm text-chocolate-600">
+                Nadie ha cobrado {EN_PERIODO[periodo]}.
+              </p>
+            ) : (
+              <ul className="divide-y divide-chocolate/10">
+                {cajeros.map((c) => (
+                  <li
+                    key={c.usuarioId}
+                    className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <Avatar
+                      avatar={c.avatar}
+                      nombre={c.nombre}
+                      className="size-10"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">
+                        {c.nombre}
+                      </span>
+                      <span className="text-sm text-chocolate-600">
+                        {ventasTexto(c.ventas)} ·{" "}
+                        {Math.round(
+                          (c.totalCentavos / Math.max(tot.totalCentavos, 1)) *
+                            100,
+                        )}{" "}
+                        % del total
+                      </span>
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {formatearDolares(c.totalCentavos)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Bloque>
+        </div>
+      </Seccion>
+
+      <Seccion
+        id="cuadre"
+        titulo="Cuadre de caja"
+        detalle="Lo que sobró o faltó al cerrar las cajas y lo que se descuenta."
+        paso={7}
+      >
+        <Bloque
+          nivel={3}
+          titulo="Sobrantes y faltantes"
+          ayuda={`Cierres que no cuadraron (${rango.dias >= 7 ? EN_PERIODO[periodo] : "últimos 7 días"}). Lo que faltó con visto bueno se descuenta a quienes atendieron.`}
+        >
+          <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+            <div className="space-y-4">
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-crema-200/70 p-4">
+                  <dt className="text-sm text-chocolate-600">Sobró</dt>
+                  <dd className="font-titulo text-2xl tabular-nums">
+                    {formatearDolares(diferencias.sobranteCentavos)}
+                  </dd>
+                </div>
+                <div className="rounded-2xl bg-crema-200/70 p-4">
+                  <dt className="text-sm text-chocolate-600">Faltó</dt>
+                  <dd className="font-titulo text-2xl tabular-nums">
+                    {formatearDolares(diferencias.faltanteCentavos)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-xs text-chocolate-600">
+                Solo los cierres con visto bueno.
+                {diferencias.pendientes > 0 &&
+                  ` ${diferencias.pendientes === 1 ? "1 cierre espera" : `${diferencias.pendientes} cierres esperan`} tu revisión.`}
+              </p>
+              <div>
+                <h3 className="mb-2 text-sm font-semibold">
+                  A descontar del sueldo
+                </h3>
+                {diferencias.descuentos.length === 0 ? (
+                  <p className="text-sm text-chocolate-600">A nadie.</p>
+                ) : (
+                  <ul className="space-y-1.5 text-sm">
+                    {diferencias.descuentos.map((d) => (
+                      <li
+                        key={d.usuarioId}
+                        className="flex justify-between gap-3"
+                      >
+                        <span>{d.nombre}</span>
+                        <span className="font-semibold tabular-nums">
+                          {formatearDolares(d.totalCentavos)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            {descuadres.length === 0 ? (
+              <p className="text-sm text-chocolate-600">
+                Todos los cierres cuadraron.
+              </p>
+            ) : (
+              <ul className="divide-y divide-chocolate/10">
+                {descuadres.map((d) => (
+                  <li key={d.turnoId}>
+                    <Link
+                      href={`/panel/cierres/${d.turnoId}`}
+                      className="group flex items-start gap-3 py-2.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full font-titulo ${d.diferenciaCentavos < 0 ? "bg-rojo/15 text-rojo" : "bg-amarillo/30 text-chocolate"}`}
+                      >
+                        {d.diferenciaCentavos < 0 ? "−" : "+"}
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm">
+                        <span className="block font-semibold group-hover:underline">
+                          {d.caja}:{" "}
+                          {d.diferenciaCentavos < 0 ? "faltaron" : "sobraron"}{" "}
+                          {formatearDolares(Math.abs(d.diferenciaCentavos))}
+                        </span>
+                        <span className="block truncate text-chocolate-600">
+                          {d.cerradoEn ? diaYHora.format(d.cerradoEn) : ""} ·{" "}
+                          {d.cerradoPor}
+                          {d.nota ? ` · «${d.nota}»` : ""}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          d.revision === null
+                            ? "bg-fucsia-700 text-white"
+                            : d.revision === "aprobado"
+                              ? "bg-verde/15 text-verde"
+                              : "bg-crema-300 text-chocolate"
+                        }`}
+                      >
+                        {d.revision === null
+                          ? "Revisar"
+                          : d.revision === "aprobado"
+                            ? "Visto bueno"
+                            : "Sin visto bueno"}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Bloque>
+      </Seccion>
     </div>
+  );
+}
+
+/** Una parte del panel con su título; la primera es lo más urgente. */
+function Seccion({
+  id,
+  titulo,
+  detalle,
+  paso,
+  children,
+}: {
+  id: string;
+  titulo: string;
+  detalle: string;
+  paso: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={`seccion-${id}`}
+      className="entrada space-y-5"
+      style={{ "--paso": paso } as React.CSSProperties}
+    >
+      <header className="border-b border-chocolate/10 pb-3">
+        <h2 id={`seccion-${id}`} className="text-2xl">
+          {titulo}
+        </h2>
+        <p className="mt-0.5 text-sm text-chocolate-600">{detalle}</p>
+      </header>
+      {children}
+    </section>
   );
 }

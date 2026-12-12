@@ -39,18 +39,22 @@ export function Bloque({
   accion,
   children,
   className = "",
+  nivel = 2,
 }: {
   titulo: string;
   ayuda?: string;
   accion?: { href: string; texto: string };
   children: ReactNode;
   className?: string;
+  /** Dentro de una sección del panel, el título es h3. */
+  nivel?: 2 | 3;
 }) {
+  const Titulo = nivel === 2 ? "h2" : "h3";
   return (
     <section className={`${tarjeta} min-w-0 ${className}`} aria-label={titulo}>
       <header className="mb-5 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl">{titulo}</h2>
+          <Titulo className="text-xl">{titulo}</Titulo>
           {ayuda && (
             <p className="mt-0.5 text-sm text-chocolate-600">{ayuda}</p>
           )}
