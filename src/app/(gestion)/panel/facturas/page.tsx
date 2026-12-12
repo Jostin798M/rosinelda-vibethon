@@ -321,7 +321,7 @@ export default async function Facturas({
                     {anulada && (
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-2 border-fucsia-700/70 px-3 py-1 text-lg font-bold tracking-[0.2em] text-fucsia-700/80 uppercase"
+                        className="pointer-events-none absolute top-11 right-4 -rotate-6 rounded-lg border-2 border-fucsia-700/70 bg-papel px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] text-fucsia-700 uppercase"
                       >
                         Anulada
                       </span>
