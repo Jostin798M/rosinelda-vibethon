@@ -601,7 +601,6 @@ function Cajas({ a }: { a: AnalisisDelNegocio }) {
 }
 
 async function Contenido() {
-  await exigirPermiso("analisis:ver");
   const a = await analisisDelNegocio(db, { dias: DIAS });
   const r = a.resumen;
   return (
@@ -697,7 +696,9 @@ async function Contenido() {
   );
 }
 
-export default function PaginaAnalisis() {
+export default async function PaginaAnalisis() {
+  // Antes de empezar a enviar la página, para que sin permiso dé 403.
+  await exigirPermiso("analisis:ver");
   return (
     <Escena>
       <section className="max-w-7xl">
