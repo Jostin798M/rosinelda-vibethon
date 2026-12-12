@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useId, useRef } from "react";
+import { colocarJunto } from "./colocar-junto";
 
 export type ElementoFlotante = {
   clave: string | number;
@@ -27,31 +28,7 @@ export function ListaFlotante({
   const boton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  // Al abrir: debajo del botón (o encima si no cabe), dentro de la pantalla.
-  function colocar() {
-    const b = boton.current?.getBoundingClientRect();
-    const p = panel.current;
-    if (!b || !p) return;
-    const margen = 12;
-    const ancho = Math.min(320, window.innerWidth - margen * 2);
-    p.style.width = `${ancho}px`;
-    const izquierda = Math.min(
-      Math.max(margen, b.left),
-      window.innerWidth - ancho - margen,
-    );
-    const abajo = window.innerHeight - b.bottom - margen;
-    const arriba = b.top - margen;
-    const haciaArriba = abajo < 240 && arriba > abajo;
-    p.style.left = `${izquierda}px`;
-    p.style.maxHeight = `${Math.min(420, haciaArriba ? arriba : abajo) - 6}px`;
-    if (haciaArriba) {
-      p.style.top = "auto";
-      p.style.bottom = `${window.innerHeight - b.top + 6}px`;
-    } else {
-      p.style.bottom = "auto";
-      p.style.top = `${b.bottom + 6}px`;
-    }
-  }
+  const colocar = () => colocarJunto(boton.current, panel.current);
 
   return (
     <>
