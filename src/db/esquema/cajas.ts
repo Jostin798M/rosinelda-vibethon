@@ -23,10 +23,10 @@ import { fecha, marcasDeTiempo, soloValores } from "./comun";
 
 export const ESTADOS_TURNO = ["abierto", "cerrado"] as const;
 /**
- * Revisión de un cierre que no cuadró: administración da el visto bueno
- * (lo que faltó se descuenta a quienes atendieron, en los montos que
- * decida; lo que sobró queda como sobrante) o no lo da (queda anotado,
- * sin descuento).
+ * Revisión de un cierre que no cuadró: con visto bueno (aprobado) se
+ * acepta la diferencia y nadie la paga; sin visto bueno (no_aprobado, solo
+ * si faltó) se descuenta del sueldo (descuento_caja) y lo que no se
+ * descuenta lo pone el local.
  */
 export const REVISIONES_CIERRE = ["aprobado", "no_aprobado"] as const;
 export type RevisionCierre = (typeof REVISIONES_CIERRE)[number];
@@ -203,7 +203,7 @@ export const trasladoTurno = sqliteTable(
 );
 
 /**
- * Lo que se descuenta a cada persona por un faltante con visto bueno.
+ * Lo que se descuenta a cada persona por un faltante sin visto bueno.
  * Una fila por persona y cierre; la suma no pasa de lo que faltó.
  */
 export const descuentoCaja = sqliteTable(

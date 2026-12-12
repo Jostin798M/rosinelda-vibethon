@@ -220,7 +220,7 @@ export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
         </Bloque>
         <Bloque
           titulo="Descuentos por faltantes"
-          ayuda="Este mes, con visto bueno de administración."
+          ayuda="Este mes, lo que administración decidió descontarte por faltantes."
         >
           {descuentos.filas.length === 0 ? (
             <p className="text-sm text-chocolate-600">Ninguno este mes.</p>
