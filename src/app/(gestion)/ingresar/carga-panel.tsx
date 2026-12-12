@@ -197,6 +197,9 @@ export function salirAlPanel(capa: HTMLElement | null) {
   // Lo que ya entró no se vuelve a animar en la copia.
   for (const el of copia.querySelectorAll<HTMLElement>("[data-textos]"))
     el.style.animation = "none";
+  // Con nombre propio, la capa también queda encima durante la transición
+  // de vista del cambio de página (si no, el panel se asoma un instante).
+  copia.style.viewTransitionName = "capa-sesion";
   document.body.append(copia);
   const giro = capa.querySelector("svg")?.getAnimations()[0];
   const giroCopia = copia.querySelector("svg")?.getAnimations()[0];

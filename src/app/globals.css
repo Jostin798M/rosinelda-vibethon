@@ -649,8 +649,27 @@ html.derritiendo::view-transition-new(root) {
    bloques del panel esperan para entrar cuando el chocolate se retira. */
 html.entrando-panel::view-transition-group(*),
 html.entrando-panel::view-transition-old(*),
-html.entrando-panel::view-transition-new(*) {
+html.entrando-panel::view-transition-new(*),
+html.saliendo-panel::view-transition-group(*),
+html.saliendo-panel::view-transition-old(*),
+html.saliendo-panel::view-transition-new(*) {
   animation: none;
+}
+/* Durante ese cambio de página solo se ve la capa de chocolate (que
+   cubre todo); el resto de elementos con nombre (logo, página) se
+   dibujarían encima de ella un instante. */
+html.entrando-panel::view-transition-group(*),
+html.saliendo-panel::view-transition-group(*) {
+  opacity: 0;
+}
+html.entrando-panel::view-transition-group(capa-sesion),
+html.saliendo-panel::view-transition-group(capa-sesion) {
+  opacity: 1;
+}
+/* Al cerrar sesión, lo de la columna del login espera a que llegue el
+   chocolate para derretirse y aparecer (ver panel/salida.tsx). */
+html.saliendo-panel .tras-carga {
+  animation-play-state: paused;
 }
 html.entrando-panel .entrada {
   animation-play-state: paused;
