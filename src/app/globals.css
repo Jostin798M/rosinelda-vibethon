@@ -93,6 +93,9 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    /* El espacio de la barra siempre reservado: al pasar entre páginas
+       con y sin desplazamiento (login y panel) nada salta de lado. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -879,6 +882,11 @@ html.entrando-panel .entrada {
    pone el menú (no html:has(...)): Safari vuelve a revisar los estilos de
    toda la página con cada cambio cuando :has() cuelga de la raíz. */
 html.menu-abierto {
+  overflow: hidden;
+}
+/* Al entrar o salir del panel, sin barra mientras la capa de chocolate
+   cubre la pantalla (ver carga-panel.tsx y panel/salida.tsx). */
+html.sesion-cambiando {
   overflow: hidden;
 }
 /* La lista se desliza sin barra visible, con un leve desvanecido abajo. */

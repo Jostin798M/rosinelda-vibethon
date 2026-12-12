@@ -56,6 +56,14 @@ function CapaSalida({
   const marca = useRef<HTMLDivElement>(null);
   const textos = useRef<HTMLDivElement>(null);
 
+  // Mientras la capa está encima no se ve ninguna barra de desplazamiento:
+  // si no, al final asomaba la de la página que se deja (un corte).
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    raiz.classList.add("sesion-cambiando");
+    return () => raiz.classList.remove("sesion-cambiando");
+  }, []);
+
   useLayoutEffect(() => {
     const telon = cortina.current;
     const logoCapa = marca.current;
