@@ -49,7 +49,7 @@ describe("pedir reposición desde la caja", () => {
     expect(deEste).toHaveLength(1);
     expect(deEste[0]?.veces).toBe(2);
     expect(deEste[0]?.detalle).toContain("Luis desde Caja 2");
-    if (r) expect(deEste[0]?.detalle).toContain("Falta:");
+    if (r) expect(deEste[0]?.faltan.map((f) => f.id)).toContain(r.insumoId);
   });
 
   it("un producto que no existe se explica", async () => {

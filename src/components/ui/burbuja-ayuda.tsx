@@ -40,7 +40,7 @@ export function BurbujaAyuda({
         popover="auto"
         role="dialog"
         aria-label={titulo}
-        className="selector-panel m-0 overflow-y-auto rounded-2xl bg-cacao p-4 text-left font-sans text-sm font-normal text-leche shadow-[0_18px_40px_-16px_rgb(61_28_12/0.6)]"
+        className="selector-panel m-0 rounded-2xl bg-cacao p-4 text-left font-sans text-sm font-normal text-leche shadow-[0_18px_40px_-16px_rgb(61_28_12/0.6)]"
         style={{ position: "fixed", inset: "auto" }}
       >
         <p className="mb-1 font-semibold">{titulo}</p>

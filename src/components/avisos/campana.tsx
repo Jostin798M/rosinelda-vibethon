@@ -207,7 +207,7 @@ export function Campana({
       {abierta && (
         <section
           aria-label="Avisos"
-          className="fixed inset-x-3 top-[4.75rem] z-30 max-h-[75dvh] overflow-y-auto rounded-3xl bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.1),0_24px_48px_-16px_rgb(61_28_12/0.35)] animate-[aparecer_0.2s_var(--ease-suave)] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:mt-2 lg:w-96"
+          className="fixed inset-x-3 top-[4.75rem] z-30 max-h-[75dvh] overflow-y-auto rounded-3xl lg:max-h-none lg:overflow-visible bg-papel text-chocolate shadow-[0_0_0_1px_rgb(61_28_12/0.1),0_24px_48px_-16px_rgb(61_28_12/0.35)] animate-[aparecer_0.2s_var(--ease-suave)] lg:absolute lg:inset-x-auto lg:top-full lg:right-0 lg:mt-2 lg:w-96"
         >
           <header className="flex items-center justify-between gap-3 border-b border-chocolate/10 px-5 py-4">
             <h2 className="font-titulo text-xl">Avisos</h2>
@@ -225,7 +225,8 @@ export function Campana({
             <p className="px-5 py-8 text-center text-sm text-chocolate-600">
               Todo en orden.
               <br />
-              Aquí te avisamos si una caja cierra sin cuadrar.
+              Aquí te avisamos si una caja cierra sin cuadrar o si desde la caja
+              piden reponer algo.
             </p>
           ) : (
             <ul className="divide-y divide-chocolate/10">
@@ -237,6 +238,23 @@ export function Campana({
                     {a.detalle && (
                       <p className="mt-0.5 text-sm text-chocolate-600">
                         {a.detalle}
+                      </p>
+                    )}
+                    {a.faltan.length > 0 && (
+                      <p className="mt-1 text-sm text-chocolate-600">
+                        Falta:{" "}
+                        {a.faltan.map((f, i) => (
+                          <span key={f.id}>
+                            {i > 0 && ", "}
+                            <Link
+                              href={`/panel/inventario/${f.id}`}
+                              onClick={() => setAbierta(false)}
+                              className="font-semibold text-fucsia-700 underline decoration-fucsia-700/40 underline-offset-2 hover:decoration-fucsia-700"
+                            >
+                              {f.nombre}
+                            </Link>
+                          </span>
+                        ))}
                       </p>
                     )}
                     <p className="mt-1 text-xs text-chocolate-600 first-letter:uppercase">
@@ -253,7 +271,11 @@ export function Campana({
                           }}
                           className="rounded-full bg-chocolate px-4 py-2 text-sm font-semibold text-crema"
                         >
-                          {a.tipo === "descuadre" ? "Revisar" : "Ver"}
+                          {a.tipo === "descuadre"
+                            ? "Revisar"
+                            : a.tipo === "reposicion"
+                              ? "Ver en bodega"
+                              : "Ver"}
                         </Link>
                       )}
                       {a.tipo !== "descuadre" && (

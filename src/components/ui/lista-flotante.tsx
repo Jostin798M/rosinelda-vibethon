@@ -47,7 +47,7 @@ export function ListaFlotante({
         popover="auto"
         role="dialog"
         aria-label={titulo}
-        className="selector-panel m-0 overflow-y-auto rounded-2xl border border-chocolate/10 bg-papel p-0 text-chocolate shadow-[0_18px_40px_-16px_rgb(61_28_12/0.45)]"
+        className="selector-panel m-0 rounded-2xl border border-chocolate/10 bg-papel p-0 text-chocolate shadow-[0_18px_40px_-16px_rgb(61_28_12/0.45)]"
         style={{ position: "fixed", inset: "auto" }}
       >
         <p className="sticky top-0 border-b border-chocolate/10 bg-papel px-4 py-2.5 text-sm font-semibold">

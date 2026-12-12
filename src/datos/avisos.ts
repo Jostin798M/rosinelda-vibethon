@@ -34,6 +34,23 @@ export async function avisarDescuadre(
 }
 
 /**
+ * Lo que lleva un producto y está bajo (en el mínimo o sin alcanzar para
+ * unas pocas porciones): lo que hay que traer para reponerlo.
+ */
+async function ingredientesBajos(db: DbOTx, productoId: number) {
+  return db
+    .select({ id: insumo.id, nombre: insumo.nombre })
+    .from(receta)
+    .innerJoin(insumo, eq(insumo.id, receta.insumoId))
+    .where(
+      and(
+        eq(receta.productoId, productoId),
+        sql`(${insumo.stockActual} <= ${insumo.stockMinimo} or ${insumo.stockActual} < ${receta.cantidad} * ${POCAS_PORCIONES})`,
+      ),
+    );
+}
+
+/**
  * Desde la caja piden que se reponga un producto (agotado o con pocas
  * porciones). Dice qué ingredientes están bajos, para que administración
  * sepa qué traer. Si ya hay un pedido sin ver del mismo producto, no se
@@ -49,20 +66,7 @@ export async function pedirReposicion(
     .where(eq(producto.id, datos.productoId));
   if (!p) throw new ErrorDeNegocio("Ese producto no existe.");
 
-  const bajos = await db
-    .select({ nombre: insumo.nombre })
-    .from(receta)
-    .innerJoin(insumo, eq(insumo.id, receta.insumoId))
-    .where(
-      and(
-        eq(receta.productoId, datos.productoId),
-        sql`(${insumo.stockActual} <= ${insumo.stockMinimo} or ${insumo.stockActual} < ${receta.cantidad} * ${POCAS_PORCIONES})`,
-      ),
-    );
   const desde = datos.caja ? ` desde ${datos.caja}` : "";
-  const traer = bajos.length
-    ? ` Falta: ${bajos.map((b) => b.nombre.toLowerCase()).join(", ")}.`
-    : "";
 
   const [previo] = await db
     .select({ id: aviso.id, veces: aviso.veces })
@@ -81,7 +85,7 @@ export async function pedirReposicion(
       .set({
         veces,
         creadoEn: new Date(),
-        detalle: `Lo pidieron ${veces} veces; la última, ${datos.quien}${desde}.${traer}`,
+        detalle: `Lo pidieron ${veces} veces; la última, ${datos.quien}${desde}.`,
       })
       .where(eq(aviso.id, previo.id));
     return { veces };
@@ -89,7 +93,7 @@ export async function pedirReposicion(
   await db.insert(aviso).values({
     tipo: "reposicion",
     titulo: `Reponer ${p.nombre}`,
-    detalle: `Lo pidió ${datos.quien}${desde}.${traer}`,
+    detalle: `Lo pidió ${datos.quien}${desde}.`,
     enlace: `/panel/inventario/producto/${datos.productoId}`,
     productoId: datos.productoId,
   });
@@ -107,6 +111,7 @@ export async function avisosPendientes(db: DbOTx, limite = 20) {
         enlace: aviso.enlace,
         diferenciaCentavos: aviso.diferenciaCentavos,
         veces: aviso.veces,
+        productoId: aviso.productoId,
         creadoEn: aviso.creadoEn,
       })
       .from(aviso)
@@ -115,7 +120,19 @@ export async function avisosPendientes(db: DbOTx, limite = 20) {
       .limit(limite),
     db.select({ n: count() }).from(aviso).where(isNull(aviso.vistoEn)),
   ]);
-  return { avisos: filas, total: total?.n ?? 0 };
+  // Reposición: qué falta, calculado ahora (ya pudo llegar algo), con
+  // enlace a cada ingrediente en bodega.
+  const avisos = await Promise.all(
+    filas.map(async (f) => ({
+      ...f,
+      detalle: f.detalle?.replace(/ Falta: .*$/, "") ?? null,
+      faltan:
+        f.tipo === "reposicion" && f.productoId
+          ? await ingredientesBajos(db, f.productoId)
+          : [],
+    })),
+  );
+  return { avisos, total: total?.n ?? 0 };
 }
 
 export type AvisoPendiente = Awaited<
