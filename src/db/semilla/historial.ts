@@ -11,7 +11,7 @@
  *
  * Es determinista: la misma semilla da el mismo historial.
  */
-import { and, eq, gt, inArray, max, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, max, sql } from "drizzle-orm";
 import {
   abrirTurno,
   cerrarTurno,
@@ -19,17 +19,42 @@ import {
   resumenDeTurno,
 } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
-import { registrarIngreso } from "@/datos/inventario";
+import {
+  darDeBajaLote,
+  registrarAjuste,
+  registrarIngreso,
+  registrarMerma,
+} from "@/datos/inventario";
 import { repartir, revisarDescuadre } from "@/datos/revision";
 import { anularVenta, cobrarPedido } from "@/datos/ventas";
 import type { Db } from "@/db/conexion";
 import * as t from "@/db/esquema";
 import { DENOMINACIONES } from "@/lib/cajas";
+import { costoDeCompra } from "./costos";
 
 const MINUTO = 60_000;
 const HORA = 60 * MINUTO;
 const DIA = 24 * HORA;
 const DESFASE = 5 * HORA;
+
+const SABORES_HISTORIAL = [
+  "Helado de mora",
+  "Helado de fresa",
+  "Helado de chocolate",
+  "Helado de vainilla",
+  "Helado de coco",
+  "Helado de maracuyá",
+];
+const FRUTAS_HISTORIAL = ["Fresa", "Banano", "Papaya", "Mango", "Mora"];
+
+/** Lo que se pierde sin explicación cada semana (lo demás, poco). */
+const FUGA: Record<string, number> = {
+  Nutella: 0.07,
+  "Crema chantilly": 0.05,
+  "Salsa de chocolate": 0.04,
+  Grageas: 0.04,
+  "Helado de chocolate": 0.03,
+};
 
 /** Generador pseudoaleatorio con semilla (mulberry32). */
 function azar(semilla: number) {
@@ -169,14 +194,36 @@ export async function cargarHistorial(
       await db
         .select({
           id: t.insumo.id,
+          nombre: t.insumo.nombre,
+          tipo: t.insumo.tipo,
+          unidad: t.insumo.unidad,
           stock: t.insumo.stockActual,
           minimo: t.insumo.stockMinimo,
+          vida: t.insumo.vidaUtilDias,
         })
         .from(t.insumo)
     ).map((i) => [i.id, i]),
   );
+  const idDe = new Map([...inicial.values()].map((i) => [i.nombre, i.id]));
+  const stockDe = async (id: number) =>
+    (
+      await db
+        .select({ s: t.insumo.stockActual })
+        .from(t.insumo)
+        .where(eq(t.insumo.id, id))
+    )[0]?.s ?? 0;
 
   const hoy = Math.floor((ahora - DESFASE) / DIA) * DIA + DESFASE;
+  // El inventario inicial llegó la víspera del primer día.
+  const llegada = hoy - dias * DIA + 8 * HORA;
+  for (const i of inicial.values())
+    await db
+      .update(t.loteInsumo)
+      .set({
+        entradaEn: new Date(llegada),
+        expiraEn: i.vida ? new Date(llegada + i.vida * DIA) : null,
+      })
+      .where(eq(t.loteInsumo.insumoId, i.id));
   // Los cierres que no cuadran: hace 3 días faltó, hace 6 sobró.
   const descuadre = new Map<number, [number, string]>([
     [3, [-250, "Creo que di mal un vuelto en la tarde"]],
@@ -202,6 +249,24 @@ export async function cargarHistorial(
     const [{ ultimo }] = await db
       .select({ ultimo: max(t.movimientoInventario.id) })
       .from(t.movimientoInventario);
+    // Lo que venció se bota antes de reponer.
+    const vencidos = await db
+      .select({ id: t.loteInsumo.id })
+      .from(t.loteInsumo)
+      .where(
+        and(
+          gt(t.loteInsumo.cantidadRestante, 0),
+          isNull(t.loteInsumo.bajaEn),
+          lt(t.loteInsumo.expiraEn, new Date(dia + 8 * HORA)),
+        ),
+      );
+    for (const v of vencidos) {
+      await darDeBajaLote(db, v.id, "vencido", admin.id);
+      await db
+        .update(t.loteInsumo)
+        .set({ bajaEn: new Date(dia + 8 * HORA) })
+        .where(eq(t.loteInsumo.id, v.id));
+    }
     const stocks = await db
       .select({ id: t.insumo.id, stock: t.insumo.stockActual })
       .from(t.insumo);
@@ -218,6 +283,13 @@ export async function cargarHistorial(
             insumoId: s.id,
             cantidad: i.stock - s.stock,
             nota: "Compra de reposición",
+            // El precio cambia un poco de una compra a otra.
+            costoCentavos: costoDeCompra(
+              i,
+              i.stock - s.stock,
+              0.92 + r() * 0.16,
+            ),
+            entradaEn: new Date(dia + 8 * HORA),
           },
           admin.id,
         );
@@ -405,6 +477,105 @@ export async function cargarHistorial(
       resumen.cierres++;
       if (diferencia !== 0) resumen.descuadres++;
     }
+
+    // Al final del día: mermas con su motivo y, los lunes, el conteo
+    // físico (lo que falta sin explicación: fugas pequeñas, más en lo
+    // que se sirve a ojo).
+    const [{ antes }] = await db
+      .select({ antes: max(t.movimientoInventario.id) })
+      .from(t.movimientoInventario);
+    const mermar = async (
+      nombre: string,
+      cantidad: number,
+      motivo: "vencido" | "danado" | "preparacion" | "cortesia" | "personal",
+      nota?: string,
+    ) => {
+      const id = idDe.get(nombre);
+      if (!id) return;
+      const c = Math.min(cantidad, await stockDe(id));
+      if (c > 0)
+        await registrarMerma(
+          db,
+          { insumoId: id, cantidad: c, motivo, nota },
+          admin.id,
+        );
+    };
+    const alguno = (l: string[]) => l[Math.floor(r() * l.length)];
+    const sabor = () => alguno(SABORES_HISTORIAL);
+    if (r() < 0.7)
+      await mermar(
+        sabor(),
+        80 + Math.floor(r() * 4) * 40,
+        "danado",
+        "Se derritió en la vitrina",
+      );
+    if (r() < 0.5)
+      await mermar(
+        alguno(FRUTAS_HISTORIAL),
+        100 + Math.floor(r() * 5) * 50,
+        r() < 0.6 ? "vencido" : "danado",
+      );
+    if (r() < 0.35)
+      await mermar(
+        "Crema chantilly",
+        40 + Math.floor(r() * 3) * 20,
+        "preparacion",
+      );
+    if (r() < 0.4)
+      await mermar(sabor(), 40, "cortesia", "Probadita para un cliente");
+    if (r() < 0.6)
+      await mermar("Café en grano", 18, "personal", "Café del personal");
+    if (semana === 1) {
+      for (const i of inicial.values()) {
+        const fuga = FUGA[i.nombre] ?? (i.tipo === "helado" ? 0.015 : 0.006);
+        const stock = await stockDe(i.id);
+        const pierde = Math.round(stock * fuga * (0.6 + r() * 0.8));
+        if (pierde > 0)
+          await registrarAjuste(
+            db,
+            {
+              insumoId: i.id,
+              stockContado: stock - pierde,
+              nota: "Conteo semanal",
+            },
+            admin.id,
+          );
+      }
+    }
+    await db
+      .update(t.movimientoInventario)
+      .set({ creadoEn: new Date(dia + 20 * HORA + 15 * MINUTO) })
+      .where(gt(t.movimientoInventario.id, antes ?? 0));
+  }
+
+  // Un lote de leche que quedó atrás en la bodega y ya venció, y queso
+  // que vence mañana: para que el análisis los muestre.
+  for (const [nombre, cantidad, entro, vence] of [
+    ["Leche", 2000, 9, -2],
+    ["Queso rallado", 800, 6, 1],
+  ] as const) {
+    const id = idDe.get(nombre);
+    const i = id ? inicial.get(id) : undefined;
+    if (!id || !i) continue;
+    const [{ antes }] = await db
+      .select({ antes: max(t.movimientoInventario.id) })
+      .from(t.movimientoInventario);
+    await registrarIngreso(
+      db,
+      {
+        insumoId: id,
+        cantidad,
+        nota: "Compra de reposición",
+        costoCentavos: costoDeCompra(i, cantidad),
+        entradaEn: new Date(hoy - entro * DIA + 8 * HORA),
+        expiraEn: new Date(hoy + vence * DIA + 23 * HORA),
+      },
+      admin.id,
+    );
+    await db
+      .update(t.movimientoInventario)
+      .set({ creadoEn: new Date(hoy - entro * DIA + 8 * HORA) })
+      .where(gt(t.movimientoInventario.id, antes ?? 0));
   }
 
   // Administración ya revisó los descuadres viejos con visto bueno (lo

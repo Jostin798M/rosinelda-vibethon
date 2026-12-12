@@ -13,6 +13,7 @@ import { esBasicoPorDefecto } from "@/lib/basicos";
 import type { Db } from "../conexion";
 import * as t from "../esquema";
 import { IDENTIFICACION_CONSUMIDOR_FINAL } from "../esquema";
+import { costoDeCompra, diasEntrega, vidaUtil } from "./costos";
 import {
   AJUSTES,
   CAJAS,
@@ -189,6 +190,8 @@ export async function cargarSemilla(
           stockActual: i.stock,
           stockMinimo: i.minimo,
           capacidad: i.capacidad ?? capacidadSugerida(i.stock, i.minimo),
+          diasEntrega: diasEntrega(i.tipo),
+          vidaUtilDias: vidaUtil(i.nombre, i.tipo),
           imagenUrl: fotoDe(
             medios,
             i.nombre,
@@ -205,6 +208,17 @@ export async function cargarSemilla(
         nota: "Inventario inicial",
         usuarioId: admin?.id,
       });
+      // Lo que hay al empezar es un lote más, con lo que costó.
+      const vida = vidaUtil(i.nombre, i.tipo);
+      if (i.stock > 0)
+        await tx.insert(t.loteInsumo).values({
+          insumoId: fila.id,
+          cantidadInicial: i.stock,
+          cantidadRestante: i.stock,
+          costoCentavos: costoDeCompra(i, i.stock),
+          expiraEn: vida ? new Date(Date.now() + vida * 86_400_000) : null,
+          usuarioId: admin?.id,
+        });
     }
 
     let productos = 0;
