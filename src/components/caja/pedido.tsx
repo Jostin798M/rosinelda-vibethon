@@ -405,12 +405,16 @@ function PedirReposicion({
   agotado,
   porciones,
   faltan,
+  acaban,
 }: {
   productoId: number;
   nombre: string;
   agotado: boolean;
   porciones: number;
+  /** Lo que ya no alcanza ni para una porción. */
   faltan: string[];
+  /** Lo que se está acabando, con para cuántas porciones alcanza. */
+  acaban: { nombre: string; alcanza: number }[];
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [pidiendo, empezar] = useTransition();
@@ -454,21 +458,46 @@ function PedirReposicion({
                 <p className="text-lg font-semibold">{nombre}</p>
                 <p className="mt-1 text-sm text-chocolate-600">
                   {agotado
-                    ? "Está agotado: no se puede vender."
+                    ? "Está agotado: no se puede vender"
                     : faltan.length > 0
-                      ? "Se puede vender, pero incompleto."
-                      : `Quedan ${porciones} ${porciones === 1 ? "porción" : "porciones"}.`}
+                      ? "Se puede vender, pero incompleto"
+                      : porciones === 1
+                        ? "Queda 1 porción"
+                        : `Quedan ${porciones} porciones`}
+                  {faltan.length > 0 || acaban.length > 0 ? " porque:" : "."}
                 </p>
-                {faltan.length > 0 && (
-                  <p className="mt-2 text-sm">
-                    Falta:{" "}
-                    <span className="font-semibold text-fucsia-700">
-                      {faltan.map((f) => f.toLowerCase()).join(", ")}
-                    </span>
-                  </p>
+                {(faltan.length > 0 || acaban.length > 0) && (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {faltan.map((f) => (
+                      <li key={f} className="flex justify-between gap-3">
+                        <span className="font-semibold text-fucsia-700">
+                          {f}
+                        </span>
+                        <span className="text-chocolate-600">se acabó</span>
+                      </li>
+                    ))}
+                    {acaban
+                      .filter((a) => !faltan.includes(a.nombre))
+                      .map((a) => (
+                        <li
+                          key={a.nombre}
+                          className="flex justify-between gap-3"
+                        >
+                          <span className="font-semibold text-fucsia-700">
+                            {a.nombre}
+                          </span>
+                          <span className="text-chocolate-600">
+                            alcanza para {a.alcanza}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
                 )}
               </div>
               <p className="text-sm text-chocolate-600">
+                {faltan.length > 0 || acaban.length > 0
+                  ? "Eso es lo que se pide reponer. "
+                  : ""}
                 A administración le llega un aviso con tu nombre y tu caja para
                 que lo reponga lo antes posible.
               </p>
@@ -558,6 +587,13 @@ function TarjetaCaja({
               agotado={agotado}
               porciones={porciones}
               faltan={faltanNombres}
+              acaban={(p.receta ?? [])
+                .map((r) => ({
+                  nombre: r.nombre,
+                  alcanza: Math.floor(r.stock / r.cantidad),
+                }))
+                .filter((r) => r.alcanza > 0 && r.alcanza <= POCAS_PORCIONES)
+                .sort((a, b) => a.alcanza - b.alcanza)}
             />
           )}
         </div>
