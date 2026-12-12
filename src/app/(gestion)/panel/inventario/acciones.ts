@@ -101,6 +101,10 @@ export async function crearInsumoAccion(
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("inventario:editar");
   const valores = textos(formData);
+  // En el formulario, una cantidad vacía es cero («si todavía no llega,
+  // déjalo en 0»).
+  for (const campo of ["stockInicial", "stockMinimo"])
+    if (!valores[campo]?.trim()) valores[campo] = "0";
   const r = esquemaNuevo.safeParse(valores);
   if (!r.success) return falloDeValidacion(r.error, valores);
   const foto = imagenDelFormulario(formData);

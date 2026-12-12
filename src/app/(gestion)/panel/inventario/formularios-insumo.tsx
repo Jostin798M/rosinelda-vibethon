@@ -17,6 +17,7 @@ import {
   NOMBRE_UNIDAD,
   sufijoUnidad,
 } from "@/lib/cantidades";
+import { Nivel } from "./nivel";
 
 type Accion = (
   previo: EstadoAccion,
@@ -251,67 +252,263 @@ export function FormularioEdicion({
   );
 }
 
+/** Segmento elegido de un grupo de opciones (mismo estilo que Promociones). */
+const claseSegmento =
+  "flex cursor-pointer flex-col rounded-xl px-3 py-3 text-left text-chocolate-600 transition-colors has-checked:bg-papel has-checked:text-chocolate has-checked:shadow-sm has-focus-visible:outline-2";
+
+const claseFicha =
+  "grid h-11 cursor-pointer place-items-center rounded-full border border-chocolate/20 px-4 text-sm font-semibold transition-colors hover:border-chocolate has-checked:border-chocolate has-checked:bg-chocolate has-checked:text-crema has-focus-visible:outline-2";
+
+const UNIDADES_NUEVO: { valor: Unidad; titulo: string; ejemplo: string }[] = [
+  {
+    valor: "g",
+    titulo: "Por peso",
+    ejemplo: "En gramos: helado, fruta, azúcar",
+  },
+  {
+    valor: "ml",
+    titulo: "Por volumen",
+    ejemplo: "En mililitros: leche, jarabes",
+  },
+  {
+    valor: "unidad",
+    titulo: "Por unidades",
+    ejemplo: "Contadas: conos, vasos, galletas",
+  },
+];
+
+/** Número entero escrito en el campo, o null si no se entiende. */
+function entero(texto: string) {
+  const limpio = texto.replace(/[.\s]/g, "");
+  return /^\d+$/.test(limpio) ? Number(limpio) : null;
+}
+
+/** Título de cada paso, con su número en un círculo. */
+function Paso({
+  n,
+  titulo,
+  ayuda,
+}: {
+  n: number;
+  titulo: string;
+  ayuda?: string;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden="true"
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-chocolate font-titulo text-lg text-crema"
+      >
+        {n}
+      </span>
+      <div>
+        <h2 className="text-xl leading-8">{titulo}</h2>
+        {ayuda && <p className="text-sm text-chocolate-600">{ayuda}</p>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Alta de un insumo, pensada para cualquier persona: tres pasos con
+ * preguntas sencillas, opciones a la vista (botones, no listas) y un
+ * resumen que muestra en vivo cómo quedará.
+ */
 export function FormularioNuevo({ accion }: { accion: Accion }) {
   const [estado, enviar] = useActionState(accion, ESTADO_INICIAL);
+  const v = estado.valores;
+  const [nombre, setNombre] = useState(v?.nombre ?? "");
+  const [unidad, setUnidad] = useState<Unidad>(
+    (v?.unidad as Unidad | undefined) ?? "g",
+  );
+  const [tipo, setTipo] = useState<TipoInsumo>(
+    (v?.tipo as TipoInsumo | undefined) ?? "otro",
+  );
+  const [stock, setStock] = useState(v?.stockInicial ?? "");
+  const [minimo, setMinimo] = useState(v?.stockMinimo ?? "");
+  const [capacidad, setCapacidad] = useState(v?.capacidad ?? "");
+
+  const nStock = entero(stock || "0");
+  const nMinimo = entero(minimo || "0");
+  const nCapacidad = capacidad ? entero(capacidad) : null;
+  const sufijo = sufijoUnidad(unidad);
+  const cantidad = (n: number) => formatearCantidad(n, unidad);
+  const error = (campo: string) =>
+    estado.errores?.[campo] && (
+      <p className="text-sm text-fucsia-700">{estado.errores[campo]}</p>
+    );
+
+  // Avisos en vivo, antes de guardar.
+  const capacidadCorta =
+    nCapacidad !== null && nMinimo !== null && nCapacidad < nMinimo;
+  const yaBajo =
+    nStock !== null && nMinimo !== null && nMinimo > 0 && nStock <= nMinimo;
+
   return (
-    <form action={enviar} noValidate className={`${tarjeta} max-w-xl`}>
-      <Campo
-        etiqueta="Nombre"
-        nombre="nombre"
-        estado={estado}
-        placeholder="Ej.: Helado de mora"
-        required
-      />
-      <div className="space-y-1.5">
-        <label htmlFor="unidad" className="block text-sm font-semibold">
-          Unidad
-        </label>
-        <Selector
-          key={estado.vez ?? 0}
-          id="unidad"
-          nombre="unidad"
-          valorInicial={estado.valores?.unidad ?? "g"}
-          opciones={[
-            { valor: "g", texto: "Gramos (g)" },
-            { valor: "ml", texto: "Mililitros (ml)" },
-            { valor: "unidad", texto: "Unidades" },
-          ]}
-        />
-        <p className="text-sm text-chocolate-600">
-          Las recetas usarán esta unidad. Después no se puede cambiar.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form action={enviar} noValidate className="max-w-2xl space-y-6">
+      {/* Lo elegido viaja en campos ocultos: al enviar, React reinicia el
+          formulario y desmarcaría los botones, aunque se vean elegidos. */}
+      <input type="hidden" name="tipo" value={tipo} />
+      <input type="hidden" name="unidad" value={unidad} />
+      <section className={tarjeta}>
+        <Paso n={1} titulo="¿Qué es?" />
         <Campo
-          etiqueta="Stock inicial"
+          etiqueta="Nombre"
+          nombre="nombre"
+          estado={estado}
+          placeholder="Ej.: Helado de mora"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          required
+        />
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">Tipo</legend>
+          <div className="flex flex-wrap gap-2">
+            {TIPOS_INSUMO.map((t) => (
+              <label key={t} className={claseFicha}>
+                <input
+                  type="radio"
+                  name="tipo-eleccion"
+                  value={t}
+                  checked={tipo === t}
+                  onChange={() => setTipo(t)}
+                  className="sr-only"
+                />
+                {NOMBRE_TIPO[t]}
+              </label>
+            ))}
+          </div>
+          {error("tipo")}
+        </fieldset>
+      </section>
+
+      <section className={tarjeta}>
+        <Paso
+          n={2}
+          titulo="¿Cómo se cuenta?"
+          ayuda="Las recetas usarán esta medida. Después no se puede cambiar."
+        />
+        <fieldset>
+          <legend className="sr-only">Unidad</legend>
+          <div className="grid gap-1 rounded-2xl bg-crema-300/60 p-1 sm:grid-cols-3">
+            {UNIDADES_NUEVO.map((u) => (
+              <label key={u.valor} className={claseSegmento}>
+                <input
+                  type="radio"
+                  name="unidad-eleccion"
+                  value={u.valor}
+                  checked={unidad === u.valor}
+                  onChange={() => setUnidad(u.valor)}
+                  className="sr-only"
+                />
+                <span className="font-semibold">{u.titulo}</span>
+                <span className="text-sm">{u.ejemplo}</span>
+              </label>
+            ))}
+          </div>
+          {error("unidad")}
+        </fieldset>
+      </section>
+
+      <section className={tarjeta}>
+        <Paso
+          n={3}
+          titulo="¿Cuánto hay?"
+          ayuda={`Todo en ${NOMBRE_UNIDAD[unidad]}.`}
+        />
+        <Campo
+          etiqueta="Cantidad que tienes ahora"
           nombre="stockInicial"
           estado={estado}
           inputMode="numeric"
-          defaultValue="0"
-          required
+          sufijo={sufijo}
+          placeholder="0"
+          value={stock}
+          onChange={(e) => setStock(e.target.value)}
+          ayuda="Si todavía no llega, déjalo en 0."
         />
         <Campo
-          etiqueta="Stock mínimo"
+          etiqueta="Avisarme cuando quede menos de"
           nombre="stockMinimo"
           estado={estado}
           inputMode="numeric"
-          defaultValue="0"
-          required
+          sufijo={sufijo}
+          placeholder="0"
+          value={minimo}
+          onChange={(e) => setMinimo(e.target.value)}
+          ayuda="Con 0 no avisa nunca."
         />
-      </div>
-      <Campo
-        etiqueta="Capacidad de bodega"
-        nombre="capacidad"
-        estado={estado}
-        inputMode="numeric"
-        ayuda="Lo que cabe con la bodega llena, en la misma unidad. Opcional."
-      />
-      <SelectorTipo estado={estado} valor="otro" />
-      <CampoImagen
-        key={estado.vez ?? 0}
-        actual={null}
-        ayuda="Opcional. Una foto del producto tal como llega del proveedor."
-      />
+        <Campo
+          etiqueta="Lo que cabe en la bodega (opcional)"
+          nombre="capacidad"
+          estado={estado}
+          inputMode="numeric"
+          sufijo={sufijo}
+          value={capacidad}
+          onChange={(e) => setCapacidad(e.target.value)}
+          ayuda="Sirve para ver qué tan llena está."
+        />
+        {capacidadCorta && (
+          <p className="rounded-xl bg-fucsia-50 px-4 py-2.5 text-sm font-semibold text-fucsia-700">
+            Lo que cabe en la bodega no puede ser menos que el aviso.
+          </p>
+        )}
+      </section>
+
+      <section className={tarjeta}>
+        <Paso
+          n={4}
+          titulo="Foto"
+          ayuda="Opcional. Ayuda a reconocerlo rápido."
+        />
+        <CampoImagen
+          key={estado.vez ?? 0}
+          actual={null}
+          etiqueta="Foto del insumo"
+          ayuda="Tal como llega del proveedor."
+        />
+      </section>
+
+      {/* Resumen en vivo: lo que se va a guardar. */}
+      <section
+        aria-label="Así quedará"
+        aria-live="polite"
+        className="space-y-3 rounded-2xl bg-fucsia-50 p-5"
+      >
+        <p className="text-xs font-semibold tracking-wide text-fucsia-700 uppercase">
+          Así quedará
+        </p>
+        <p className="font-titulo text-2xl text-chocolate">
+          {nombre.trim() || "Sin nombre todavía"}
+        </p>
+        <p className="text-sm text-chocolate">
+          {NOMBRE_TIPO[tipo]} · se cuenta{" "}
+          {UNIDADES_NUEVO.find((u) => u.valor === unidad)?.titulo.toLowerCase()}
+        </p>
+        {nStock !== null && nMinimo !== null && (
+          <>
+            <Nivel
+              actual={nStock}
+              minimo={nMinimo}
+              capacidad={nCapacidad}
+              grueso
+            />
+            <p className="text-sm text-chocolate">
+              Hay <strong>{cantidad(nStock)}</strong>
+              {nCapacidad ? ` de ${cantidad(nCapacidad)}` : ""}.{" "}
+              {nMinimo > 0
+                ? `Te avisa cuando baje de ${cantidad(nMinimo)}.`
+                : "No avisará cuando se acabe."}
+            </p>
+            {yaBajo && (
+              <p className="text-sm font-semibold text-fucsia-700">
+                Ya está en el mínimo: aparecerá como «por reponer».
+              </p>
+            )}
+          </>
+        )}
+      </section>
+
       <Aviso estado={estado} />
       <BotonGuardar>Crear insumo</BotonGuardar>
     </form>

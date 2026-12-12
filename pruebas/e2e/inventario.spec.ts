@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { elegir, ingresar, irA } from "./ayudas";
+import { ingresar, irA } from "./ayudas";
 
 test.describe("inventario: materia prima (administración)", () => {
   test("crea un insumo con tipo y capacidad, registra un ingreso y un conteo físico", async ({
@@ -14,11 +14,11 @@ test.describe("inventario: materia prima (administración)", () => {
     await page.getByRole("link", { name: "Nuevo insumo" }).click();
 
     await page.getByLabel("Nombre").fill(nombre);
-    await elegir(page, "Unidad", "Mililitros (ml)");
-    await page.getByLabel("Stock inicial").fill("1500");
-    await page.getByLabel("Stock mínimo").fill("500");
-    await page.getByLabel("Capacidad de bodega").fill("400");
-    await elegir(page, "Tipo", "Lácteos y cremas");
+    await page.getByText("Por volumen", { exact: true }).click();
+    await page.getByLabel("Cantidad que tienes ahora").fill("1500");
+    await page.getByLabel("Avisarme cuando quede menos de").fill("500");
+    await page.getByLabel("Lo que cabe en la bodega (opcional)").fill("400");
+    await page.getByText("Lácteos y cremas", { exact: true }).click();
     await page.getByRole("button", { name: "Crear insumo" }).click();
     await expect(
       page.getByText(
@@ -26,7 +26,7 @@ test.describe("inventario: materia prima (administración)", () => {
       ),
     ).toBeVisible();
 
-    await page.getByLabel("Capacidad de bodega").fill("5000");
+    await page.getByLabel("Lo que cabe en la bodega (opcional)").fill("5000");
     await page.getByRole("button", { name: "Crear insumo" }).click();
 
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
