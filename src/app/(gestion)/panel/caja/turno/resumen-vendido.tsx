@@ -8,16 +8,7 @@ const ventas = (n: number) => (n === 1 ? "1 venta" : `${n} ventas`);
  * ventas, no el efectivo del cajón: el cierre se sigue contando a ciegas
  * (no se muestran el fondo, las entradas ni las salidas sumadas).
  */
-export function ResumenVendido({
-  caja,
-  r,
-  yo,
-}: {
-  caja: string;
-  r: ResumenTurno;
-  /** Lo que cobré yo, si en la caja cobró más de una persona. */
-  yo: { ventas: number; totalCentavos: number } | null;
-}) {
+export function ResumenVendido({ caja, r }: { caja: string; r: ResumenTurno }) {
   const total =
     r.efectivoCentavos + r.tarjetaCentavos + r.transferenciaCentavos;
   const efectivoVentas = r.ventas - r.tarjetaVentas - r.transferenciaVentas;
@@ -58,17 +49,6 @@ export function ResumenVendido({
             </dd>
           </div>
         ))}
-        {yo && (
-          <div className="min-w-0 sm:border-l sm:border-chocolate/10 sm:pl-6">
-            <dt className="text-xs text-chocolate-600">Cobrado por ti</dt>
-            <dd className="font-semibold tabular-nums">
-              {formatearDolares(yo.totalCentavos)}
-              <span className="ml-1 text-xs font-normal text-chocolate-600 max-sm:hidden">
-                {ventas(yo.ventas)}
-              </span>
-            </dd>
-          </div>
-        )}
         {r.anuladas > 0 && (
           <div className="min-w-0">
             <dt className="text-xs text-chocolate-600">Anuladas</dt>

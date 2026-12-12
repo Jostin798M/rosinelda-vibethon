@@ -1,26 +1,25 @@
 import { expect, test } from "@playwright/test";
-import { elegir, entrarACaja, ingresar, irA, pasarmeACaja } from "./ayudas";
+import { elegir, entrarACaja, ingresar, irA } from "./ayudas";
 
 test.describe("cuadre de caja", () => {
-  test("se cambia de caja llevando efectivo, cuenta y cierra; queda en el historial", async ({
+  test("lleva efectivo a otra caja, cuenta y cierra; queda en el historial", async ({
     page,
     browser,
   }, info) => {
     test.skip(info.project.name !== "computador", "Abre y cierra cajas");
     test.slow();
-    // Luis: las demás pruebas de caja usan a Mayra en la Caja 1.
+    // Mayra está en la Caja 1 (la usan las demás pruebas); Luis en la 2.
+    const mayra = await browser.newPage();
+    await ingresar(mayra, "cajero");
+    await entrarACaja(mayra, "Caja 1");
+    await mayra.close();
     await ingresar(page, "cajero2");
-    await entrarACaja(page, "Caja 1");
-    await expect(page.getByText("Estás en Caja 1")).toBeAttached();
-
-    // Se pasa a la Caja 2 (la abre con $10 si está cerrada).
-    await pasarmeACaja(page, "Caja 2", "10");
-    await expect(page.getByText("Estás en Caja 2")).toBeAttached();
+    await entrarACaja(page, "Caja 2");
 
     // Lleva $4 a la Caja 1.
     await page.getByRole("button", { name: "Efectivo" }).click();
     const efectivo = page.getByRole("dialog", { name: "Efectivo de Caja 2" });
-    await efectivo.getByText("Llevar a otra caja").click();
+    await efectivo.getByText("Llevar a otra caja", { exact: true }).click();
     await elegir(efectivo, "¿A qué caja?", /^Caja 1/);
     await efectivo.getByLabel("Monto").fill("1");
     await efectivo.getByRole("button", { name: "Llevar el efectivo" }).click();

@@ -69,7 +69,7 @@ export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
           </p>
           {puesto && (
             <p className="text-sm text-leche/70">
-              Desde las {hora.format(puesto.desde)}
+              Abierta desde las {hora.format(puesto.abiertoEn)}
             </p>
           )}
         </div>

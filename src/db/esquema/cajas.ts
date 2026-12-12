@@ -114,19 +114,24 @@ export const movimientoCaja = sqliteTable(
 );
 
 /**
- * En qué caja (turno abierto) está cada cajero ahora. Una fila por
- * persona: elegir otra caja o intercambiar la cambia. Si el turno se
- * cierra, la fila queda pero ya no cuenta (el turno no está abierto).
+ * En qué caja (turno abierto) está cada cajero ahora. Regla: una persona
+ * por caja y una caja por persona (una fila por persona y por turno). Al
+ * cerrar la caja la fila se borra; cambiarse de caja mueve el turno
+ * entero (el cajón va con su dueño), así que la fila no cambia.
  */
-export const puestoCaja = sqliteTable("puesto_caja", {
-  usuarioId: text()
-    .primaryKey()
-    .references(() => usuario.id, { onDelete: "cascade" }),
-  turnoId: integer()
-    .notNull()
-    .references(() => turnoCaja.id, { onDelete: "restrict" }),
-  desde: fecha().notNull(),
-});
+export const puestoCaja = sqliteTable(
+  "puesto_caja",
+  {
+    usuarioId: text()
+      .primaryKey()
+      .references(() => usuario.id, { onDelete: "cascade" }),
+    turnoId: integer()
+      .notNull()
+      .references(() => turnoCaja.id, { onDelete: "restrict" }),
+    desde: fecha().notNull(),
+  },
+  (t) => [uniqueIndex("puesto_un_cajero_por_turno").on(t.turnoId)],
+);
 
 export const MOTIVOS_CAMBIO_PUESTO = ["entra", "intercambio"] as const;
 

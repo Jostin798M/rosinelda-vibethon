@@ -383,10 +383,8 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{c.nombre}</span>
                       <span className="block truncate text-sm text-chocolate-600">
-                        {c.cajeros.length > 0
-                          ? c.cajeros.join(" y ")
-                          : "Sin nadie atendiendo"}{" "}
-                        · desde las{" "}
+                        {c.ocupante?.nombre ?? "Sin nadie, falta cerrarla"} ·
+                        desde las{" "}
                         {c.turno ? hora.format(c.turno.abiertoEn) : ""}
                       </span>
                     </span>

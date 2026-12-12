@@ -1,46 +1,19 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { BurbujaAyuda } from "@/components/ui/burbuja-ayuda";
 import { Flecha } from "@/components/ui/flecha";
-import { Aviso, Campo } from "@/components/ui/formulario";
+import { Aviso } from "@/components/ui/formulario";
 import { Avatar } from "@/components/usuarios/avatar";
-import type { CajaConTurno, CajeroEnCaja } from "@/datos/cajas";
-import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
+import type { CajaConTurno } from "@/datos/cajas";
+import { ESTADO_INICIAL } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
-import {
-  abrirCajaAccion,
-  elegirCajaAccion,
-  intercambiarAccion,
-} from "../turno-acciones";
-
-/**
- * Lo que se puede hacer al pasarse a otra caja:
- * - llevar: me llevo mi cajón (dinero y ventas) a una caja libre.
- * - abrir: abro una caja libre con un fondo nuevo; la mía sigue abierta.
- * - cambio: me cambio con alguien y cada quien se lleva su cajón.
- * - puesto: me cambio con alguien y el dinero se queda en cada caja.
- * - unirme: atiendo en esa caja, con su mismo cajón.
- */
-type Opcion = "llevar" | "abrir" | "cambio" | "puesto" | "unirme";
+import { cambiarmeDeCajaAccion } from "../turno-acciones";
 
 const nombreCorto = (n: string) => n.split(/\s+/)[0];
 
 const claseTarjeta =
-  "flex cursor-pointer gap-3 rounded-2xl border-2 border-transparent bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] transition-colors hover:border-chocolate/20 has-checked:border-chocolate has-focus-visible:outline-2";
-
-function Paso({ n, titulo }: { n: number; titulo: string }) {
-  return (
-    <h3 className="mb-3 flex items-center gap-2.5 text-lg">
-      <span
-        aria-hidden="true"
-        className="grid size-7 shrink-0 place-items-center rounded-full bg-chocolate font-titulo text-base text-crema"
-      >
-        {n}
-      </span>
-      {titulo}
-    </h3>
-  );
-}
+  "flex gap-3 rounded-2xl border-2 border-transparent bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] transition-colors";
 
 /** Un círculo marcado o vacío, para que se vea cuál está elegida. */
 function Marca() {
@@ -55,64 +28,34 @@ function Marca() {
 }
 
 /**
- * Pasarse a otra caja, en tres pasos: a qué caja, qué pasa con el dinero
- * (solo las opciones que tienen sentido para esa caja) y una frase final
- * que dice exactamente lo que va a pasar antes de confirmar.
+ * Cambiarse de caja. Hay una sola forma: te llevas tu cajón (el fondo,
+ * tus ventas y el efectivo) a la otra caja. Si está libre, la ocupas; si
+ * la usa un compañero, se intercambian y cada uno sigue con su cajón.
  */
 export function CambiarCaja({
   actual,
   cajas,
-  yo,
-  otros,
+  cajon,
   alTerminar,
 }: {
   actual: { id: number; nombre: string };
   cajas: CajaConTurno[];
-  yo: CajeroEnCaja | null;
-  otros: CajeroEnCaja[];
+  /** Lo que llevas en tu cajón ahora. */
+  cajon: { ventas: number; totalCentavos: number };
   alTerminar: () => void;
 }) {
   const destinos = cajas.filter((c) => c.id !== actual.id);
+  // Abierta sin nadie: el cajón de alguien que se fue; no se usa.
+  const sePuede = (c: CajaConTurno) => !c.turno || c.ocupante !== null;
+  const posibles = destinos.filter(sePuede);
   const [cajaId, setCajaId] = useState<number | null>(
-    destinos.length === 1 ? destinos[0].id : null,
+    posibles.length === 1 ? posibles[0].id : null,
   );
-  const destino = destinos.find((c) => c.id === cajaId) ?? null;
-  // Quién atiende en la caja elegida (sin contar a los de mi propio turno).
-  const alla = destino?.turno
-    ? otros.filter((o) => o.turnoId === destino.turno?.id)
-    : [];
-  const [conId, setConId] = useState<string | null>(null);
-  const con = alla.find((o) => o.usuarioId === conId) ?? alla[0] ?? null;
-
-  const opciones: Opcion[] = !destino
-    ? []
-    : !destino.turno
-      ? ["llevar", "abrir"]
-      : con
-        ? ["cambio", "puesto", "unirme"]
-        : ["unirme"];
-  const [elegida, setElegida] = useState<Opcion | null>(null);
-  const opcion = elegida && opciones.includes(elegida) ? elegida : opciones[0];
+  const destino = posibles.find((c) => c.id === cajaId) ?? null;
+  const con = destino?.ocupante ?? null;
 
   const [estado, enviar, enviando] = useActionState(
-    async (previo: EstadoAccion, datos: FormData): Promise<EstadoAccion> => {
-      if (!destino || !opcion) return previo;
-      switch (opcion) {
-        case "llevar":
-          datos.set("modo", "todo");
-          return intercambiarAccion(`c:${destino.id}`, previo, datos);
-        case "cambio":
-          datos.set("modo", "todo");
-          return intercambiarAccion(`u:${con?.usuarioId}`, previo, datos);
-        case "puesto":
-          datos.set("modo", "puesto");
-          return intercambiarAccion(`u:${con?.usuarioId}`, previo, datos);
-        case "abrir":
-          return abrirCajaAccion(destino.id, previo, datos);
-        case "unirme":
-          return elegirCajaAccion(destino.id);
-      }
-    },
+    cambiarmeDeCajaAccion.bind(null, destino?.id ?? 0),
     ESTADO_INICIAL,
   );
   useEffect(() => {
@@ -128,63 +71,43 @@ export function CambiarCaja({
     );
   }
 
-  const otroNombre = con ? nombreCorto(con.nombre) : "";
-  const textos: Record<Opcion, { titulo: string; detalle: string }> = {
-    llevar: {
-      titulo: "Me llevo mi dinero",
-      detalle: `Tu cajón (dinero y ventas) se va contigo a ${destino?.nombre}. ${actual.nombre} queda libre.`,
-    },
-    abrir: {
-      titulo: `Abro ${destino?.nombre} con dinero nuevo`,
-      detalle: `Empiezas con un fondo nuevo. ${actual.nombre} sigue abierta con su dinero: alguien debe cerrarla.`,
-    },
-    cambio: {
-      titulo: `Me cambio con ${otroNombre}, cada quien con su dinero`,
-      detalle: `Tú te llevas tu cajón y ${otroNombre} el suyo. Cada uno cuadra lo suyo al cerrar. Es lo más común.`,
-    },
-    puesto: {
-      titulo: `Me cambio con ${otroNombre}, el dinero se queda`,
-      detalle:
-        "Solo cambian las personas: el dinero se queda en cada caja. Cada factura dice quién cobró.",
-    },
-    unirme: {
-      titulo: con
-        ? `Atiendo junto a ${otroNombre}`
-        : `Atiendo en ${destino?.nombre}`,
-      detalle: `Cobras en ${destino?.nombre} con su mismo cajón. ${actual.nombre} sigue abierta.`,
-    },
-  };
-  const confirmar: Record<Opcion, string> = {
-    llevar: `Pasarme a ${destino?.nombre} con mi dinero`,
-    abrir: `Abrir ${destino?.nombre} y pasarme`,
-    cambio: `Cambiarme con ${otroNombre}`,
-    puesto: `Cambiarme con ${otroNombre}`,
-    unirme: `Pasarme a ${destino?.nombre}`,
-  };
+  const lleva = `${cajon.ventas === 1 ? "1 venta" : `${cajon.ventas} ventas`}, ${formatearDolares(cajon.totalCentavos)} cobrados`;
 
   return (
     <form action={enviar} className="space-y-6">
       <section>
-        <Paso n={1} titulo="¿A qué caja vas?" />
+        <h3 className="mb-3 flex items-center gap-2 text-lg">
+          ¿A qué caja vas?
+          <BurbujaAyuda titulo="Cómo funciona el cambio de caja">
+            <p>
+              Tu cajón va contigo: el fondo con el que abriste, tus ventas y el
+              efectivo. Lo que cobraste sigue siendo tuyo al cerrar.
+            </p>
+            <p>
+              Si la caja está libre, la ocupas y la tuya queda libre. Si la usa
+              un compañero, se intercambian: esa persona pasa a tu caja con su
+              propio cajón.
+            </p>
+            <p>Solo una persona por caja.</p>
+          </BurbujaAyuda>
+        </h3>
         <fieldset>
           <legend className="sr-only">Caja de destino</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {destinos.map((c) => {
-              const gente = c.turno
-                ? otros.filter((o) => o.turnoId === c.turno?.id)
-                : [];
+              const usable = sePuede(c);
               return (
-                <label key={c.id} className={`group ${claseTarjeta}`}>
+                <label
+                  key={c.id}
+                  className={`group ${claseTarjeta} ${usable ? "cursor-pointer hover:border-chocolate/20 has-checked:border-chocolate has-focus-visible:outline-2" : "opacity-60"}`}
+                >
                   <input
                     type="radio"
                     name="caja-destino"
                     value={c.id}
                     checked={cajaId === c.id}
-                    onChange={() => {
-                      setCajaId(c.id);
-                      setElegida(null);
-                      setConId(null);
-                    }}
+                    disabled={!usable}
+                    onChange={() => setCajaId(c.id)}
                     className="sr-only"
                   />
                   <Marca />
@@ -192,29 +115,27 @@ export function CambiarCaja({
                     <span className="flex items-center gap-2">
                       <span className="font-titulo text-xl">{c.nombre}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.turno ? "bg-verde/15 text-verde" : "bg-crema-300 text-chocolate-600"}`}
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${!c.turno ? "bg-crema-300 text-chocolate-600" : c.ocupante ? "bg-verde/15 text-verde" : "bg-fucsia-50 text-fucsia-700"}`}
                       >
-                        {c.turno ? "Abierta" : "Libre"}
+                        {!c.turno
+                          ? "Libre"
+                          : c.ocupante
+                            ? "En uso"
+                            : "Sin cerrar"}
                       </span>
                     </span>
                     <span className="mt-1 flex items-center gap-2 text-sm text-chocolate-600">
-                      {gente.length > 0 ? (
+                      {c.ocupante ? (
                         <>
-                          <span className="flex -space-x-2">
-                            {gente.map((g) => (
-                              <Avatar
-                                key={g.usuarioId}
-                                avatar={g.avatar}
-                                nombre={g.nombre}
-                                className="size-7 text-xs ring-2 ring-papel"
-                              />
-                            ))}
-                          </span>
-                          Atiende{" "}
-                          {gente.map((g) => nombreCorto(g.nombre)).join(" y ")}
+                          <Avatar
+                            avatar={c.ocupante.avatar}
+                            nombre={c.ocupante.nombre}
+                            className="size-7 text-xs"
+                          />
+                          La usa {nombreCorto(c.ocupante.nombre)}
                         </>
                       ) : c.turno ? (
-                        "Abierta, sin nadie atendiendo"
+                        "Quedó abierta sin nadie: primero hay que cerrarla"
                       ) : (
                         "Nadie la está usando"
                       )}
@@ -227,132 +148,32 @@ export function CambiarCaja({
         </fieldset>
       </section>
 
-      {destino && opcion && (
+      {destino && (
         <section
           key={destino.id}
           className="animate-[aparecer_0.2s_var(--ease-suave)]"
         >
-          <Paso n={2} titulo="¿Qué pasa con tu dinero?" />
-          {alla.length > 1 && (
-            <fieldset className="mb-3">
-              <legend className="mb-2 text-sm font-semibold">
-                ¿Con quién?
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {alla.map((o) => (
-                  <label
-                    key={o.usuarioId}
-                    className="flex cursor-pointer items-center gap-2 rounded-full border border-chocolate/20 py-1 pr-4 pl-1 text-sm font-semibold has-checked:border-chocolate has-checked:bg-chocolate has-checked:text-crema"
-                  >
-                    <input
-                      type="radio"
-                      name="con-quien"
-                      value={o.usuarioId}
-                      checked={con?.usuarioId === o.usuarioId}
-                      onChange={() => setConId(o.usuarioId)}
-                      className="sr-only"
-                    />
-                    <Avatar
-                      avatar={o.avatar}
-                      nombre={o.nombre}
-                      className="size-7 text-xs"
-                    />
-                    {o.nombre}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          <fieldset>
-            <legend className="sr-only">Qué pasa con el dinero</legend>
-            <div className="space-y-2">
-              {opciones.map((o) => (
-                <label key={o} className={`group ${claseTarjeta}`}>
-                  <input
-                    type="radio"
-                    name="opcion"
-                    value={o}
-                    checked={opcion === o}
-                    onChange={() => setElegida(o)}
-                    className="sr-only"
-                  />
-                  <Marca />
-                  <span>
-                    <span className="block font-semibold">
-                      {textos[o].titulo}
-                    </span>
-                    <span className="block text-sm text-chocolate-600">
-                      {textos[o].detalle}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          {opcion === "abrir" && (
-            <div className="mt-4">
-              <Campo
-                etiqueta="Fondo para dar vuelto"
-                nombre="fondo"
-                sufijo="USD"
-                inputMode="decimal"
-                placeholder="20,00"
-                ayuda={`El efectivo que pones en el cajón de ${destino.nombre} al empezar.`}
-                estado={estado}
-              />
-            </div>
-          )}
-          {opcion === "puesto" && con && (
-            <div className="mt-4 space-y-2">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Campo
-                  etiqueta={`Tú llevas a ${destino.nombre}`}
-                  nombre="llevo"
-                  sufijo="USD"
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  estado={estado}
-                />
-                <Campo
-                  etiqueta={`${otroNombre} lleva a ${actual.nombre}`}
-                  nombre="trae"
-                  sufijo="USD"
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  estado={estado}
-                />
-              </div>
-              <p className="text-sm text-chocolate-600">
-                Déjalo vacío si nadie se lleva efectivo. Si alguien lo hace, se
-                anota y las dos cajas cuadran.
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
-      {destino && opcion && (
-        <section className="animate-[aparecer_0.2s_var(--ease-suave)]">
-          <Paso n={3} titulo="Revisa y confirma" />
-          <div className="flex items-center gap-3 rounded-2xl bg-fucsia-50 p-4">
-            {yo && (
-              <Avatar
-                avatar={yo.avatar}
-                nombre={yo.nombre}
-                className="size-11"
-              />
+          <h3 className="mb-3 text-lg">Esto es lo que va a pasar</h3>
+          <ul className="space-y-2 rounded-2xl bg-fucsia-50 p-4 text-sm">
+            <li>
+              Tú pasas a <strong>{destino.nombre}</strong> con tu cajón ({lleva}
+              ).
+            </li>
+            {con ? (
+              <li>
+                {nombreCorto(con.nombre)} pasa a{" "}
+                <strong>{actual.nombre}</strong> con su propio cajón.
+              </li>
+            ) : (
+              <li>
+                <strong>{actual.nombre}</strong> queda libre.
+              </li>
             )}
-            <p className="text-sm">
-              <Resumen
-                opcion={opcion}
-                desde={actual.nombre}
-                hacia={destino.nombre}
-                con={otroNombre}
-                yo={yo}
-              />
-            </p>
-          </div>
+            <li>
+              Al cerrar, cada uno cuenta su propio dinero. No hay que mover
+              efectivo de una caja a otra.
+            </li>
+          </ul>
           <div className="mt-4">
             <Aviso estado={estado} />
           </div>
@@ -361,66 +182,14 @@ export function CambiarCaja({
             disabled={enviando}
             className="mt-2 h-14 w-full rounded-full bg-fucsia-700 px-6 text-lg font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
           >
-            {enviando ? "Cambiando…" : confirmar[opcion]}
+            {enviando
+              ? "Cambiando…"
+              : con
+                ? `Cambiarme con ${nombreCorto(con.nombre)}`
+                : `Pasarme a ${destino.nombre}`}
           </button>
         </section>
       )}
     </form>
   );
-}
-
-/** La frase final: qué va a pasar, con las cajas en negrita. */
-function Resumen({
-  opcion,
-  desde,
-  hacia,
-  con,
-  yo,
-}: {
-  opcion: Opcion;
-  desde: string;
-  hacia: string;
-  con: string;
-  yo: CajeroEnCaja | null;
-}) {
-  const lleva = yo
-    ? ` (${yo.ventas === 1 ? "1 venta" : `${yo.ventas} ventas`}, ${formatearDolares(yo.totalCentavos)})`
-    : "";
-  switch (opcion) {
-    case "llevar":
-      return (
-        <>
-          Te pasas de {desde} a <strong>{hacia}</strong> con tu dinero y tus
-          ventas{lleva}. {desde} queda libre.
-        </>
-      );
-    case "abrir":
-      return (
-        <>
-          Abres <strong>{hacia}</strong> con el fondo que escribas y cobras ahí.{" "}
-          {desde} sigue abierta.
-        </>
-      );
-    case "cambio":
-      return (
-        <>
-          Tú pasas a <strong>{hacia}</strong> con tu cajón{lleva} y {con} pasa a{" "}
-          <strong>{desde}</strong> con el suyo.
-        </>
-      );
-    case "puesto":
-      return (
-        <>
-          Tú pasas a <strong>{hacia}</strong> y {con} a <strong>{desde}</strong>
-          . El dinero se queda donde está.
-        </>
-      );
-    case "unirme":
-      return (
-        <>
-          Desde ahora cobras en <strong>{hacia}</strong>
-          {con ? ` junto a ${con}` : ""}. {desde} sigue abierta.
-        </>
-      );
-  }
 }

@@ -120,6 +120,13 @@
       "when": 1797062073948,
       "tag": "0016_lotes_y_mermas",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797066795657,
+      "tag": "0017_un_cajero_por_caja",
+      "breakpoints": true
     }
   ]
 }

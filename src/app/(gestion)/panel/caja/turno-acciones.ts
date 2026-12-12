@@ -7,9 +7,8 @@ import {
   cerrarTurno,
   entrarATurno,
   esquemaMovimiento,
-  intercambiarCajas,
   mudarTurno,
-  puestoDe,
+  ocupanteDe,
   registrarMovimiento,
   trasladarEfectivo,
   turnoAbierto,
@@ -44,7 +43,7 @@ function monto(texto: string, campo: string, valores: Record<string, string>) {
   }
 }
 
-/** «Estoy en esta caja» (ya abierta). */
+/** Entrar a una caja que quedó abierta sin nadie (para seguir o cerrarla). */
 export async function elegirCajaAccion(cajaId: number): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("venta:crear");
   try {
@@ -58,7 +57,7 @@ export async function elegirCajaAccion(cajaId: number): Promise<EstadoAccion> {
   return exito("Listo.");
 }
 
-/** Abre la caja con su fondo y la deja como la de este dispositivo. */
+/** Abre una caja libre con su fondo y deja al cajero en ella. */
 export async function abrirCajaAccion(
   cajaId: number,
   _p: EstadoAccion,
@@ -163,64 +162,26 @@ export async function cerrarCajaAccion(
 }
 
 /**
- * Pasarse a otra caja. «destino» es «u:<id>» (alguien en otra caja) o
- * «c:<id>» (una caja libre). Modo «todo»: el cajón (turno con su dinero
- * y ventas) va con cada quien. Modo «puesto»: solo cambian las personas;
- * si alguien se lleva efectivo, se anota como traslado.
+ * Cambiarse de caja: la única forma. El cajero se lleva su cajón (fondo,
+ * ventas y efectivo) a la otra caja. Si está libre, la ocupa; si la usa
+ * un compañero, se intercambian y cada uno sigue con su propio cajón.
  */
-export async function intercambiarAccion(
-  destino: string,
+export async function cambiarmeDeCajaAccion(
+  haciaCajaId: number,
   _p: EstadoAccion,
-  formData: FormData,
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("venta:crear");
-  const valores = textos(formData);
-  const [tipo, id = ""] = destino.split(":");
-  const modo = tipo === "c" || valores.modo !== "puesto" ? "todo" : "puesto";
   try {
-    if (modo === "todo") {
-      let haciaCajaId = Number(id);
-      let con = "";
-      if (tipo === "u") {
-        const otro = await puestoDe(db, id);
-        if (!otro)
-          throw new ErrorDeNegocio(
-            "La otra persona ya no está en una caja abierta.",
-          );
-        haciaCajaId = otro.cajaId;
-        con = (await nombreDe(id)) ?? "";
-      }
-      const r = await mudarTurno(db, { usuarioId: user.id, haciaCajaId });
-      revalidatePath("/panel", "layout");
-      return exito(
-        r.intercambio
-          ? `Listo: tu cajón está en ${r.hacia}${con ? ` y el de ${con.split(" ")[0]} en ${r.desde}` : ""}. Cada uno cuadra lo suyo.`
-          : `Listo: tu cajón pasó de ${r.desde} a ${r.hacia}.`,
-      );
-    }
-    const llevo = monto(valores.llevo ?? "", "llevo", valores);
-    if (llevo.error) return llevo.error;
-    const trae = monto(valores.trae ?? "", "trae", valores);
-    if (trae.error) return trae.error;
-    const r = await intercambiarCajas(db, {
-      usuarioId: user.id,
-      conUsuarioId: id,
-      llevoCentavos: llevo.centavos,
-      traeCentavos: trae.centavos,
-    });
+    const t = await turnoAbierto(db, haciaCajaId);
+    const con = t ? await ocupanteDe(db, t.id) : null;
+    const r = await mudarTurno(db, { usuarioId: user.id, haciaCajaId });
     revalidatePath("/panel", "layout");
     return exito(
-      `Listo: ahora estás en ${r.yoAhora} y ${r.otroNombre} en ${r.otroAhora}.`,
+      r.intercambio
+        ? `Listo: tu cajón está en ${r.hacia}${con ? ` y el de ${con.nombre.split(" ")[0]} en ${r.desde}` : ""}. Cada uno cuadra lo suyo.`
+        : `Listo: tu cajón pasó de ${r.desde} a ${r.hacia}. ${r.desde} quedó libre.`,
     );
   } catch (error) {
-    return fallo(error, valores);
+    return fallo(error);
   }
-}
-
-async function nombreDe(id: string) {
-  const u = await db.query.usuario.findFirst({
-    where: (u, { eq }) => eq(u.id, id),
-    columns: { name: true },
-  });
-  return u?.name;
 }
