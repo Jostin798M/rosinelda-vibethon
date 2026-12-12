@@ -35,7 +35,6 @@ import {
   venta,
   ventaDetalle,
 } from "@/db/esquema";
-import { formatearCantidad } from "@/lib/cantidades";
 import {
   calcularTotales,
   calcularVuelto,
@@ -43,6 +42,7 @@ import {
   ErrorDinero,
   type Totales,
 } from "@/lib/dinero";
+import { repartirUnidades, textoDeFaltantes } from "@/lib/faltantes";
 import {
   esCedulaValida,
   esPasaporteValido,
@@ -354,9 +354,11 @@ async function idCliente(tx: Tx, c: ClienteFactura) {
 
 /**
  * Qué insumos se descuentan del pedido, según las recetas y sin lo que
- * el cliente no quiso. Si se acepta vender con faltantes, se descuenta
- * solo lo que hay (la bodega nunca queda en negativo) y se anota lo que
- * faltó; un producto sin ninguno de sus insumos sigue sin poder venderse.
+ * el cliente no quiso. Si se acepta vender con faltantes, se reparte
+ * unidad por unidad lo que hay (ver lib/faltantes): cada unidad lleva
+ * la porción completa de un ingrediente o no lo lleva, la bodega nunca
+ * queda en negativo y se anota cuántas salieron sin qué. Una unidad sin
+ * ninguno de sus ingredientes no se puede vender.
  */
 async function consumoDeInsumos(
   tx: Tx,
@@ -370,49 +372,55 @@ async function consumoDeInsumos(
       insumoId: receta.insumoId,
       cantidad: receta.cantidad,
       nombre: insumo.nombre,
-      unidad: insumo.unidad,
       stock: insumo.stockActual,
       producto: producto.nombre,
     })
     .from(receta)
     .innerJoin(insumo, eq(insumo.id, receta.insumoId))
     .innerJoin(producto, eq(producto.id, receta.productoId))
-    .where(inArray(receta.productoId, ids));
+    .where(inArray(receta.productoId, ids))
+    .orderBy(asc(insumo.nombre));
   const nombres = new Map(filas.map((f) => [f.insumoId, f.nombre]));
   const stock = new Map(filas.map((f) => [f.insumoId, f.stock]));
-  const unidad = new Map(filas.map((f) => [f.insumoId, f.unidad]));
-  const necesita = new Map<number, number>();
+  const consumo = new Map<number, number>();
+  const faltantes: string[] = [];
+
+  if (!conFaltantes) {
+    // Todo o nada: moverStock falla si algo no alcanza.
+    for (const l of lineas) {
+      const sin = new Set(l.sin ?? []);
+      for (const f of filas)
+        if (f.productoId === l.productoId && !sin.has(f.insumoId))
+          consumo.set(
+            f.insumoId,
+            (consumo.get(f.insumoId) ?? 0) + f.cantidad * l.cantidad,
+          );
+    }
+    return { consumo, faltantes, nombres };
+  }
+
+  const restante = new Map(stock);
   for (const l of lineas) {
     const sin = new Set(l.sin ?? []);
     const partes = filas.filter(
       (f) => f.productoId === l.productoId && !sin.has(f.insumoId),
     );
-    if (
-      conFaltantes &&
-      partes.length > 0 &&
-      partes.every((f) => (stock.get(f.insumoId) ?? 0) < f.cantidad)
-    )
+    const { grupos, vacias } = repartirUnidades(partes, l.cantidad, restante);
+    if (vacias > 0) {
+      const nombre = filas.find((f) => f.productoId === l.productoId)?.producto;
       throw new ErrorDeNegocio(
-        `«${partes[0].producto}» está agotado: no hay ninguno de sus ingredientes.`,
-      );
-    for (const f of partes)
-      necesita.set(
-        f.insumoId,
-        (necesita.get(f.insumoId) ?? 0) + f.cantidad * l.cantidad,
-      );
-  }
-  const consumo = new Map<number, number>();
-  const faltantes: string[] = [];
-  for (const [id, n] of necesita) {
-    const hay = stock.get(id) ?? 0;
-    const usa = conFaltantes ? Math.min(n, hay) : n;
-    if (usa > 0) consumo.set(id, usa);
-    if (usa < n) {
-      const u = unidad.get(id);
-      faltantes.push(
-        `${(nombres.get(id) ?? "").toLowerCase()}${u ? ` (${formatearCantidad(n - usa, u)})` : ""}`,
+        vacias === l.cantidad
+          ? `«${nombre}» está agotado: no hay ninguno de sus ingredientes.`
+          : `Solo alcanza para ${l.cantidad - vacias} de «${nombre}»: las demás no tendrían ningún ingrediente.`,
       );
     }
+    const texto = textoDeFaltantes(grupos);
+    if (texto)
+      faltantes.push(`${partes[0]?.producto ?? "Producto"} (${texto})`);
+  }
+  for (const [id, hay] of stock) {
+    const usa = hay - (restante.get(id) ?? hay);
+    if (usa > 0) consumo.set(id, usa);
   }
   return { consumo, faltantes, nombres };
 }

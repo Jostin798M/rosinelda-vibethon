@@ -7,8 +7,9 @@ import { asc, eq } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import { categoria, insumo, producto, receta } from "@/db/esquema";
 
-/** Con esta cantidad o menos, el producto aparece como «quedan pocas». */
-export const POCAS_PORCIONES = 5;
+import { POCAS_PORCIONES } from "@/lib/faltantes";
+
+export { POCAS_PORCIONES };
 
 export type EstadoDisponibilidad = "agotado" | "pocas" | "disponible";
 

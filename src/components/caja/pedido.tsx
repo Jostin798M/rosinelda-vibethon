@@ -9,6 +9,11 @@ import type {
   IngredienteCaja,
 } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
+import {
+  POCAS_PORCIONES,
+  repartirUnidades,
+  textoDeGrupo,
+} from "@/lib/faltantes";
 import { PARTES_DE_HELADO } from "@/lib/partes-helado";
 import { coincideBusqueda } from "@/lib/texto";
 import { ArmadorHelado } from "./armador";
@@ -44,28 +49,54 @@ export type Linea = {
 };
 
 /**
- * Para `unidades` de un producto (sin lo que el cliente no quiere): qué
- * ingredientes no alcanzan y si ya no se puede vender. Se puede vender
- * con algún ingrediente menos; si no hay ninguno, está agotado.
+ * Lo que va quedando en bodega con el pedido en pantalla, recorrido en
+ * orden como lo hará el cobro (varios productos comparten ingredientes,
+ * como los barquillos). Devuelve lo que queda por insumo y, por línea,
+ * cuántas unidades van completas y cuántas sin qué.
  */
-export function faltantesPara(
+export function simularPedido(
+  productos: readonly ProductoCaja[],
+  lineas: readonly Linea[],
+) {
+  const porId = new Map(productos.map((p) => [p.id, p]));
+  const restante = new Map<number, number>();
+  const grupos = lineas.map((l) => {
+    const receta = porId.get(l.productoId)?.receta;
+    if (!receta) return [];
+    const sin = l.sin ?? [];
+    return repartirUnidades(
+      receta.filter((r) => !sin.includes(r.insumoId)),
+      l.cantidad,
+      restante,
+    ).grupos;
+  });
+  return { restante, grupos };
+}
+
+/**
+ * Cómo está un producto con lo que queda (después del pedido): cuántas
+ * porciones completas, qué le faltaría a la próxima unidad y si ya no se
+ * puede vender (no habría ninguno de sus ingredientes).
+ */
+export function enVivo(
   p: ProductoCaja,
-  unidades: number,
+  restante: ReadonlyMap<number, number>,
   sin: readonly number[] = [],
 ) {
   if (!p.receta)
     return {
+      porciones: p.porciones,
       faltan: [],
-      agotado: p.estado === "agotado" || unidades > p.porciones,
+      agotado: p.estado === "agotado",
     };
   const receta = p.receta.filter((r) => !sin.includes(r.insumoId));
-  const faltan = receta.filter((r) => r.stock < r.cantidad * unidades);
-  return {
-    faltan,
-    agotado:
-      p.receta.length === 0 ||
-      (receta.length > 0 && faltan.length === receta.length),
-  };
+  if (receta.length === 0) return { porciones: 0, faltan: [], agotado: true };
+  const hay = (r: IngredienteCaja) => restante.get(r.insumoId) ?? r.stock;
+  const porciones = Math.min(
+    ...receta.map((r) => Math.floor(hay(r) / r.cantidad)),
+  );
+  const faltan = receta.filter((r) => hay(r) < r.cantidad).map((r) => r.nombre);
+  return { porciones, faltan, agotado: faltan.length === receta.length };
 }
 
 const minusculas = (r: { nombre: string }) => r.nombre.toLowerCase();
@@ -191,6 +222,7 @@ export function CatalogoCaja({
     ...new Map(catalogo.map((p) => [p.categoriaId, p.categoria])),
   ];
   const enPedido = unidadesPorProducto(lineas);
+  const { restante } = simularPedido(productos, lineas);
   const verArmar =
     sePuedeArmar &&
     !texto &&
@@ -299,6 +331,7 @@ export function CatalogoCaja({
             key={p.id}
             producto={p}
             enPedido={enPedido.get(p.id) ?? 0}
+            vivo={vivoDe(p, restante)}
             alAgregar={alAgregar}
           />
         ))}
@@ -313,6 +346,16 @@ export function CatalogoCaja({
 }
 
 /**
+ * El estado en vivo de un producto como texto («porciones|agotado|faltan…»):
+ * un valor simple, para que al agregar algo solo se vuelvan a dibujar las
+ * tarjetas que de verdad cambian.
+ */
+function vivoDe(p: ProductoCaja, restante: ReadonlyMap<number, number>) {
+  const v = enVivo(p, restante);
+  return [v.porciones, v.agotado ? 1 : 0, ...v.faltan].join("|");
+}
+
+/**
  * Una tarjeta del catálogo. Va aparte para que, al tocar un producto,
  * React vuelva a dibujar solo esa tarjeta y no las 60. Las que están
  * fuera de la pantalla no se pintan (content-visibility).
@@ -320,16 +363,20 @@ export function CatalogoCaja({
 function TarjetaCaja({
   producto: p,
   enPedido: n,
+  vivo,
   alAgregar,
 }: {
   producto: ProductoCaja;
   enPedido: number;
+  /** Cómo queda con lo que ya está en el pedido (ver vivoDe). */
+  vivo: string;
   alAgregar: (id: number) => void;
 }) {
-  const siguiente = faltantesPara(p, n + 1);
-  const agotado = siguiente.agotado;
+  const [porcionesTexto, agotadoTexto, ...faltanNombres] = vivo.split("|");
+  const porciones = Number(porcionesTexto);
+  const agotado = agotadoTexto === "1";
   // Se puede vender, pero con algún ingrediente menos.
-  const incompleto = agotado ? null : siguiente.faltan.map(minusculas);
+  const incompleto = agotado ? null : faltanNombres.map((x) => x.toLowerCase());
   // Por qué no se puede agregar más: el insumo que falta.
   const motivo = !agotado
     ? null
@@ -375,13 +422,13 @@ function TarjetaCaja({
               {p.promocion.etiqueta ?? "Promo"}
             </span>
           )}
-          {(p.estado !== "disponible" || incompleto?.length) && (
+          {(agotado || incompleto?.length || porciones <= POCAS_PORCIONES) && (
             <span className="absolute bottom-2 left-2 rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
               {agotado
                 ? "Agotado"
                 : incompleto?.length
                   ? "Incompleto"
-                  : `Quedan ${p.porciones}`}
+                  : `Quedan ${porciones}`}
             </span>
           )}
         </span>
@@ -450,7 +497,7 @@ export function ListaPedido({
   const helados = [
     ...new Set(lineas.flatMap((l) => (l.grupo ? [l.grupo] : []))),
   ];
-  const usados = unidadesPorProducto(lineas);
+  const simulado = simularPedido(productos, lineas);
   return (
     <ul className="divide-y divide-chocolate/10">
       {helados.map((g, i) => {
@@ -496,94 +543,111 @@ export function ListaPedido({
           </li>
         );
       })}
-      {lineas
-        .filter((l) => !l.grupo)
-        .map((l) => {
-          const p = porId.get(l.productoId);
-          if (!p) return null;
-          const sin = l.sin ?? [];
-          const unidades = usados.get(p.id) ?? 0;
-          const faltan = faltantesPara(p, unidades, sin).faltan.map(minusculas);
-          const tope = faltantesPara(p, unidades + 1, sin).agotado;
-          const quitados = (p.receta ?? []).filter((r) =>
-            sin.includes(r.insumoId),
-          );
-          return (
-            <li key={l.productoId} className="space-y-2 py-3">
-              <div className="flex items-center gap-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">
-                    {p.nombre}
+      {lineas.map((l, indice) => {
+        if (l.grupo) return null;
+        const p = porId.get(l.productoId);
+        if (!p) return null;
+        const sin = l.sin ?? [];
+        const grupos = simulado.grupos[indice] ?? [];
+        const conFaltas = grupos.filter((g) => g.faltan.length > 0);
+        const tope = enVivo(p, simulado.restante, sin).agotado;
+        const quitados = (p.receta ?? []).filter((r) =>
+          sin.includes(r.insumoId),
+        );
+        return (
+          <li key={l.productoId} className="space-y-2 py-3">
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{p.nombre}</span>
+                {quitados.length > 0 && (
+                  <span className="block text-sm font-semibold text-fucsia-700">
+                    Sin {enLista(quitados.map(minusculas))}
                   </span>
-                  {quitados.length > 0 && (
-                    <span className="block text-sm font-semibold text-fucsia-700">
-                      Sin {enLista(quitados.map(minusculas))}
+                )}
+                <span className="text-sm text-chocolate-600 tabular-nums">
+                  {formatearDolares(p.precioCentavos * l.cantidad)}
+                  {p.promocion && (
+                    <span className="ml-1.5 font-semibold text-fucsia-700">
+                      · {p.promocion.etiqueta ?? p.promocion.titulo}
                     </span>
                   )}
-                  <span className="text-sm text-chocolate-600 tabular-nums">
-                    {formatearDolares(p.precioCentavos * l.cantidad)}
-                    {p.promocion && (
-                      <span className="ml-1.5 font-semibold text-fucsia-700">
-                        · {p.promocion.etiqueta ?? p.promocion.titulo}
-                      </span>
-                    )}
-                  </span>
                 </span>
-                <span className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      alCambiar(l.productoId, { cantidad: l.cantidad - 1 })
-                    }
-                    aria-label={`Uno menos de ${p.nombre}`}
-                    className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate"
-                  >
-                    −
-                  </button>
-                  <span className="w-7 text-center font-semibold tabular-nums">
-                    {l.cantidad}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={tope}
-                    onClick={() =>
-                      alCambiar(l.productoId, { cantidad: l.cantidad + 1 })
-                    }
-                    aria-label={`Uno más de ${p.nombre}`}
-                    className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate disabled:opacity-40"
-                  >
-                    +
-                  </button>
+              </span>
+              <span className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    alCambiar(l.productoId, { cantidad: l.cantidad - 1 })
+                  }
+                  aria-label={`Uno menos de ${p.nombre}`}
+                  className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate"
+                >
+                  −
+                </button>
+                <span className="w-7 text-center font-semibold tabular-nums">
+                  {l.cantidad}
                 </span>
-              </div>
-              {faltan.length > 0 && (
-                <p className="rounded-xl bg-amarillo/25 px-3 py-2 text-sm leading-snug">
-                  <span className="font-semibold">Toma en cuenta:</span> se va a
-                  vender con {faltan.length}{" "}
-                  {faltan.length === 1 ? "ingrediente" : "ingredientes"} menos (
-                  {enLista(faltan)}), porque no hay en bodega.
-                </p>
-              )}
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-                <CampoNota
-                  valor={l.nota}
-                  etiqueta={`Nota para ${p.nombre}`}
-                  alCambiar={(nota) => alCambiar(l.productoId, { nota })}
-                />
-                {(p.receta?.length ?? 0) > 1 && (
-                  <QuitarIngredientes
-                    receta={p.receta ?? []}
-                    sin={sin}
-                    nombre={p.nombre}
-                    alCambiar={(nuevo) =>
-                      alCambiar(l.productoId, { sin: nuevo })
-                    }
-                  />
+                <button
+                  type="button"
+                  disabled={tope}
+                  onClick={() =>
+                    alCambiar(l.productoId, { cantidad: l.cantidad + 1 })
+                  }
+                  aria-label={`Uno más de ${p.nombre}`}
+                  className="grid size-9 place-items-center rounded-full border border-chocolate/15 text-lg hover:border-chocolate disabled:opacity-40"
+                >
+                  +
+                </button>
+              </span>
+            </div>
+            {conFaltas.length > 0 && (
+              <div className="rounded-xl bg-amarillo/25 px-3 py-2 text-sm leading-snug">
+                {grupos.length === 1 ? (
+                  <p>
+                    <span className="font-semibold">Toma en cuenta:</span> se va
+                    a vender con {grupos[0].faltan.length}{" "}
+                    {grupos[0].faltan.length === 1
+                      ? "ingrediente"
+                      : "ingredientes"}{" "}
+                    menos (
+                    {enLista(grupos[0].faltan.map((x) => x.toLowerCase()))}
+                    ), porque no hay en bodega.
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      <span className="font-semibold">Toma en cuenta:</span> no
+                      hay en bodega para todas. De {l.cantidad}:
+                    </p>
+                    <ul className="mt-1 list-disc pl-5">
+                      {grupos.map((g) => (
+                        <li key={g.faltan.join("|") || "completas"}>
+                          {textoDeGrupo(g)}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
               </div>
-            </li>
-          );
-        })}
+            )}
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+              <CampoNota
+                valor={l.nota}
+                etiqueta={`Nota para ${p.nombre}`}
+                alCambiar={(nota) => alCambiar(l.productoId, { nota })}
+              />
+              {(p.receta?.length ?? 0) > 1 && (
+                <QuitarIngredientes
+                  receta={p.receta ?? []}
+                  sin={sin}
+                  nombre={p.nombre}
+                  alCambiar={(nuevo) => alCambiar(l.productoId, { sin: nuevo })}
+                />
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

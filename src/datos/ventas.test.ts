@@ -203,11 +203,14 @@ describe("cobrar un pedido", () => {
       conFaltantes: true,
     });
     if (!r.aprobado) throw new Error("debía aprobarse");
-    expect(await stock(barquillos)).toBe(0);
+    // La primera copa lleva sus 2; a la segunda ya no le alcanza (queda 1).
+    expect(await stock(barquillos)).toBe(1);
     const v = await db.query.venta.findFirst({
       where: eq(t.venta.id, r.ventaId),
     });
-    expect(v?.notas).toBe("No había en bodega: barquillos (1 unidad)");
+    expect(v?.notas).toBe(
+      "No había en bodega: Copa Tropical (1 sin barquillos)",
+    );
     // Al anular vuelve solo lo que de verdad salió.
     await anularVenta(db, r.ventaId, "Prueba de faltantes", cajero);
     expect(await stock(barquillos)).toBe(3);
