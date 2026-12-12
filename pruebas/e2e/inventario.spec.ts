@@ -47,7 +47,7 @@ test.describe("inventario: materia prima (administración)", () => {
     await expect(page.getByText("Ingreso registrado.")).toBeVisible();
     await expect(page.getByText("4 L").first()).toBeVisible();
 
-    await page.getByRole("tab", { name: "Conteo físico" }).click();
+    await page.getByRole("tab", { name: "Conteo" }).click();
     await page.getByLabel("Stock contado").fill("3800");
     await page.getByRole("button", { name: "Registrar ajuste" }).click();
     await expect(page.getByText("Escribe el motivo del ajuste.")).toBeVisible();
@@ -82,7 +82,9 @@ test.describe("inventario: materia prima (administración)", () => {
     await ventana.getByLabel("Cantidad 1").fill("120");
     await ventana.getByRole("button", { name: "Crear producto" }).click();
     await expect(page.getByRole("heading", { name: nombre })).toBeVisible();
-    await expect(page.getByText("Copas y helados · $3,50")).toBeVisible();
+    await expect(
+      page.getByText("Copas y helados · $3,50").first(),
+    ).toBeVisible();
   });
 
   test("no permite dos insumos con el mismo nombre", async ({ page }) => {
