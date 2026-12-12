@@ -75,6 +75,7 @@ export type ResumenSemilla = {
 
 /** Orden de borrado: primero lo que depende de otras tablas. */
 const TABLAS_EN_ORDEN_DE_BORRADO = [
+  t.aviso,
   t.pedidoMesaItem,
   t.pedidoMesa,
   t.mesa,
@@ -83,6 +84,7 @@ const TABLAS_EN_ORDEN_DE_BORRADO = [
   t.factura,
   t.ventaDetalle,
   t.venta,
+  t.trasladoTurno,
   t.cambioPuesto,
   t.puestoCaja,
   t.movimientoCaja,
