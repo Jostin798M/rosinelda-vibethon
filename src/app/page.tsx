@@ -1,11 +1,10 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Compartido } from "@/components/movimiento/compartido";
 import { Escena } from "@/components/movimiento/escena";
-import { AVANZAR } from "@/components/movimiento/tipos";
 import { urlMedio } from "@/lib/medios";
 
-// Portada provisional mientras se construye el sitio (fase 6).
+// Portada provisional mientras se construye el sitio (fase 6). Sin enlaces
+// al ingreso del personal: el sitio público no muestra nada del login.
 export default function Inicio() {
   return (
     <Escena>
@@ -29,15 +28,6 @@ export default function Inicio() {
             Estamos preparando nuestra página. Mientras tanto, te esperamos en
             la Bartolomé García y Teodoro Gómez, en Ibarra.
           </p>
-        </div>
-        <div className="entrada [--paso:2]">
-          <Link
-            href="/ingresar"
-            transitionTypes={AVANZAR}
-            className="rounded-full border border-chocolate/20 px-5 py-2 text-sm text-chocolate-600 transition-colors hover:border-fucsia-700 hover:text-fucsia-700"
-          >
-            Ingreso del personal
-          </Link>
         </div>
       </main>
     </Escena>
