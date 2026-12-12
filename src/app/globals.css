@@ -613,18 +613,6 @@ html.derritiendo::view-transition-new(root) {
     --p: 1;
   }
 }
-/* El logo viaja de la carga a su lugar en el login; la capa de carga se
-   desvanece encima del login, que ya está listo debajo. */
-::view-transition-group(logo-carga) {
-  animation-duration: 800ms;
-  animation-timing-function: var(--ease-suave);
-}
-html.saliendo-carga::view-transition-old(root) {
-  animation: desvanecer 600ms ease both;
-}
-html.saliendo-carga::view-transition-new(root) {
-  animation: none;
-}
 /* Al entrar al panel: el chocolate sube y cubre todo, con la ola arriba
    moviéndose de lado mientras carga. */
 @keyframes subir-chocolate {

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { AnilloTexto } from "./anillo";
 
 /**
  * Solo la primera carga completa de la página (sin caché, recarga o
@@ -20,13 +20,16 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Pantalla de carga del ingreso: el logo en blanco y negro se llena de
  * color desde abajo, con borde ondulado como chocolate que sube, a medida
  * que carga la página (fuentes, imágenes, scripts); el llenado lo mueve
- * el CSS, así que avanza aunque JavaScript todavía no haya llegado. Al terminar, el logo
- * viaja a su lugar en el login (transición de vista compartida).
+ * el CSS, así que avanza aunque JavaScript todavía no haya llegado. Mientras, el
+ * anillo de letras gira alrededor. Al terminar, el chocolate hace un
+ * barrido con su borde ondulado hasta su lugar en el login y deja ver el
+ * formulario, y el logo con sus letras viaja a su lugar exacto.
  */
 export function CargaInicial({ logo }: { logo: string }) {
   const [visible, setVisible] = useState(() => !yaSeMostro);
   const [desvanecer, setDesvanecer] = useState(false);
   const logoCarga = useRef<HTMLDivElement>(null);
+  const cortinaRef = useRef<HTMLDivElement>(null);
   const llenado = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,26 +39,61 @@ export function CargaInicial({ logo }: { logo: string }) {
     const inicio = performance.now();
 
     const salir = () => {
+      const cortina = cortinaRef.current;
       const desde = logoCarga.current;
       const hacia = document.getElementById("logo-ingreso");
+      const columna = hacia?.closest("aside");
       const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!document.startViewTransition || !desde || !hacia || quieto) {
+      if (!cortina || !desde || !hacia || !columna || quieto) {
         setDesvanecer(true);
         setTimeout(() => setVisible(false), 400);
         return;
       }
-      // El logo de la carga y el del login comparten nombre: el navegador
-      // lo hace viajar de uno a otro mientras la capa se desvanece.
-      desde.style.viewTransitionName = "logo-carga";
-      document.documentElement.classList.add("saliendo-carga");
-      const transicion = document.startViewTransition(() => {
-        flushSync(() => setVisible(false));
-        hacia.style.viewTransitionName = "logo-carga";
-      });
-      transicion.finished.finally(() => {
-        hacia.style.viewTransitionName = "";
-        document.documentElement.classList.remove("saliendo-carga");
-      });
+      // El anillo de la carga se pone en el mismo ángulo que el del login,
+      // para que las letras no salten al cambiar de uno a otro.
+      const giroCarga = desde.querySelector("svg")?.getAnimations()[0];
+      const giroLogin = hacia.parentElement
+        ?.querySelector("svg")
+        ?.getAnimations()[0];
+      if (giroCarga && giroLogin) giroCarga.currentTime = giroLogin.currentTime;
+
+      const opciones: KeyframeAnimationOptions = {
+        duration: 950,
+        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+        fill: "forwards",
+      };
+      // Barrido: el chocolate se recoge con su borde ondulado hasta el
+      // lugar de la columna (a la izquierda en computador, arriba en el
+      // celular) y deja ver el formulario.
+      const r = columna.getBoundingClientRect();
+      const escritorio = matchMedia("(min-width: 1024px)").matches;
+      cortina.animate(
+        [
+          { transform: "none" },
+          {
+            transform: escritorio
+              ? `translateX(${r.width - window.innerWidth}px)`
+              : `translateY(${r.height - window.innerHeight}px)`,
+          },
+        ],
+        opciones,
+      );
+      // A la vez, el logo con sus letras viaja a su lugar exacto en el login.
+      const a = desde.getBoundingClientRect();
+      const b = hacia.getBoundingClientRect();
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      desde
+        .animate(
+          [
+            { transform: "none" },
+            {
+              transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`,
+            },
+          ],
+          opciones,
+        )
+        .finished.then(() => setVisible(false));
     };
 
     const cargada =
@@ -93,24 +131,21 @@ export function CargaInicial({ logo }: { logo: string }) {
     <div
       role="status"
       aria-label="Cargando el ingreso del personal"
-      className={`carga-inicial fixed inset-0 z-[60] grid place-items-center bg-cacao transition-opacity duration-400 ${
+      className={`carga-inicial fixed inset-0 z-[60] overflow-hidden transition-opacity duration-400 ${
         desvanecer ? "opacity-0" : ""
       }`}
     >
+      {/* El chocolate: mismo borde ondulado que la columna del login. */}
       <div
-        ref={logoCarga}
-        className="relative size-44 [container-type:size] sm:size-56 lg:size-64"
-      >
-        <Image
-          src={logo}
-          alt=""
-          fill
-          priority
-          quality={90}
-          sizes="16rem"
-          className="rounded-full object-cover grayscale"
-        />
-        <div ref={llenado} className="carga-llenado absolute inset-0">
+        ref={cortinaRef}
+        className="ingreso-cacao absolute inset-0 bg-cacao will-change-transform"
+      />
+      <div className="pointer-events-none absolute inset-0 grid place-items-center">
+        <div
+          ref={logoCarga}
+          className="relative size-44 will-change-transform [container-type:size] sm:size-56 lg:size-64"
+        >
+          <AnilloTexto className="animate-[aparecer_600ms_var(--ease-suave)_200ms_both] text-leche/55" />
           <Image
             src={logo}
             alt=""
@@ -118,8 +153,19 @@ export function CargaInicial({ logo }: { logo: string }) {
             priority
             quality={90}
             sizes="16rem"
-            className="rounded-full object-cover"
+            className="rounded-full object-cover grayscale"
           />
+          <div ref={llenado} className="carga-llenado absolute inset-0">
+            <Image
+              src={logo}
+              alt=""
+              fill
+              priority
+              quality={90}
+              sizes="16rem"
+              className="rounded-full object-cover shadow-[0_30px_60px_-20px_rgb(0_0_0/0.55)]"
+            />
+          </div>
         </div>
       </div>
     </div>
