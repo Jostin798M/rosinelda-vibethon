@@ -144,7 +144,7 @@ export function FormularioIngreso({ logo }: { logo: string }) {
     setEsperando(true);
     // Un momento para ver el saludo; el panel se va pidiendo mientras.
     router.prefetch(destinoSeguro(desde));
-    await new Promise((r) => setTimeout(r, 1700));
+    await new Promise((r) => setTimeout(r, 1900));
     salirAlPanel(capaPanel.current);
     iniciarNavegacion(() => {
       router.replace(destinoSeguro(desde), { transitionTypes: AVANZAR });
