@@ -31,6 +31,8 @@ export const PERMISOS = {
   "promociones:gestionar": ["admin"],
   "usuarios:gestionar": ["admin"],
   "ajustes:editar": ["admin"],
+  /** Avisos de lo que hay que revisar (por ejemplo, cajas que no cuadran). */
+  "avisos:ver": ["admin"],
   /** Crear, renombrar, quitar, dividir y unir mesas. */
   "mesas:gestionar": ["admin"],
 } as const satisfies Record<string, readonly Rol[]>;

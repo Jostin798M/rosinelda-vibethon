@@ -353,6 +353,21 @@ html[data-historial="avanzar"] {
   }
 }
 
+/* Campana de avisos: se mece cuando llega uno nuevo. */
+@keyframes campana {
+  15%,
+  45% {
+    rotate: 14deg;
+  }
+  30%,
+  60% {
+    rotate: -12deg;
+  }
+  75% {
+    rotate: 5deg;
+  }
+}
+
 @keyframes crecer {
   from {
     scale: 0 1;

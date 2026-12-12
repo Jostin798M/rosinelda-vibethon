@@ -4,6 +4,7 @@ import { elegir, entrarACaja, ingresar, irA, pasarmeACaja } from "./ayudas";
 test.describe("cuadre de caja", () => {
   test("se cambia de caja llevando efectivo, cuenta y cierra; queda en el historial", async ({
     page,
+    browser,
   }, info) => {
     test.skip(info.project.name !== "computador", "Abre y cierra cajas");
     test.slow();
@@ -44,7 +45,8 @@ test.describe("cuadre de caja", () => {
       .click();
     await expect(cuadre.getByText("Debería haber")).toBeVisible();
     const nota = cuadre.getByLabel("¿Qué pasó?");
-    if (await nota.isVisible()) await nota.fill("Prueba de cierre");
+    const descuadre = await nota.isVisible();
+    if (descuadre) await nota.fill("Prueba de cierre");
     await cuadre.getByRole("button", { name: "Cerrar Caja 2" }).click();
 
     await expect(page.getByText("Caja 2 quedó cerrada.")).toBeVisible();
@@ -56,6 +58,32 @@ test.describe("cuadre de caja", () => {
     await expect(
       page.getByRole("link", { name: /^Caja 2, / }).first(),
     ).toBeVisible();
+
+    // Caja no ve avisos; administración recibe el del descuadre.
+    await expect(page.getByRole("button", { name: /^Avisos/ })).toHaveCount(0);
+    if (descuadre) {
+      const admin = await browser.newPage({
+        viewport: { width: 1280, height: 860 },
+      });
+      await ingresar(admin, "admin");
+      const campana = admin.getByRole("button", {
+        name: /^Avisos: \d+ sin ver/,
+      });
+      await campana.click();
+      const lista = admin.getByRole("region", { name: "Avisos" });
+      const delCierre = lista
+        .getByRole("listitem")
+        .filter({ hasText: "Prueba de cierre" })
+        .first();
+      await expect(delCierre).toContainText(
+        /^.*Caja 2 cerró con \$[\d,]+ de (menos|más)/,
+      );
+      await delCierre.getByRole("link", { name: "Ver cierre" }).click();
+      await expect(
+        admin.getByRole("heading", { name: /Caja 2/ }).first(),
+      ).toBeVisible();
+      await admin.close();
+    }
 
     // Esta pestaña ya no tiene caja abierta: caja pide elegir.
     await page.goto("/panel/caja");
