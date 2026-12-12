@@ -7,6 +7,7 @@ import {
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
+import { ListaFlotante } from "@/components/ui/lista-flotante";
 import { type AnalisisDelNegocio, analisisDelNegocio } from "@/datos/analisis";
 import { NOMBRE_MOTIVO } from "@/datos/inventario";
 import { db } from "@/db";
@@ -463,8 +464,17 @@ function Menu({ a }: { a: AnalisisDelNegocio }) {
                   </li>
                 ))}
                 {lista.length > 5 && (
-                  <li className="text-chocolate-600">
-                    y {lista.length - 5} más
+                  <li>
+                    <ListaFlotante
+                      titulo={`${c.titulo}: ${lista.length}`}
+                      elementos={lista.map((i) => ({
+                        clave: i.id,
+                        nombre: i.nombre,
+                        detalle: `${i.vendidos} u. · deja ${formatearDolares(i.margen)}`,
+                      }))}
+                    >
+                      y {lista.length - 5} más
+                    </ListaFlotante>
                   </li>
                 )}
               </ul>
