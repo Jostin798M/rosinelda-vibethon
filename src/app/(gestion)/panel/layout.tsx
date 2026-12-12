@@ -99,7 +99,10 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
   return (
     <Escena>
       <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr] print:block">
-        <aside className="group/barra sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:py-7">
+        {/* Computador: el menú va fijo a la ventana (arriba y abajo), no
+            con un alto en dvh, que el navegador recalcula al hacer scroll
+            y lo recortaba un instante. */}
+        <aside className="group/barra sticky top-0 z-10 flex items-center justify-between gap-3 bg-cacao px-4 py-3 text-leche print:hidden lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:py-7">
           <div className="flex items-center justify-between">
             <Link href="/panel" className="flex items-center gap-2.5">
               <Compartido nombre="logo-rosinelda">
@@ -126,7 +129,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
             <Usuario />
           </Suspense>
         </aside>
-        <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10">
           {/* Computador: modo oscuro arriba a la derecha. */}
           <div className="absolute top-6 right-20 z-20 hidden lg:block print:hidden">
             <Suspense>
