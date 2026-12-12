@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { Selector } from "@/components/ui/selector";
+import { SelectorFecha } from "@/components/ui/selector-fecha";
 
 const ESTADOS = [
   { valor: "", texto: "Todos" },
@@ -41,8 +42,6 @@ export function FiltrosCierres({
     params.get(k),
   );
   const etiqueta = "mb-1 block text-xs font-semibold text-chocolate-600";
-  const fecha =
-    "h-12 w-full rounded-xl border border-chocolate/20 bg-papel px-3 text-sm";
 
   return (
     <search
@@ -83,26 +82,26 @@ export function FiltrosCierres({
           opciones={ESTADOS}
         />
       </div>
-      <label>
+      <div>
         <span className={etiqueta}>Desde</span>
-        <input
-          type="date"
-          value={valor("desde")}
+        <SelectorFecha
+          etiqueta="Desde"
+          valor={valor("desde")}
+          alCambiar={(v) => cambiar("desde", v)}
+          min={undefined}
           max={valor("hasta") || undefined}
-          onChange={(e) => cambiar("desde", e.target.value)}
-          className={fecha}
         />
-      </label>
-      <label>
+      </div>
+      <div>
         <span className={etiqueta}>Hasta</span>
-        <input
-          type="date"
-          value={valor("hasta")}
+        <SelectorFecha
+          etiqueta="Hasta"
+          valor={valor("hasta")}
+          alCambiar={(v) => cambiar("hasta", v)}
           min={valor("desde") || undefined}
-          onChange={(e) => cambiar("hasta", e.target.value)}
-          className={fecha}
+          max={undefined}
         />
-      </label>
+      </div>
       {hayFiltros ? (
         <Link
           href={ruta}

@@ -125,6 +125,13 @@ describe("revisar un cierre que no cuadró", () => {
     const dif = await diferenciasDeCaja(db, actual);
     expect(dif.faltanteCentavos).toBe(faltante);
     expect(dif.localCentavos).toBe(0);
+    // El desglose siempre suma lo que faltó en total.
+    expect(
+      dif.localCentavos +
+        dif.descontadoCentavos +
+        dif.aceptadoCentavos +
+        dif.porRevisarCentavos,
+    ).toBe(dif.faltanteCentavos);
     expect(
       dif.historial.find((h) => h.turnoId === falta.id)?.cerradoPor,
     ).toBeTruthy();

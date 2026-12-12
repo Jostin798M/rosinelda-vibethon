@@ -267,6 +267,17 @@ export async function diferenciasDeCaja(db: DbOTx, r: Rango) {
         .map((h) => -h.diferenciaCentavos),
     ),
     localCentavos: suma(historial.map((h) => h.localCentavos)),
+    /** Faltantes que nadie paga (visto bueno) y los que esperan revisión. */
+    aceptadoCentavos: suma(
+      historial
+        .filter((h) => h.diferenciaCentavos < 0 && h.revision === "aprobado")
+        .map((h) => -h.diferenciaCentavos),
+    ),
+    porRevisarCentavos: suma(
+      historial
+        .filter((h) => h.diferenciaCentavos < 0 && h.revision === null)
+        .map((h) => -h.diferenciaCentavos),
+    ),
     descontadoCentavos: suma(historial.map((h) => h.descontadoCentavos)),
     pendientes: historial.filter((h) => h.revision === null).length,
     historial,

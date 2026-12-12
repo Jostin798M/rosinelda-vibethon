@@ -496,7 +496,18 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
               [
                 "Faltó en total",
                 diferencias.faltanteCentavos,
-                "Todos los cierres en los que faltó.",
+                [
+                  diferencias.localCentavos > 0 &&
+                    `${formatearDolares(diferencias.localCentavos)} lo pone el local`,
+                  diferencias.descontadoCentavos > 0 &&
+                    `${formatearDolares(diferencias.descontadoCentavos)} del sueldo`,
+                  diferencias.aceptadoCentavos > 0 &&
+                    `${formatearDolares(diferencias.aceptadoCentavos)} con visto bueno, nadie lo paga`,
+                  diferencias.porRevisarCentavos > 0 &&
+                    `${formatearDolares(diferencias.porRevisarCentavos)} por revisar`,
+                ]
+                  .filter(Boolean)
+                  .join(" + ") || "En ningún cierre faltó.",
               ],
               [
                 "Lo pone el local",
