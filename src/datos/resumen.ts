@@ -333,6 +333,29 @@ export async function ventasPorCajero(db: DbOTx, r: Rango) {
   }));
 }
 
+/** Lo vendido en cada caja, de la que más vendió a la que menos. */
+export async function ventasPorCaja(db: DbOTx, r: Rango) {
+  const total = sql<number>`sum(${venta.totalCentavos})`;
+  const filas = await db
+    .select({
+      cajaId: venta.cajaId,
+      nombre: caja.nombre,
+      ventas: sql<number>`count(*)`,
+      total,
+    })
+    .from(venta)
+    .leftJoin(caja, eq(caja.id, venta.cajaId))
+    .where(and(completada, enRango(r)))
+    .groupBy(venta.cajaId)
+    .orderBy(desc(total));
+  return filas.map((f) => ({
+    ...f,
+    nombre: f.nombre ?? "Sin caja",
+    ventas: Number(f.ventas),
+    totalCentavos: Number(f.total),
+  }));
+}
+
 /** Materia prima en o bajo su mínimo, la más urgente primero. */
 export async function insumosBajos(db: DbOTx, limite = 8) {
   const filas = await db
