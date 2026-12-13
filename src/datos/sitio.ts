@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import { producto } from "@/db/esquema/catalogo";
+import { PUBLICACIONES_EN_SITIO } from "@/db/esquema/sitio";
 import { estadoDePromocion } from "@/lib/promociones";
 import { obtenerAjustes } from "./ajustes";
 import { disponibilidadDeProductos } from "./disponibilidad";
@@ -46,7 +47,7 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
       { limite: 5 },
     ),
     textosDelSitio(db),
-    listarPublicaciones(db, true).limit(12),
+    listarPublicaciones(db, true).limit(PUBLICACIONES_EN_SITIO),
     mediosDelSitio(db),
   ]);
 

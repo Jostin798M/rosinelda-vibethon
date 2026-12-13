@@ -6,6 +6,7 @@ import { CampoImagen, reducir } from "@/components/ui/campo-imagen";
 import { Aviso, claseCampo } from "@/components/ui/formulario";
 import {
   MAXIMO_FOTOS_GALERIA,
+  PUBLICACIONES_EN_SITIO,
   type Red,
   type TipoPublicacion,
 } from "@/db/esquema";
@@ -56,6 +57,7 @@ export function GestorPublicaciones({
 }: {
   publicaciones: PublicacionPanel[];
 }) {
+  const activas = publicaciones.filter((p) => p.activa).length;
   const [enlace, setEnlace] = useState("");
   const [leyendo, leer] = useTransition();
   const [vista, setVista] = useState<{
@@ -257,7 +259,14 @@ export function GestorPublicaciones({
       </form>
 
       <section className="space-y-4">
-        <h3 className="font-titulo text-2xl">En el sitio</h3>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-titulo text-2xl">En el sitio</h3>
+          <p className="text-sm text-chocolate-600">
+            Se muestran las {PUBLICACIONES_EN_SITIO} más recientes activas
+            {activas > PUBLICACIONES_EN_SITIO &&
+              ` · ${activas - PUBLICACIONES_EN_SITIO} activas quedan fuera`}
+          </p>
+        </div>
         {publicaciones.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-chocolate/20 px-5 py-8 text-center text-chocolate-600">
             Todavía no hay publicaciones.
