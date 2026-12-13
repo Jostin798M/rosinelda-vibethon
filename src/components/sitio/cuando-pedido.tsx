@@ -138,6 +138,12 @@ export function CuandoPedido({
         </div>
       )}
       <input type="hidden" name="cuando" value={cuando} />
+      {/* Para la caja: el día y la hora exactos (hora de Ecuador). */}
+      <input
+        type="hidden"
+        name="para"
+        value={programar && hora ? `${dia}T${hora}` : ""}
+      />
       {programar && !hora && (
         <p className="mt-1.5 text-sm text-chocolate-700">
           Elige una hora de la lista.

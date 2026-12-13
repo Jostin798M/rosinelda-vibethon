@@ -30,6 +30,7 @@ import { exigirTurnoActual } from "@/lib/caja-actual";
 import { aCentavos } from "@/lib/dinero";
 import { idsValidos } from "@/lib/ids";
 import { RESULTADOS_DATAFONO } from "@/lib/pago-simulado";
+import { esEntrega, leerParaMs } from "@/lib/pedido-web";
 import { exigirPermiso } from "@/lib/sesion";
 
 const lineas = z.array(
@@ -141,6 +142,17 @@ function despuesDeCobrar(
   redirect(`/panel/facturas/${r.facturaId}?nueva=1${vuelto}`);
 }
 
+/** Si el pedido vino de la web: cómo se entrega y para cuándo. */
+function entregaWeb(formData: FormData) {
+  const entrega = formData.get("entrega");
+  if (!esEntrega(entrega)) return {};
+  const para = Number(formData.get("para"));
+  return {
+    entrega,
+    programadaPara: Number.isSafeInteger(para) ? leerParaMs(para) : null,
+  };
+}
+
 export async function cobrarVentaRapida(
   _p: EstadoAccion,
   formData: FormData,
@@ -170,6 +182,7 @@ export async function cobrarVentaRapida(
       // La caja ya avisó si a algo le falta un ingrediente.
       conFaltantes: true,
       nota: String(formData.get("nota") ?? "").slice(0, 200) || null,
+      ...entregaWeb(formData),
     });
   } catch (error) {
     return fallo(error, valores);

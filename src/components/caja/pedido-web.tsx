@@ -6,10 +6,16 @@ import {
   type Entrega,
   esEntrega,
   type LineaWeb,
+  textoDePara,
 } from "@/lib/pedido-web";
 import type { ProductoCaja } from "./pedido";
 
-export type PedidoWeb = { lineas: LineaWeb[]; entrega: Entrega };
+export type PedidoWeb = {
+  lineas: LineaWeb[];
+  entrega: Entrega;
+  /** Para cuándo (ms), si el cliente eligió día y hora. */
+  para: number | null;
+};
 
 const CLAVE = "rosinelda-pedido-web";
 
@@ -24,8 +30,9 @@ export function GuardarPedidoWeb({ pedido }: { pedido: PedidoWeb }) {
   }, [pedido]);
   return (
     <output className="mb-6 block max-w-2xl rounded-2xl bg-amarillo/40 px-4 py-3 font-semibold">
-      Hay un pedido de la web esperando ({ENTREGAS[pedido.entrega]}). Abre tu
-      caja y se carga solo.
+      Hay un pedido de la web esperando ({ENTREGAS[pedido.entrega]}
+      {pedido.para ? `, para ${textoDePara(pedido.para)}` : ""}). Abre tu caja y
+      se carga solo.
     </output>
   );
 }
@@ -34,7 +41,9 @@ function leerGuardado(): PedidoWeb | null {
   try {
     const x = JSON.parse(sessionStorage.getItem(CLAVE) ?? "null");
     sessionStorage.removeItem(CLAVE);
-    return x && Array.isArray(x.lineas) && esEntrega(x.entrega) ? x : null;
+    return x && Array.isArray(x.lineas) && esEntrega(x.entrega)
+      ? { ...x, para: typeof x.para === "number" ? x.para : null }
+      : null;
   } catch {
     return null;
   }
@@ -48,7 +57,7 @@ function leerGuardado(): PedidoWeb | null {
 export function usePedidoWeb(
   desdeEnlace: PedidoWeb | null,
   productos: readonly ProductoCaja[],
-  cargar: (lineas: LineaWeb[], entrega: Entrega) => void,
+  cargar: (lineas: LineaWeb[], entrega: Entrega, para: number | null) => void,
 ) {
   const hecho = useRef(false);
   const [aviso, setAviso] = useState<{
@@ -73,7 +82,7 @@ export function usePedidoWeb(
       else if (p.estado === "agotado") faltan.push(p.nombre);
       else entran.push(l);
     }
-    cargar(entran, pedido.entrega);
+    cargar(entran, pedido.entrega, pedido.para);
     setAviso({ entrega: pedido.entrega, faltan, cargados: entran.length });
   }, [desdeEnlace, productos, cargar]);
 

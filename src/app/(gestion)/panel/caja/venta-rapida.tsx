@@ -18,7 +18,7 @@ import {
 import { Flotante } from "@/components/ui/flotante";
 import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { calcularTotales, formatearDolares } from "@/lib/dinero";
-import { ENTREGAS } from "@/lib/pedido-web";
+import { ENTREGAS, type Entrega, textoDePara } from "@/lib/pedido-web";
 import { cobrarVentaRapida } from "./acciones";
 
 export function VentaRapida({
@@ -39,9 +39,15 @@ export function VentaRapida({
   // Una referencia por pedido: si se reintenta o se hace doble clic, no se cobra dos veces.
   const [pedidoRef, setPedidoRef] = useState(() => crypto.randomUUID());
   const [nota, setNota] = useState("");
-  const web = usePedidoWeb(pedidoWeb, productos, (lineas, entrega) => {
+  // Si el pedido vino de la web: cómo se entrega y para cuándo.
+  const [envio, setEnvio] = useState<{
+    entrega: Entrega;
+    para: number | null;
+  } | null>(null);
+  const web = usePedidoWeb(pedidoWeb, productos, (lineas, entrega, para) => {
     pedido.cargar(lineas);
-    setNota(`Pedido por WhatsApp · ${ENTREGAS[entrega]}`);
+    setEnvio({ entrega, para });
+    setNota("Pedido por WhatsApp");
     setPedidoRef(crypto.randomUUID());
   });
 
@@ -71,6 +77,14 @@ export function VentaRapida({
               ? "Vacío"
               : `${unidades} ${unidades === 1 ? "producto" : "productos"}`}
           </p>
+          {envio && unidades > 0 && (
+            <p className="mt-1 inline-block rounded-full bg-amarillo px-2.5 py-0.5 text-xs font-semibold text-cacao">
+              {ENTREGAS[envio.entrega]}
+              {envio.para
+                ? ` · para ${textoDePara(envio.para)}`
+                : " · lo antes posible"}
+            </p>
+          )}
         </div>
         {unidades > 0 && (
           <button
@@ -78,6 +92,7 @@ export function VentaRapida({
             onClick={() => {
               pedido.vaciar();
               setNota("");
+              setEnvio(null);
               setPedidoRef(crypto.randomUUID());
             }}
             className="text-sm font-semibold text-chocolate-600 underline-offset-4 hover:underline"
@@ -200,6 +215,8 @@ export function VentaRapida({
             ),
           ),
           nota,
+          entrega: envio?.entrega ?? "",
+          para: envio?.para ? String(envio.para) : "",
         }}
         abierto={cobrando}
         alCerrar={() => setCobrando(false)}

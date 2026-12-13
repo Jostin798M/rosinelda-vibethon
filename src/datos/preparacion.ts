@@ -6,6 +6,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  or,
   sql,
 } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
@@ -20,6 +21,7 @@ import {
 import {
   diaEcuador,
   estimar,
+  inicioDe,
   restante,
   segundosDeCategoria,
   segundosDeLinea,
@@ -36,6 +38,18 @@ type LineaOrden = {
 
 const HORAS_VIGENTE = 12 * 3_600_000;
 
+/** Pendientes de las últimas 12 h, o programadas para más adelante. */
+function vigentes(ahora: number) {
+  const desde = new Date(ahora - HORAS_VIGENTE);
+  return and(
+    isNull(ordenPreparacion.listoEn),
+    or(
+      gt(ordenPreparacion.creadoEn, desde),
+      gt(ordenPreparacion.programadaPara, desde),
+    ),
+  );
+}
+
 /**
  * Crea la orden que aparece en la pantalla de preparación, con su número
  * del día y su tiempo estimado. Va dentro de la transacción del cobro (o
@@ -51,6 +65,8 @@ export async function crearOrden(
     pedidoMesaId?: number;
     nota?: string | null;
     usuarioId: string;
+    entrega?: "retiro" | "domicilio" | null;
+    programadaPara?: number | null;
   },
 ) {
   const ids = [...new Set(o.lineas.map((l) => l.productoId))];
@@ -75,14 +91,10 @@ export async function crearOrden(
       .select({
         creadoEn: ordenPreparacion.creadoEn,
         estimadoSeg: ordenPreparacion.estimadoSeg,
+        programadaPara: ordenPreparacion.programadaPara,
       })
       .from(ordenPreparacion)
-      .where(
-        and(
-          isNull(ordenPreparacion.listoEn),
-          gt(ordenPreparacion.creadoEn, new Date(Date.now() - HORAS_VIGENTE)),
-        ),
-      ),
+      .where(vigentes(Date.now())),
   ]);
   const prod = new Map(productos.map((p) => [p.id, p]));
   const nombreInsumo = new Map(insumos.map((i) => [i.id, i.nombre]));
@@ -127,11 +139,23 @@ export async function crearOrden(
   for (const g of grupos.values()) segundos.push(g.seg);
 
   const ahora = Date.now();
-  const cola = pendientes.reduce(
-    (s, p) => s + restante(p.creadoEn.getTime(), p.estimadoSeg, ahora),
-    0,
-  );
-  const estimadoSeg = estimar(trabajoDeOrden(segundos), cola);
+  // La cola: lo que les falta a las órdenes que ya están corriendo (las
+  // programadas que aún no empiezan no hacen esperar a nadie).
+  const cola = pendientes.reduce((s, p) => {
+    const inicio = inicioDe({
+      creadoEn: p.creadoEn.getTime(),
+      estimadoSeg: p.estimadoSeg,
+      programadaPara: p.programadaPara?.getTime() ?? null,
+    });
+    return inicio > ahora ? s : s + restante(inicio, p.estimadoSeg, ahora);
+  }, 0);
+  const trabajo = trabajoDeOrden(segundos);
+  // Para una hora futura, la cola de ahora no cuenta.
+  const programada =
+    o.programadaPara != null && o.programadaPara > ahora + trabajo * 1000
+      ? o.programadaPara
+      : null;
+  const estimadoSeg = estimar(trabajo, programada ? 0 : cola);
   const dia = diaEcuador(ahora);
   const [ultimo] = await db
     .select({ n: sql<number>`coalesce(max(${ordenPreparacion.numero}), 0)` })
@@ -151,6 +175,8 @@ export async function crearOrden(
       estimadoSeg,
       usuarioId: o.usuarioId,
       creadoEn: new Date(ahora),
+      entrega: o.entrega ?? null,
+      programadaPara: programada ? new Date(programada) : null,
     })
     .returning({
       id: ordenPreparacion.id,
@@ -170,6 +196,8 @@ const columnas = {
   estimadoSeg: ordenPreparacion.estimadoSeg,
   creadoEn: ordenPreparacion.creadoEn,
   listoEn: ordenPreparacion.listoEn,
+  entrega: ordenPreparacion.entrega,
+  programadaPara: ordenPreparacion.programadaPara,
 };
 
 /** Lo que muestra la pantalla: lo pendiente y lo que salió hace poco. */
@@ -179,12 +207,7 @@ export async function ordenesEnPantalla(db: DbOTx) {
     db
       .select(columnas)
       .from(ordenPreparacion)
-      .where(
-        and(
-          isNull(ordenPreparacion.listoEn),
-          gt(ordenPreparacion.creadoEn, new Date(ahora - HORAS_VIGENTE)),
-        ),
-      )
+      .where(vigentes(ahora))
       .orderBy(ordenPreparacion.creadoEn, ordenPreparacion.id),
     db
       .select(columnas)
@@ -198,11 +221,15 @@ export async function ordenesEnPantalla(db: DbOTx) {
       .orderBy(desc(ordenPreparacion.listoEn))
       .limit(12),
   ]);
-  const plano = (o: (typeof pendientes)[number]) => ({
-    ...o,
-    creadoEn: o.creadoEn.getTime(),
-    listoEn: o.listoEn?.getTime() ?? null,
-  });
+  const plano = (o: (typeof pendientes)[number]) => {
+    const x = {
+      ...o,
+      creadoEn: o.creadoEn.getTime(),
+      listoEn: o.listoEn?.getTime() ?? null,
+      programadaPara: o.programadaPara?.getTime() ?? null,
+    };
+    return { ...x, inicio: inicioDe(x) };
+  };
   return {
     ahora,
     pendientes: pendientes.map(plano),
@@ -239,6 +266,8 @@ export async function ordenDeVenta(db: DbOTx, ventaId: number) {
     .select({
       numero: ordenPreparacion.numero,
       estimadoSeg: ordenPreparacion.estimadoSeg,
+      programadaPara: ordenPreparacion.programadaPara,
+      entrega: ordenPreparacion.entrega,
     })
     .from(ordenPreparacion)
     .where(eq(ordenPreparacion.ventaId, ventaId))

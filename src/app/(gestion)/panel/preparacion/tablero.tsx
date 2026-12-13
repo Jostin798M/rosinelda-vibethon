@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { OrdenEnPantalla } from "@/datos/preparacion";
 import { CANAL_PREPARACION } from "@/lib/canal-preparacion";
-import { type EstadoOrden, estadoDe, NOMBRE_ESTADO } from "@/lib/preparacion";
+import { ENTREGAS } from "@/lib/pedido-web";
+import {
+  type EstadoOrden,
+  estadoDe,
+  NOMBRE_ESTADO,
+  UMBRAL_CASI,
+} from "@/lib/preparacion";
 import { devolverAccion, listaAccion } from "./acciones";
 
 type Datos = {
@@ -13,6 +19,8 @@ type Datos = {
 };
 
 const CADA_CUANTO = 2000;
+/** Largo de la barra de tiempo, en veces el estimado. */
+const ESCALA = 1.3;
 /** Tiempo para el segundo toque: doble clic, doble toque o Enter dos veces. */
 const DOBLE = 1600;
 
@@ -26,6 +34,16 @@ const BORDE: Record<Exclude<EstadoOrden, "listo">, string> = {
   "casi-listo": "border-amarillo",
   atrasado: "border-fucsia-700",
 };
+
+/** «15:30» en hora de Ecuador. */
+function hora(ms: number) {
+  return new Intl.DateTimeFormat("es-EC", {
+    timeZone: "America/Guayaquil",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(ms);
+}
 
 function reloj(seg: number) {
   const s = Math.max(0, Math.round(seg));
@@ -131,14 +149,21 @@ export function Tablero({ inicial }: { inicial: Datos }) {
     else raiz.current?.requestFullscreen().catch(() => {});
   }
 
-  const ordenes = datos.pendientes.map((o) => ({
-    ...o,
-    estado: estadoDe(o.creadoEn, o.estimadoSeg, ahora, null) as Exclude<
-      EstadoOrden,
-      "listo"
-    >,
-    pasado: (ahora - o.creadoEn) / 1000,
-  }));
+  // Las programadas esperan aparte hasta que toca empezarlas.
+  const programadas = datos.pendientes
+    .filter((o) => o.inicio > ahora)
+    .sort((a, b) => a.inicio - b.inicio);
+  const ordenes = datos.pendientes
+    .filter((o) => o.inicio <= ahora)
+    .sort((a, b) => a.inicio - b.inicio)
+    .map((o) => ({
+      ...o,
+      estado: estadoDe(o.inicio, o.estimadoSeg, ahora, null) as Exclude<
+        EstadoOrden,
+        "listo"
+      >,
+      pasado: (ahora - o.inicio) / 1000,
+    }));
   const cuenta = {
     "a-tiempo": ordenes.filter((o) => o.estado === "a-tiempo").length,
     "casi-listo": ordenes.filter((o) => o.estado === "casi-listo").length,
@@ -188,7 +213,9 @@ export function Tablero({ inicial }: { inicial: Datos }) {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
           {ordenes.map((o) => {
             const lista = armada?.id === o.id;
-            const avance = Math.min(1, o.pasado / o.estimadoSeg);
+            // La barra llega a 1,3 veces el estimado: así se ven las dos
+            // rayas (casi listo y atrasado) y cuánto se pasó.
+            const avance = Math.min(1, o.pasado / (o.estimadoSeg * ESCALA));
             const falta = o.estimadoSeg - o.pasado;
             return (
               <li key={o.id}>
@@ -211,6 +238,14 @@ export function Tablero({ inicial }: { inicial: Datos }) {
                       </span>
                     </span>
                   </span>
+                  {(o.entrega || o.programadaPara) && (
+                    <span className="mx-4 mt-3 block rounded-xl bg-crema-200 px-3 py-1.5 text-sm font-semibold">
+                      {o.entrega ? ENTREGAS[o.entrega] : ""}
+                      {o.programadaPara
+                        ? ` · para las ${hora(o.programadaPara)}`
+                        : ""}
+                    </span>
+                  )}
                   <span className="flex items-baseline justify-between gap-2 px-4 pt-3 tabular-nums">
                     <span className="font-titulo text-2xl">
                       {reloj(o.pasado)}
@@ -221,11 +256,38 @@ export function Tablero({ inicial }: { inicial: Datos }) {
                         : `${reloj(-falta)} tarde`}
                     </span>
                   </span>
-                  <span className="mx-4 mt-2 block h-1.5 overflow-hidden rounded-full bg-chocolate/10">
-                    <span
-                      className={`block h-full ${COLOR[o.estado]}`}
-                      style={{ width: `${avance * 100}%` }}
-                    />
+                  <span className="relative mx-4 mt-2 block">
+                    <span className="block h-2 overflow-hidden rounded-full bg-chocolate/10">
+                      <span
+                        className={`block h-full ${COLOR[o.estado]}`}
+                        style={{ width: `${avance * 100}%` }}
+                      />
+                    </span>
+                    {/* Dónde cambia de estado: casi listo y atrasado. */}
+                    {[
+                      [UMBRAL_CASI, "casi listo"],
+                      [1, "atrasado"],
+                    ].map(([u, nombre]) => (
+                      <span
+                        key={nombre}
+                        title={`Desde aquí: ${nombre} (${reloj(o.estimadoSeg * (u as number))})`}
+                        className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded-full bg-chocolate/70"
+                        style={{
+                          left: `${((u as number) / ESCALA) * 100}%`,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span className="relative mx-4 mt-1 block h-3.5 text-[0.65rem] font-semibold text-chocolate-600 tabular-nums">
+                    {[UMBRAL_CASI, 1].map((u) => (
+                      <span
+                        key={u}
+                        className="absolute top-0 -translate-x-1/2"
+                        style={{ left: `${(u / ESCALA) * 100}%` }}
+                      >
+                        {reloj(o.estimadoSeg * u)}
+                      </span>
+                    ))}
                   </span>
                   <span className="flex-1 space-y-2 px-4 py-3">
                     {o.platos.map((p, i) => (
@@ -273,6 +335,47 @@ export function Tablero({ inicial }: { inicial: Datos }) {
             );
           })}
         </ul>
+      )}
+
+      {programadas.length > 0 && (
+        <section className="mt-8" aria-labelledby="titulo-programadas">
+          <h2
+            id="titulo-programadas"
+            className="mb-3 font-sans text-sm font-semibold text-chocolate-600"
+          >
+            Programadas · pasan arriba solas cuando toca empezarlas
+          </h2>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
+            {programadas.map((o) => (
+              <li
+                key={o.id}
+                className="rounded-2xl border-2 border-dashed border-chocolate/20 bg-papel px-4 py-3"
+              >
+                <p className="flex items-baseline justify-between gap-3">
+                  <span className="font-titulo text-2xl tabular-nums">
+                    #{o.numero}
+                  </span>
+                  <span className="text-right text-sm font-semibold">
+                    Para las {hora(o.programadaPara ?? o.inicio)}
+                    <span className="block font-normal text-chocolate-600">
+                      {o.entrega ? ENTREGAS[o.entrega] : o.destino}
+                    </span>
+                  </span>
+                </p>
+                <p className="mt-1.5 text-sm text-chocolate-700">
+                  {o.platos
+                    .map((p) =>
+                      p.cantidad > 1 ? `${p.cantidad} × ${p.nombre}` : p.nombre,
+                    )
+                    .join(", ")}
+                </p>
+                <p className="mt-1 text-xs text-chocolate-600">
+                  Empieza a las {hora(o.inicio)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {datos.listas.length > 0 && (
