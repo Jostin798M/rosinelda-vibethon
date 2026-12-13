@@ -207,9 +207,23 @@ function Pie({ local }: { local: Local }) {
         </div>
       </div>
       <div className="border-t border-leche/10">
-        <p className="mx-auto max-w-6xl px-5 pt-5 pb-2 text-sm text-leche/60">
-          © {new Date().getFullYear()} Rosinelda · Ibarra, Ecuador
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-5 pt-5 pb-2 text-sm text-leche/60">
+          <p>© {new Date().getFullYear()} Rosinelda · Ibarra, Ecuador</p>
+          <nav aria-label="Legal" className="flex gap-4">
+            <Link
+              href="/privacidad"
+              className="text-leche/85 underline-offset-4 hover:text-amarillo hover:underline"
+            >
+              Privacidad
+            </Link>
+            <Link
+              href="/terminos"
+              className="text-leche/85 underline-offset-4 hover:text-amarillo hover:underline"
+            >
+              Términos y condiciones
+            </Link>
+          </nav>
+        </div>
         <p className="mx-auto max-w-6xl px-5 pb-6 text-sm text-leche/60">
           Hecho por Jostin Mora Cobos | josmocobos | portafolio:{" "}
           <a

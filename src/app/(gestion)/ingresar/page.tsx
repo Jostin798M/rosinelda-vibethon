@@ -118,6 +118,20 @@ export default function Ingresar() {
                 />
                 Volver al sitio
               </Link>
+              <p className="mt-4 flex gap-4 text-xs text-chocolate-600">
+                <Link
+                  href="/privacidad"
+                  className="underline-offset-4 hover:text-fucsia-700 hover:underline"
+                >
+                  Privacidad
+                </Link>
+                <Link
+                  href="/terminos"
+                  className="underline-offset-4 hover:text-fucsia-700 hover:underline"
+                >
+                  Términos y condiciones
+                </Link>
+              </p>
             </div>
           </div>
         </section>

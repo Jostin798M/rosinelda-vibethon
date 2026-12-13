@@ -153,3 +153,17 @@ export const cuentaBancaria = sqliteTable(
     soloValores("cuenta_bancaria_tipo_valido", t.tipo, TIPOS_CUENTA_BANCARIA),
   ],
 );
+
+/**
+ * Textos del sitio público que administración puede cambiar desde
+ * Ajustes (portada, «Nosotros», cinta, políticas). Solo se guarda lo que
+ * se cambió: si una clave no está, se usa el texto original del código
+ * (ver datos/textos-sitio.ts).
+ */
+export const textoSitio = sqliteTable("texto_sitio", {
+  clave: text().primaryKey(),
+  valor: text().notNull(),
+  actualizadoEn: fecha()
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
