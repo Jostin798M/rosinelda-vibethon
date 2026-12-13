@@ -223,9 +223,10 @@ Las pruebas de navegador usan el servidor de `pnpm dev` y la base local con la s
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Administrador | `admin@rosinelda.test` | `Admin-Rosinelda-2026` |
-| Cajero | `caja@rosinelda.test` | `Caja-Rosinelda-2026` |
+| Cajero (Mayra Andrade) | `caja@rosinelda.test` | `Caja-Rosinelda-2026` |
+| Cajero (Luis Cevallos) | `caja2@rosinelda.test` | `Caja2-Rosinelda-2026` |
 
-Son cuentas ficticias que crea `pnpm db:semilla`. Se ingresa en `/ingresar`; el enlace «Ingreso del personal» está al pie de la portada.
+Son cuentas ficticias que crea `pnpm db:semilla`. Con los dos cajeros se prueban dos cajas abiertas a la vez, los relevos y los traslados de turno. Se ingresa en `/ingresar`; el enlace «Ingreso del personal» está al pie de la portada.
 
 El cajero vende y consulta. Editar catálogo, precios e inventario, anular facturas y administrar usuarios es solo del administrador: si un cajero abre esas direcciones a mano, recibe un 403.
 
