@@ -103,14 +103,21 @@ const ALTO: Record<string, number> = {
 };
 
 /** Ancho de cada base y a qué altura se apoya la primera bola. */
-const BASES: Record<string, { ancho: number; boca: number; frente?: boolean }> =
-  {
-    cono: { ancho: 30, boca: 0.9 },
-    // En la canasta y el vasito la bola se hunde: su parte de adelante
-    // (otro recorte) se dibuja encima de la primera bola.
-    canasta: { ancho: 78, boca: 0.36, frente: true },
-    vasito: { ancho: 60, boca: 0.52, frente: true },
-  };
+/**
+ * `hunde`: cuánto entra la primera bola en la base. En el cono, la curva de
+ * abajo de la bola sube hacia los lados; con menos de 12 se veían las
+ * esquinas del borde despegadas (medido con los recortes de cada sabor).
+ */
+const BASES: Record<
+  string,
+  { ancho: number; boca: number; hunde: number; frente?: boolean }
+> = {
+  cono: { ancho: 30, boca: 0.9, hunde: 12 },
+  // En la canasta y el vasito la bola se hunde: su parte de adelante
+  // (otro recorte) se dibuja encima de la primera bola.
+  canasta: { ancho: 78, boca: 0.36, hunde: 6, frente: true },
+  vasito: { ancho: 60, boca: 0.52, hunde: 6, frente: true },
+};
 
 /**
  * Lo que va pegado a la bola de arriba (salsas y lo esparcido) sale de la
@@ -179,7 +186,9 @@ export function DibujoHelado({
   // Base
   const archivoBase = base ? archivoDe(base) : null;
   const datosBase = archivoBase ? BASES[archivoBase] : undefined;
-  let apoyo = 4;
+  let apoyo = -2;
+  /** Altura del borde de la base (para lo que va encima sin bolas). */
+  let borde = 4;
   if (archivoBase && datosBase) {
     const alto = datosBase.ancho * ALTO[archivoBase];
     capas.push({
@@ -190,7 +199,8 @@ export function DibujoHelado({
       ancho: datosBase.ancho,
       alto,
     });
-    apoyo = alto * datosBase.boca;
+    borde = alto * datosBase.boca + 4;
+    apoyo = alto * datosBase.boca - datosBase.hunde;
   }
 
   // Bolas: la primera se apoya en la boca de la base y las demás encima
@@ -201,7 +211,7 @@ export function DibujoHelado({
       clave: `bola-${i}-${archivo}`,
       archivo,
       x: 50 - BOLA.ancho / 2 + DESVIO[i],
-      y: apoyo - 6 + i * PASO,
+      y: apoyo + i * PASO,
       ancho: BOLA.ancho,
       alto: BOLA.alto,
       caja: true,
@@ -216,8 +226,8 @@ export function DibujoHelado({
     });
   }
   const arriba = visibles.length
-    ? apoyo - 6 + (visibles.length - 1) * PASO + BOLA.alto
-    : apoyo + 4;
+    ? apoyo + (visibles.length - 1) * PASO + BOLA.alto
+    : borde;
   const xArriba = 50 + DESVIO[Math.max(visibles.length - 1, 0)];
 
   // Encima: lo que cubre la bola (salsas, grageas, queso, fruta) y la crema
