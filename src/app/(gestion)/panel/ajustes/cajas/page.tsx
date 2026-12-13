@@ -1,12 +1,14 @@
 import { Escena } from "@/components/movimiento/escena";
 import { listarCajas } from "@/datos/cajas";
 import { db } from "@/db";
+import { exigirPermiso } from "@/lib/sesion";
 import { Cajas } from "../cajas";
 import { EncabezadoAjuste } from "../encabezado";
 
 export const metadata = { title: "Cajas" };
 
 export default async function Pagina() {
+  await exigirPermiso("ajustes:editar");
   const cajas = await listarCajas(db);
   return (
     <Escena>

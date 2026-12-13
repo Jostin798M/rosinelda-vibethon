@@ -8,6 +8,7 @@ import { listarCajas } from "@/datos/cajas";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { db } from "@/db";
 import { formatearPorcentaje } from "@/lib/dinero";
+import { exigirPermiso } from "@/lib/sesion";
 import PaginaLocal from "./local/page";
 import {
   IconoAjuste,
@@ -20,6 +21,7 @@ import {
  * resumen de cómo está. En el computador muestra la primera sección.
  */
 export default async function Ajustes() {
+  await exigirPermiso("ajustes:editar");
   const [a, cajas, cuentas] = await Promise.all([
     obtenerAjustes(db),
     listarCajas(db),

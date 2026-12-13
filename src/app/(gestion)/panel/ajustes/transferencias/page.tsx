@@ -1,12 +1,14 @@
 import { Escena } from "@/components/movimiento/escena";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { db } from "@/db";
+import { exigirPermiso } from "@/lib/sesion";
 import { CuentasBancarias } from "../cuentas-bancarias";
 import { EncabezadoAjuste } from "../encabezado";
 
 export const metadata = { title: "Cuentas para transferencias" };
 
 export default async function Pagina() {
+  await exigirPermiso("ajustes:editar");
   const cuentas = await listarCuentas(db);
   return (
     <Escena>

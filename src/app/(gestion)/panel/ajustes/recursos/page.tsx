@@ -4,6 +4,7 @@ import { listarRecursos, mediosDelSitio } from "@/datos/recursos";
 import { datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { urlMedio } from "@/lib/medios";
+import { exigirPermiso } from "@/lib/sesion";
 import { EncabezadoAjuste } from "../encabezado";
 import { SECCIONES_AJUSTES } from "../secciones";
 import { Biblioteca } from "./biblioteca";
@@ -13,6 +14,7 @@ const S = SECCIONES_AJUSTES.find((s) => s.slug === "recursos");
 export const metadata = { title: S?.titulo };
 
 export default async function Pagina() {
+  await exigirPermiso("ajustes:editar");
   // Lee datos de hoy (el más pedido de la semana): siempre al momento.
   await connection();
   const [recursos, elegidos, sitio] = await Promise.all([
