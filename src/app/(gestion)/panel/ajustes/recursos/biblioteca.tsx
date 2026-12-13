@@ -104,16 +104,26 @@ export function Biblioteca({
               key={l}
               className="overflow-hidden rounded-2xl bg-papel shadow-[0_0_0_1px_rgb(61_28_12/0.08)]"
             >
-              <Vista
-                tipo={d.tipo}
-                url={actual ?? originales[l] ?? null}
-                className="aspect-[4/3] w-full"
-              />
+              <div className="relative">
+                <Vista
+                  tipo={d.tipo}
+                  url={actual ?? originales[l] ?? null}
+                  className="aspect-[4/3] w-full"
+                />
+                <span
+                  className={`absolute top-2 left-2 rounded-full px-3 py-1 text-xs font-semibold shadow ${actual ? "bg-fucsia-700 text-white" : "bg-papel/95 text-chocolate"}`}
+                >
+                  {actual ? "Elegida por ti" : "Original"}
+                </span>
+              </div>
               <div className="space-y-2 p-4">
                 <p className="font-semibold">{d.etiqueta}</p>
                 <p className="text-sm text-chocolate-600">
-                  {actual ? "Elegido por ti" : "El original"}
-                  {"ayuda" in d ? ` · ${d.ayuda}` : ""}
+                  {"ayuda" in d
+                    ? d.ayuda
+                    : actual
+                      ? "La que elegiste."
+                      : "La que sale hoy en el sitio."}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
