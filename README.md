@@ -24,23 +24,23 @@ Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nad
 
 ## Cómo se ve
 
-<p align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/escena-portada.webp" alt="El sitio en una laptop, una tablet y un teléfono" width="100%"></p>
+<p align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/escena-portada.webp?v=2" alt="El sitio en una laptop, una tablet y un teléfono" width="100%"></p>
 
 **Sitio público**, en modo claro y oscuro, y en el teléfono:
 
 <table>
 <tr>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-claro.webp" alt="Portada del sitio en modo claro" width="100%"></td>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-oscuro.webp" alt="Portada del sitio en modo oscuro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-claro.webp?v=2" alt="Portada del sitio en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-oscuro.webp?v=2" alt="Portada del sitio en modo oscuro" width="100%"></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="55%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-redes-claro.webp" alt="Sección En nuestras redes con videos y publicaciones" width="100%"></td>
-<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-portada-claro.webp" alt="Portada en el teléfono" width="100%"></td>
-<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-menu-claro.webp" alt="Menú del sitio en el teléfono" width="100%"></td>
-<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-carta-oscuro.webp" alt="Carta en el teléfono, modo oscuro" width="100%"></td>
+<td width="55%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-redes-claro.webp?v=2" alt="Sección En nuestras redes con videos y publicaciones" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-portada-claro.webp?v=2" alt="Portada en el teléfono" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-menu-claro.webp?v=2" alt="Menú del sitio en el teléfono" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-carta-oscuro.webp?v=2" alt="Carta en el teléfono, modo oscuro" width="100%"></td>
 </tr>
 </table>
 
@@ -48,15 +48,32 @@ Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nad
 
 <table>
 <tr>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-inicio-claro.webp" alt="Inicio de administración en modo claro" width="100%"></td>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-inicio-oscuro.webp" alt="Inicio de administración en modo oscuro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-inicio-claro.webp?v=2" alt="Inicio de administración en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-inicio-oscuro.webp?v=2" alt="Inicio de administración en modo oscuro" width="100%"></td>
 </tr>
 <tr>
-<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/tablet-caja.webp" alt="Caja con un pedido en curso, en una tablet" width="100%"></td>
-<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/tablet-preparacion.webp" alt="Pantalla de preparación en una tablet" width="100%"></td>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/tablet-caja.webp?v=2" alt="Caja con un pedido en curso, en una tablet" width="100%"></td>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/tablet-preparacion.webp?v=2" alt="Pantalla de preparación en una tablet" width="100%"></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-bodega.webp" alt="Bodega con los productos y sus porciones" width="70%"></td>
+<td colspan="2" align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-bodega.webp?v=2" alt="Bodega con los productos y sus porciones" width="70%"></td>
+</tr>
+</table>
+
+**Lo último**: el helado del día en la portada, la tarjeta de sellos al cobrar (cada 10 compras, un helado gratis), el armador de helados, los sabores más pedidos y la factura del canje:
+
+<table>
+<tr>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-helado-del-dia.webp?v=2" alt="Portada con el helado del día: el sabor más pedido de la semana" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-cobro-puntos.webp?v=2" alt="Cobro con la tarjeta de sellos llena y el helado gratis marcado" width="100%"></td>
+</tr>
+<tr>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-armador.webp?v=2" alt="Armador de helados: cono, dos bolas y salsa de mora" width="100%"></td>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-informe-sabores.webp?v=2" alt="Informe con los sabores más pedidos en kilos y pedidos" width="100%"></td>
+</tr>
+<tr>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-factura.webp?v=2" alt="Factura del canje con el descuento del helado gratis" width="100%"></td>
+<td width="50%" align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-ficha.webp?v=2" alt="Ficha de un producto en el teléfono" width="45%"></td>
 </tr>
 </table>
 
