@@ -1,3 +1,4 @@
+import { BandejaEntregas } from "@/components/caja/bandeja-entregas";
 import { Pestanas } from "@/components/panel/pestanas";
 import { listarCajas, resumenDeTurno } from "@/datos/cajas";
 import { db } from "@/db";
@@ -57,6 +58,7 @@ export default async function LayoutCaja({
                 : []),
             ]}
           />
+          {actual?.turno && <BandejaEntregas />}
           {actual?.turno && resumen && (
             <BarraCaja
               caja={{ id: actual.id, nombre: actual.nombre }}

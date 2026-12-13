@@ -10,7 +10,7 @@ import {
   NOMBRE_ESTADO,
   UMBRAL_CASI,
 } from "@/lib/preparacion";
-import { devolverAccion, listaAccion } from "./acciones";
+import { devolverAccion, entregadaAccion, listaAccion } from "./acciones";
 
 type Datos = {
   ahora: number;
@@ -138,6 +138,11 @@ export function Tablero({ inicial }: { inicial: Datos }) {
     } else {
       setArmada({ id, hasta: t + DOBLE });
     }
+  }
+
+  function entregar(id: number) {
+    setDatos((d) => ({ ...d, listas: d.listas.filter((o) => o.id !== id) }));
+    iniciar(() => entregadaAccion(id).then(aplicar));
   }
 
   function devolver(id: number) {
@@ -395,13 +400,24 @@ export function Tablero({ inicial }: { inicial: Datos }) {
                 <span className="font-titulo text-xl tabular-nums">
                   #{o.numero}
                 </span>
-                <span className="text-sm text-chocolate-600">{o.destino}</span>
+                <span className="text-sm text-chocolate-600">
+                  {o.entrega ? ENTREGAS[o.entrega] : o.destino}
+                </span>
+                {o.listoEn != null && ahora - o.listoEn < 15 * 60_000 && (
+                  <button
+                    type="button"
+                    onClick={() => devolver(o.id)}
+                    className="rounded-full px-3 py-1 text-xs font-semibold text-chocolate-600 hover:bg-crema-300/60 hover:text-chocolate"
+                  >
+                    Deshacer
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => devolver(o.id)}
-                  className="rounded-full px-3 py-1 text-xs font-semibold text-chocolate-600 hover:bg-crema-300/60 hover:text-chocolate"
+                  onClick={() => entregar(o.id)}
+                  className="rounded-full bg-verde px-3 py-1 text-xs font-semibold text-crema"
                 >
-                  Deshacer
+                  Entregada
                 </button>
               </li>
             ))}

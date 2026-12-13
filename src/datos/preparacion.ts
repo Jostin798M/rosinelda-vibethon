@@ -215,11 +215,12 @@ export async function ordenesEnPantalla(db: DbOTx) {
       .where(
         and(
           isNotNull(ordenPreparacion.listoEn),
-          gt(ordenPreparacion.listoEn, new Date(ahora - 15 * 60_000)),
+          isNull(ordenPreparacion.entregadoEn),
+          gt(ordenPreparacion.listoEn, new Date(ahora - HORAS_VIGENTE)),
         ),
       )
       .orderBy(desc(ordenPreparacion.listoEn))
-      .limit(12),
+      .limit(30),
   ]);
   const plano = (o: (typeof pendientes)[number]) => {
     const x = {
@@ -247,6 +248,23 @@ export async function marcarLista(db: DbOTx, id: number, usuarioId: string) {
     .where(and(eq(ordenPreparacion.id, id), isNull(ordenPreparacion.listoEn)));
 }
 
+/**
+ * El cliente ya se la llevó (o salió a domicilio): deja de verse en
+ * «Listas para entregar» de Preparación y en la bandeja de la caja.
+ */
+export async function marcarEntregada(db: DbOTx, id: number) {
+  await db
+    .update(ordenPreparacion)
+    .set({ entregadoEn: new Date() })
+    .where(
+      and(
+        eq(ordenPreparacion.id, id),
+        isNotNull(ordenPreparacion.listoEn),
+        isNull(ordenPreparacion.entregadoEn),
+      ),
+    );
+}
+
 /** Por si se marcó lista la que no era: se puede devolver unos minutos. */
 export async function devolverAPendiente(db: DbOTx, id: number) {
   await db
@@ -255,6 +273,7 @@ export async function devolverAPendiente(db: DbOTx, id: number) {
     .where(
       and(
         eq(ordenPreparacion.id, id),
+        isNull(ordenPreparacion.entregadoEn),
         gt(ordenPreparacion.listoEn, new Date(Date.now() - 15 * 60_000)),
       ),
     );
