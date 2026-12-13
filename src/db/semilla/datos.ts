@@ -902,18 +902,6 @@ export const PROMOCIONES: {
   },
 ];
 
-// --- Publicaciones de redes ------------------------------------------------
-// Imagen = arte de redes de la marca; enlace = página de Facebook del local.
-export const PUBLICACIONES = [
-  { medio: "copa-rosinelda", texto: "La Copa Rosinelda, la de la casa." },
-  {
-    medio: "granizado-de-sabores",
-    texto: "Para el calor de Ibarra, un granizado de sabores.",
-  },
-  { medio: "waffles", texto: "Waffles recién hechos con fruta y helado." },
-  { medio: "mocaccino", texto: "Tarde de mocaccino." },
-];
-
 /**
  * Cuentas para transferencias. Números inventados: administración pone
  * las reales desde Ajustes.
