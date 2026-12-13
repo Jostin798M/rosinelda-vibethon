@@ -42,7 +42,7 @@ No vendemos ni regalamos tus datos, y no los usamos para enviarte publicidad.
 
 ## Cuánto tiempo los guardamos
 
-Los datos de las facturas se guardan el tiempo que exige la normativa tributaria (al menos 7 años). Los datos de un pedido enviado desde el sitio quedan en el historial del local; puedes pedirnos que los borremos. Los mensajes de WhatsApp se quedan en esa aplicación.
+Los datos de las facturas se guardan el tiempo que exige la normativa tributaria (al menos 7 años). Los datos de un pedido enviado desde el sitio, y la foto del comprobante si pagaste por transferencia, quedan en el historial del local; puedes pedirnos que los borremos. Del pago con tarjeta no recibimos ni guardamos ningún dato de la tarjeta. Los mensajes de WhatsApp se quedan en esa aplicación.
 
 ## Lo que se guarda en tu navegador
 
@@ -91,12 +91,12 @@ Cada promoción indica sus días y fechas. Son válidas mientras dure el product
 
 ## Pedidos
 
-El sitio no cobra en línea. Puedes enviar tu pedido de dos formas:
+Puedes enviar tu pedido de dos formas:
 
-- **Desde el sitio:** llega directo a la caja y lo sigues con tu enlace. Si no podemos atenderlo, te lo decimos ahí con el motivo.
+- **Desde el sitio:** lo pagas ahí mismo y lo sigues con tu enlace. Si no podemos atenderlo, te lo decimos ahí con el motivo.
 - **Por WhatsApp:** abres una conversación con nosotros y el pedido se confirma ahí.
 
-Los pedidos de la web se pagan con **tarjeta o transferencia** al retirarlos o al recibirlos; por esta vía no recibimos efectivo. Cuando revisamos tu pedido te escribimos por WhatsApp para confirmarlo o para decirte por qué no podemos atenderlo.
+Los pedidos de la web se pagan al enviarlos, con **tarjeta o transferencia**; por esta vía no recibimos efectivo. Con tarjeta el pedido pasa directo a preparación (en esta demostración el datáfono es simulado: no se cobra de verdad ni se piden datos de la tarjeta). Con transferencia subes la foto del comprobante; cuando la caja lo revisa, te escribimos por WhatsApp para confirmarlo o para decirte por qué no podemos atenderlo.
 
 En los dos casos se paga al retirarlo en el local o al recibirlo, y los precios son los de la carta más IVA.
 

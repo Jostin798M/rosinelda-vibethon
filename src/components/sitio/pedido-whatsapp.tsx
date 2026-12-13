@@ -1,10 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { renderSVG } from "uqr";
-import { enviarPedidoSitio } from "@/app/(sitio)/pedido/acciones";
+import {
+  cotizarPedidoSitio,
+  enviarPedidoSitio,
+} from "@/app/(sitio)/pedido/acciones";
+import { CuentasParaTransferir } from "@/components/caja/cuentas-para-transferir";
+import { CampoImagen } from "@/components/ui/campo-imagen";
 import { formatearDolares } from "@/lib/dinero";
+import {
+  NOMBRE_RESULTADO,
+  RESULTADOS_DATAFONO,
+  type ResultadoDatafono,
+} from "@/lib/pago-simulado";
 import { ENTREGAS, type Entrega, rutaDePedido } from "@/lib/pedido-web";
 import { CuandoPedido } from "./cuando-pedido";
 
@@ -297,6 +313,24 @@ export function MiPedido({
   const hoja = useRef<HTMLDialogElement>(null);
   const [entrega, setEntrega] = useState<Entrega>("retiro");
   const [pago, setPago] = useState<Pago>("tarjeta");
+  // Datáfono simulado: quien prueba elige qué «responde» el banco.
+  const [resultado, setResultado] = useState<ResultadoDatafono>("aprobada");
+  // El total exacto (con IVA y promociones) y las cuentas, desde la base.
+  const [cotizacion, setCotizacion] = useState<Awaited<
+    ReturnType<typeof cotizarPedidoSitio>
+  > | null>(null);
+  const firma = JSON.stringify(lineasDe(items));
+  useEffect(() => {
+    let vigente = true;
+    const lineas = JSON.parse(firma);
+    if (lineas.length === 0) return;
+    cotizarPedidoSitio(lineas)
+      .then((c) => vigente && setCotizacion(c))
+      .catch(() => vigente && setCotizacion(null));
+    return () => {
+      vigente = false;
+    };
+  }, [firma]);
   const [faltaHora, setFaltaHora] = useState(false);
   const [direccion, setDireccion] = useState("");
   const [buscandoCalle, setBuscandoCalle] = useState(false);
@@ -312,6 +346,8 @@ export function MiPedido({
     entrega: Entrega;
     /** Enviado desde el sitio: el enlace para seguirlo. */
     seguimiento?: string;
+    /** Cómo pagó (si fue desde el sitio). */
+    pago?: Pago;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, iniciar] = useTransition();
@@ -330,20 +366,31 @@ export function MiPedido({
         return setError("Escribe tu nombre para saber a quién entregarlo.");
       if (texto("telefono").replace(/\D/g, "").length < 7)
         return setError("Escribe tu teléfono, así el local puede llamarte.");
+      const foto = form.get("comprobante");
+      const comprobante = foto instanceof File && foto.size > 0 ? foto : null;
+      if (pago === "transferencia" && !comprobante)
+        return setError("Adjunta la foto del comprobante de la transferencia.");
       iniciar(async () => {
-        const r = await enviarPedidoSitio({
-          lineas: lineasDe(items),
-          entrega,
-          metodoPago: pago,
-          para: texto("para"),
-          nombre: texto("nombre"),
-          telefono: texto("telefono"),
-          direccion: texto("direccion"),
-          referencia: texto("referencia"),
-          ubicacion:
-            lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "",
-          nota: texto("nota"),
-        }).catch(() => ({
+        const datos = new FormData();
+        datos.set(
+          "datos",
+          JSON.stringify({
+            lineas: lineasDe(items),
+            entrega,
+            metodoPago: pago,
+            para: texto("para"),
+            nombre: texto("nombre"),
+            telefono: texto("telefono"),
+            direccion: texto("direccion"),
+            referencia: texto("referencia"),
+            ubicacion:
+              lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "",
+            nota: texto("nota"),
+          }),
+        );
+        datos.set("resultado", resultado);
+        if (comprobante) datos.set("comprobante", comprobante);
+        const r = await enviarPedidoSitio(datos).catch(() => ({
           ok: false as const,
           mensaje: "No se pudo enviar. Revisa tu conexión e intenta otra vez.",
         }));
@@ -352,9 +399,10 @@ export function MiPedido({
         // cliente se vaya a su seguimiento sin cerrar esta ventana.
         guardar([]);
         setEnviado({
-          enlace: `${location.origin}/panel/caja?web=${r.clave}`,
+          enlace: `${location.origin}/pedido/${r.clave}`,
           entrega,
           seguimiento: `/pedido/${r.clave}`,
+          pago,
         });
       });
       return;
@@ -450,8 +498,8 @@ export function MiPedido({
                 Mi pedido
               </h2>
               <p className="mt-2 text-chocolate-700">
-                Envíalo desde aquí y síguelo en línea, o por WhatsApp. Aquí no
-                se cobra nada: pagas al retirar o al recibir.
+                Págalo aquí con tarjeta o transferencia y síguelo en línea, o
+                envíalo por WhatsApp.
               </p>
             </div>
             <button
@@ -515,16 +563,29 @@ export function MiPedido({
               </ul>
               <p className="mt-4 flex items-baseline justify-between px-1">
                 <span className="font-semibold">
-                  Total según la carta
+                  {cotizacion ? "Total a pagar" : "Total según la carta"}
                   <span className="block text-sm font-normal text-chocolate-600">
-                    más IVA, que se suma al cobrar
+                    {cotizacion
+                      ? `IVA incluido (${formatearDolares(cotizacion.ivaCentavos)})`
+                      : "más IVA"}
                   </span>
                 </span>
                 <span className="font-titulo text-3xl font-black tabular-nums">
-                  {formatearDolares(totalDe(items))}
+                  {formatearDolares(
+                    cotizacion?.totalCentavos ?? totalDe(items),
+                  )}
                 </span>
               </p>
-              <form action={enviar} className="mt-5 space-y-4 px-1">
+              <form
+                // Sin «action»: React vaciaría el formulario tras cada envío y,
+                // si el banco rechaza la tarjeta, el cliente perdería sus datos.
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const boton = (e.nativeEvent as SubmitEvent).submitter;
+                  enviar(new FormData(e.currentTarget, boton));
+                }}
+                className="mt-5 space-y-4 px-1"
+              >
                 <fieldset>
                   <legend className="font-semibold">Entrega</legend>
                   <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -545,33 +606,6 @@ export function MiPedido({
                       </label>
                     ))}
                   </div>
-                </fieldset>
-                <fieldset>
-                  <legend className="font-semibold">¿Cómo pagas?</legend>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    {(Object.keys(PAGOS) as Pago[]).map((x) => (
-                      <label
-                        key={x}
-                        className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-chocolate/15 bg-papel px-3 py-2.5 text-center font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white"
-                      >
-                        <input
-                          type="radio"
-                          name="pago"
-                          value={x}
-                          checked={pago === x}
-                          onChange={() => setPago(x)}
-                          className="sr-only"
-                        />
-                        {PAGOS[x]}
-                      </label>
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-sm text-chocolate-600">
-                    {entrega === "retiro"
-                      ? "Pagas al retirarlo."
-                      : "Pagas al recibirlo."}{" "}
-                    Por la web no recibimos efectivo.
-                  </p>
                 </fieldset>
                 <CuandoPedido horario={horario} entrega={entrega} />
                 {faltaHora && (
@@ -637,6 +671,77 @@ export function MiPedido({
                       : "Por ejemplo: sin cebolla, timbre dañado"
                   }
                 />
+                <fieldset>
+                  <legend className="font-semibold">¿Cómo pagas?</legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(Object.keys(PAGOS) as Pago[]).map((x) => (
+                      <label
+                        key={x}
+                        className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-chocolate/15 bg-papel px-3 py-2.5 text-center font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white"
+                      >
+                        <input
+                          type="radio"
+                          name="pago"
+                          value={x}
+                          checked={pago === x}
+                          onChange={() => setPago(x)}
+                          className="sr-only"
+                        />
+                        {PAGOS[x]}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-sm text-chocolate-600">
+                    Pagas ahora, desde aquí. Por la web no recibimos efectivo.
+                  </p>
+                </fieldset>
+                {pago === "tarjeta" ? (
+                  <fieldset className="rounded-2xl bg-papel p-4">
+                    <legend className="sr-only">Pago con tarjeta</legend>
+                    <p className="text-sm text-chocolate-700">
+                      Datáfono de demostración: no te pedimos ni guardamos
+                      ningún dato de la tarjeta.
+                    </p>
+                    <p className="mt-3 text-xs font-semibold tracking-wide text-chocolate-600 uppercase">
+                      Respuesta del banco (simulada)
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {RESULTADOS_DATAFONO.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          aria-pressed={resultado === r}
+                          onClick={() => setResultado(r)}
+                          className="h-9 rounded-full border border-chocolate/20 px-3 text-sm font-semibold text-chocolate-600 aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema"
+                        >
+                          {NOMBRE_RESULTADO[r]}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-sm text-chocolate-700">
+                      Transfiere{" "}
+                      <strong>
+                        {formatearDolares(
+                          cotizacion?.totalCentavos ?? totalDe(items),
+                        )}
+                      </strong>{" "}
+                      a una de estas cuentas y sube la foto o captura del
+                      comprobante. El local la revisa y te avisa.
+                    </p>
+                    <CuentasParaTransferir
+                      cuentas={cotizacion?.cuentas ?? []}
+                    />
+                    <CampoImagen
+                      actual={null}
+                      nombre="comprobante"
+                      etiqueta="Comprobante de la transferencia"
+                      ayuda="Solo imágenes: JPG, PNG o WebP."
+                    />
+                  </div>
+                )}
                 {error && (
                   <p role="alert" className="font-semibold text-rojo-texto">
                     {error}
@@ -650,7 +755,11 @@ export function MiPedido({
                     disabled={enviando}
                     className="flex w-full items-center justify-center rounded-full bg-fucsia-700 px-5 py-3.5 text-lg font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
                   >
-                    {enviando ? "Enviando…" : "Enviar pedido"}
+                    {enviando
+                      ? "Enviando…"
+                      : pago === "tarjeta"
+                        ? `Pagar ${formatearDolares(cotizacion?.totalCentavos ?? totalDe(items))} con tarjeta`
+                        : "Enviar pedido con el comprobante"}
                   </button>
                   {numero && (
                     <button
@@ -662,6 +771,11 @@ export function MiPedido({
                     >
                       Enviar por WhatsApp
                     </button>
+                  )}
+                  {numero && (
+                    <p className="text-center text-sm text-chocolate-600">
+                      Por WhatsApp no pagas aquí: lo acordamos en el chat.
+                    </p>
                   )}
                 </div>
               </form>
@@ -813,11 +927,13 @@ function Enviado({
   enlace,
   entrega,
   seguimiento,
+  pago,
   alTerminar,
 }: {
   enlace: string;
   entrega: Entrega;
   seguimiento?: string;
+  pago?: Pago;
   alTerminar: () => void;
 }) {
   // SVG generado aquí mismo a partir del enlace (sin servicios externos).
@@ -826,22 +942,17 @@ function Enviado({
     return (
       <div className="mt-6 text-center">
         <p className="text-lg font-semibold">
-          Pedido enviado. El local ya lo tiene.
+          {pago === "tarjeta"
+            ? "Pagado. Tu pedido ya está en preparación."
+            : "Pedido enviado. Estamos revisando tu transferencia."}
         </p>
         <p className="mt-1 text-chocolate-700">
-          {entrega === "retiro"
-            ? "Al llegar, muestra este código en caja y pagas ahí."
-            : "Pagas al recibirlo. Si hace falta, te llamamos."}
+          {pago === "tarjeta"
+            ? entrega === "retiro"
+              ? "Pasa a retirarlo a la hora que elegiste; ya no tienes que pagar nada."
+              : "Te lo llevamos a la hora que elegiste. Si hace falta, te llamamos."
+            : "Cuando la confirmemos, pasa a preparación. Te avisamos por WhatsApp."}
         </p>
-        {entrega === "retiro" && (
-          <div
-            role="img"
-            aria-label="Código QR del pedido para la caja"
-            className="mx-auto mt-4 w-48 overflow-hidden rounded-2xl bg-white p-2 shadow-[0_0_0_1px_rgb(61_28_12/0.1)] [&>svg]:block [&>svg]:size-full"
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG propio de uqr, sin texto del usuario
-            dangerouslySetInnerHTML={{ __html: qr }}
-          />
-        )}
         <a
           href={seguimiento}
           className="mt-5 flex w-full items-center justify-center rounded-full bg-fucsia-700 py-3 font-bold text-white"
