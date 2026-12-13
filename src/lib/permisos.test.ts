@@ -15,7 +15,6 @@ describe("permisos", () => {
       "venta:consultar",
       "factura:consultar",
       "catalogo:consultar",
-      "inventario:consultar",
     ] as const) {
       expect(puede("cajero", p), p).toBe(true);
     }
@@ -24,6 +23,9 @@ describe("permisos", () => {
   it("el cajero no edita catálogo, precios, inventario ni nada administrativo", () => {
     for (const p of [
       "catalogo:editar",
+      // Bodega y el historial de cierres son solo de administración.
+      "inventario:consultar",
+      "cierres:consultar",
       "insumos:consultar",
       "inventario:editar",
       "factura:anular",
