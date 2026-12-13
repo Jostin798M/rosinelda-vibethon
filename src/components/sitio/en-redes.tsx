@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { Red, TipoPublicacion } from "@/db/esquema";
+import { CarruselRedes } from "./carrusel-redes";
 import { GaleriaRed } from "./galeria-red";
 import { IconoRed, NOMBRE_RED } from "./iconos-redes";
 
@@ -15,7 +16,7 @@ type Publicacion = {
 };
 
 const NOMBRE = NOMBRE_RED;
-const TAMANOS = "(min-width: 1024px) 18rem, (min-width: 480px) 50vw, 100vw";
+const TAMANOS = "(min-width: 480px) 17rem, 78vw";
 const ETIQUETA: Record<TipoPublicacion, string> = {
   foto: "Foto",
   video: "Video",
@@ -77,78 +78,85 @@ export function EnRedes({
           </div>
         )}
       </div>
-      <ul className="grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-4">
-        {publicaciones.map((p) => {
-          const alt = p.texto
-            ? p.texto.slice(0, 120)
-            : `Publicación en ${NOMBRE[p.red]}`;
-          const fotos = [p.imagenUrl, ...(p.imagenes ?? [])];
-          return (
-            <li key={p.id}>
-              <article className="group relative h-full overflow-hidden rounded-3xl bg-papel shadow-[0_0_0_1px_rgb(61_28_12/0.08),0_18px_30px_-24px_rgb(61_28_12/0.5)] transition-transform duration-300 hover:-translate-y-1">
-                <div className="relative aspect-[4/5] bg-chocolate/5">
-                  {p.tipo === "galeria" && fotos.length > 1 ? (
-                    <GaleriaRed fotos={fotos} alt={alt} sizes={TAMANOS} />
-                  ) : (
-                    <Image
-                      src={p.imagenUrl}
-                      alt={alt}
-                      fill
-                      sizes={TAMANOS}
-                      className="object-cover"
-                    />
-                  )}
-                  {p.tipo === "video" && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 grid place-items-center"
-                    >
-                      <span className="grid size-16 place-items-center rounded-full bg-chocolate/60 text-leche ring-2 ring-leche/80 transition-transform duration-300 group-hover:scale-110">
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="ml-1 size-7"
-                          fill="currentColor"
-                        >
-                          <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
-                        </svg>
+      <CarruselRedes>
+        <ul className="flex w-max gap-5">
+          {publicaciones.map((p) => {
+            const alt = p.texto
+              ? p.texto.slice(0, 120)
+              : `Publicación en ${NOMBRE[p.red]}`;
+            const fotos = [p.imagenUrl, ...(p.imagenes ?? [])];
+            return (
+              <li
+                key={p.id}
+                className="w-[min(78vw,17rem)] shrink-0 snap-start"
+              >
+                <article className="group relative h-full overflow-hidden rounded-3xl bg-papel shadow-[0_0_0_1px_rgb(61_28_12/0.08),0_18px_30px_-24px_rgb(61_28_12/0.5)] transition-transform duration-300 hover:-translate-y-1">
+                  <div className="relative aspect-[4/5] bg-chocolate/5">
+                    {p.tipo === "galeria" && fotos.length > 1 ? (
+                      <GaleriaRed fotos={fotos} alt={alt} sizes={TAMANOS} />
+                    ) : (
+                      <Image
+                        src={p.imagenUrl}
+                        alt={alt}
+                        fill
+                        sizes={TAMANOS}
+                        className="object-cover"
+                      />
+                    )}
+                    {p.tipo === "video" && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 grid place-items-center"
+                      >
+                        <span className="grid size-16 place-items-center rounded-full bg-chocolate/60 text-leche ring-2 ring-leche/80 transition-transform duration-300 group-hover:scale-110">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            className="ml-1 size-7"
+                            fill="currentColor"
+                          >
+                            <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" />
+                          </svg>
+                        </span>
                       </span>
-                    </span>
-                  )}
-                  {p.tipo !== "foto" && (
-                    <span className="pointer-events-none absolute top-3 left-3 z-[2] rounded-full bg-papel/90 px-2.5 py-1 text-xs font-semibold text-chocolate">
-                      {ETIQUETA[p.tipo]}
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-2 p-4">
-                  <p className="text-xs font-semibold tracking-[0.12em] text-fucsia-texto uppercase">
-                    {NOMBRE[p.red]} ·{" "}
-                    {p.publicadaEn.toLocaleDateString("es-EC", {
-                      day: "numeric",
-                      month: "long",
-                      timeZone: "America/Guayaquil",
-                    })}
-                  </p>
-                  {p.texto && (
-                    <p className="line-clamp-3 text-chocolate-700">{p.texto}</p>
-                  )}
-                  {/* El enlace cubre toda la tarjeta; las flechas de la galería van encima. */}
-                  <a
-                    href={p.url}
-                    target="_blank"
-                    rel="noopener"
-                    className="block text-sm font-semibold text-chocolate-600 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-3xl"
-                  >
-                    {ACCION[p.tipo]}
-                    <span className="sr-only"> en {NOMBRE[p.red]}</span>
-                  </a>
-                </div>
-              </article>
-            </li>
-          );
-        })}
-      </ul>
+                    )}
+                    {p.tipo !== "foto" && (
+                      <span className="pointer-events-none absolute top-3 left-3 z-[2] rounded-full bg-papel/90 px-2.5 py-1 text-xs font-semibold text-chocolate">
+                        {ETIQUETA[p.tipo]}
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-2 p-4">
+                    <p className="text-xs font-semibold tracking-[0.12em] text-fucsia-texto uppercase">
+                      {NOMBRE[p.red]} ·{" "}
+                      {p.publicadaEn.toLocaleDateString("es-EC", {
+                        day: "numeric",
+                        month: "long",
+                        timeZone: "America/Guayaquil",
+                      })}
+                    </p>
+                    {p.texto && (
+                      <p className="line-clamp-3 text-chocolate-700">
+                        {p.texto}
+                      </p>
+                    )}
+                    {/* El enlace cubre toda la tarjeta; las flechas de la galería van encima. */}
+                    <a
+                      href={p.url}
+                      target="_blank"
+                      rel="noopener"
+                      className="block text-sm font-semibold text-chocolate-600 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-3xl"
+                    >
+                      {ACCION[p.tipo]}
+                      <span className="sr-only"> en {NOMBRE[p.red]}</span>
+                    </a>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      </CarruselRedes>
     </section>
   );
 }

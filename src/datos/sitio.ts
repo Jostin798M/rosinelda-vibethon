@@ -46,7 +46,7 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
       { limite: 5 },
     ),
     textosDelSitio(db),
-    listarPublicaciones(db, true).limit(4),
+    listarPublicaciones(db, true).limit(12),
     mediosDelSitio(db),
   ]);
 
