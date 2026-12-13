@@ -38,9 +38,15 @@ Una sola aplicación con dos caras:
 
 El porqué de cada elección está en [`docs/decisiones.md`](docs/decisiones.md).
 
+## Arquitectura
+
+![Arquitectura de Rosinelda: sitio público, gestión, preparación y caja en Vercel, sobre una capa común con sesión, validación y Drizzle, que guarda todo en Turso](docs/arquitectura.svg)
+
+Una sola aplicación Next.js en Vercel. Las cuatro caras (sitio, gestión, preparación y caja) comparten la sesión, la validación y el acceso a datos, y leen las mismas tablas de Turso: nada del menú ni de los precios está escrito en el código. La venta completa es una sola transacción: si algo falla, no se guarda nada.
+
 ## Mapa de la base de datos
 
-36 tablas en Turso, en dos diagramas: primero el núcleo de la venta (lo que piden las bases) y después la operación del local (cajas, mesas, lotes, avisos). `sesion`, `cuenta`, `verificacion` y `limite_intentos` son de Better Auth y cuelgan de `usuario`.
+37 tablas en Turso, en dos diagramas: primero el núcleo de la venta (lo que piden las bases) y después la operación del local (cajas, mesas, lotes, avisos). `sesion`, `cuenta`, `verificacion` y `limite_intentos` son de Better Auth y cuelgan de `usuario`.
 
 ### 1. Venta, factura e inventario
 
@@ -128,6 +134,8 @@ erDiagram
     mesa |o--o{ mesa : "unida a"
     mesa ||--o{ pedido_mesa : "cuentas"
     pedido_mesa ||--o{ pedido_mesa_item : "rondas"
+    pedido_mesa |o--o{ orden_preparacion : "cada ronda"
+    venta |o--o| orden_preparacion : "venta rápida"
     producto ||--o{ pedido_mesa_item : "se pide en"
     pedido_mesa |o--o| venta : "se cobra en"
     insumo ||--o{ lote_insumo : "lotes"
@@ -170,6 +178,14 @@ erDiagram
         text copia "estado anterior, para deshacer"
         bool deshecho
     }
+    orden_preparacion {
+        int id PK
+        text dia "el número vuelve a 1 cada día"
+        int numero
+        text platos "copia de lo que hay que preparar"
+        int estimado_seg "con la cola de ese momento"
+        int listo_en "dos toques en la pantalla"
+    }
 ```
 
 Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos del local, una sola fila), `cuenta_bancaria` (cuentas para pagos por transferencia), `publicacion_red` (publicaciones de redes que se muestran en el sitio), `texto_sitio` (textos del sitio editables desde el panel), `recurso_sitio` (biblioteca de imágenes subidas a Vercel Blob).
@@ -190,6 +206,9 @@ Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos
 - **Inicio** con un tablero de un vistazo (vendido hoy contra la semana pasada, cajas abiertas, alertas) e **Informe** por periodo con **PDF descargable** y análisis de dónde se pierde plata.
 - **Armar helado** en la caja, paso a paso, con fotos recortadas de cada base, sabor y topping, y el precio actualizado en vivo.
 - **Mesas**: cuentas abiertas por mesa, rondas, unir y cambiar de mesa.
+- **Preparación** (pantalla de órdenes, sin comanda de papel): cada venta y cada ronda llega con número y tiempo estimado; cambia sola de «A tiempo» a «Casi listo» y «Atrasado», y se marca lista con dos toques.
+- **Factura con QR**: el cliente la escanea y la consulta en su celular, con un enlace firmado que no deja abrir facturas ajenas.
+- **Historial de bodega**: todo lo que entró y salió, por día, con filtros.
 - **Avisos** en el panel y **al teléfono** (Web Push) cuando la caja pide reposición o cierra con descuadre.
 - **Sitio editable** desde el panel: textos, imágenes, promociones, mapa del local y publicaciones de redes.
 - **Pedido por WhatsApp** desde la carta: el cliente arma su pedido y se envía como mensaje; no guarda datos ni cobra.
