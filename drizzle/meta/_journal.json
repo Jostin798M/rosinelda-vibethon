@@ -141,6 +141,13 @@
       "when": 1797111766081,
       "tag": "0019_eliminar_productos_e_insumos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797130503579,
+      "tag": "0020_cambios_bodega",
+      "breakpoints": true
     }
   ]
 }

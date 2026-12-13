@@ -16,6 +16,7 @@ import { cliente, factura, pago, venta, ventaDetalle } from "./ventas";
 export * from "./auth";
 export * from "./avisos";
 export * from "./cajas";
+export * from "./cambios";
 export * from "./catalogo";
 export * from "./inventario";
 export * from "./mesas";
