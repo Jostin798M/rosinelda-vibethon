@@ -3,6 +3,7 @@
 import { ErrorDeNegocio } from "@/datos/errores";
 import { crearPedidoWeb } from "@/datos/pedidos-web";
 import { db } from "@/db";
+import type { PagoPedidoWeb } from "@/db/esquema";
 import {
   codificarPedido,
   decodificarPedido,
@@ -14,6 +15,8 @@ import {
 export type DatosPedidoSitio = {
   lineas: LineaWeb[];
   entrega: string;
+  /** Tarjeta o transferencia (la web no acepta efectivo). */
+  metodoPago: string;
   /** «2026-12-14T15:30» o vacío para «lo antes posible». */
   para: string;
   nombre: string;
@@ -33,11 +36,19 @@ export async function enviarPedidoSitio(d: DatosPedidoSitio) {
   const lineas = Array.isArray(d?.lineas)
     ? decodificarPedido(
         codificarPedido(
-          d.lineas.filter(
-            (l) =>
-              Number.isSafeInteger(l?.productoId) &&
-              Number.isSafeInteger(l?.cantidad),
-          ),
+          d.lineas
+            .filter(
+              (l) =>
+                Number.isSafeInteger(l?.productoId) &&
+                Number.isSafeInteger(l?.cantidad),
+            )
+            .map((l) => ({
+              productoId: l.productoId,
+              cantidad: l.cantidad,
+              sin: Array.isArray(l.sin)
+                ? l.sin.filter((x) => Number.isSafeInteger(x) && x > 0)
+                : undefined,
+            })),
         ),
       )
     : [];
@@ -48,6 +59,7 @@ export async function enviarPedidoSitio(d: DatosPedidoSitio) {
     const { clave } = await crearPedidoWeb(db, {
       lineas,
       entrega: d.entrega,
+      metodoPago: d.metodoPago as PagoPedidoWeb,
       programadaPara: d.para ? leerPara(texto(d.para)) : null,
       nombre: texto(d.nombre),
       telefono: texto(d.telefono),

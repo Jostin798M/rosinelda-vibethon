@@ -533,6 +533,11 @@ export async function cobrarPedido(
   let datosPago: Partial<typeof pago.$inferInsert> = {};
   // Solo el helado gratis: no hay nada que cobrar ni pago que registrar.
   const gratis = totales.totalCentavos === 0;
+  // Lo que llega por la web se paga con tarjeta o transferencia.
+  if (pedido.pedidoWebId !== undefined && !gratis && p.metodo === "efectivo")
+    throw new ErrorDeNegocio(
+      "Los pedidos de la web se pagan con tarjeta o transferencia.",
+    );
   if (gratis) {
     datosPago = {};
   } else if (p.metodo === "efectivo") {

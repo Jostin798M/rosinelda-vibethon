@@ -11,7 +11,7 @@ import {
   rechazarPedidoWeb,
   seguimientoPedidoWeb,
 } from "./pedidos-web";
-import { cobrarPedido } from "./ventas";
+import { cobrarPedido, type PagoPedido } from "./ventas";
 
 describe("teléfono del pedido web", () => {
   it("deja solo dígitos y el + inicial; rechaza lo que no es teléfono", () => {
@@ -29,6 +29,7 @@ describe("pedidos desde el sitio", () => {
   let copa: number;
   const datos = {
     entrega: "retiro" as const,
+    metodoPago: "tarjeta" as const,
     programadaPara: null,
     nombre: "Ana Pérez",
     telefono: "0991234567",
@@ -102,16 +103,22 @@ describe("pedidos desde el sitio", () => {
       telefono: "0970000000",
       lineas: [{ productoId: copa, cantidad: 1 }],
     });
-    const cobrar = () =>
+    const cobrarCon = (pago: PagoPedido) =>
       cobrarPedido(db, {
         pedidoRef: crypto.randomUUID(),
         usuarioId: cajero,
         cliente: { tipo: "consumidor_final" },
         lineas: [{ productoId: copa, cantidad: 1 }],
-        pago: { metodo: "efectivo", recibidoCentavos: 2000 },
+        pago,
         entrega: "retiro",
         pedidoWebId: p.id,
       });
+    // En efectivo no: la web solo acepta tarjeta o transferencia.
+    await expect(
+      cobrarCon({ metodo: "efectivo", recibidoCentavos: 2000 }),
+    ).rejects.toThrow(/tarjeta o transferencia/);
+    const cobrar = () =>
+      cobrarCon({ metodo: "tarjeta", resultado: "aprobada" });
     const r = await cobrar();
     if (!r.aprobado) throw new Error(r.motivo);
     const [fila] = await db
@@ -153,5 +160,52 @@ describe("pedidos desde el sitio", () => {
   it("una clave mal formada o ajena no muestra nada", async () => {
     expect(await seguimientoPedidoWeb(db, "../../x")).toBeNull();
     expect(await seguimientoPedidoWeb(db, "AAAAAAAAAAAAAAAA")).toBeNull();
+  });
+});
+
+describe("ingredientes quitados desde el sitio", () => {
+  let db: Db;
+  let cerrar: () => void;
+  beforeAll(async () => {
+    ({ db, cerrar } = await crearDbDePrueba());
+    await cargarSemilla(db);
+  });
+  afterAll(() => cerrar());
+
+  it("guarda lo quitado con su nombre; ignora lo ajeno y no deja quitar todo", async () => {
+    const copa = (await db.query.producto.findFirst({
+      where: eq(t.producto.slug, "copa-tropical"),
+    }))!.id;
+    const receta = await db
+      .select({ id: t.receta.insumoId })
+      .from(t.receta)
+      .where(eq(t.receta.productoId, copa));
+    expect(receta.length).toBeGreaterThan(1);
+    const datos = {
+      entrega: "retiro" as const,
+      metodoPago: "transferencia" as const,
+      programadaPara: null,
+      nombre: "Ana",
+      telefono: "0951112222",
+    };
+    const p = await crearPedidoWeb(db, {
+      ...datos,
+      lineas: [{ productoId: copa, cantidad: 1, sin: [receta[0].id, 999_999] }],
+    });
+    const [fila] = await db
+      .select()
+      .from(t.pedidoWeb)
+      .where(eq(t.pedidoWeb.id, p.id));
+    expect(fila.lineas[0].sin).toEqual([receta[0].id]);
+    expect(fila.lineas[0].sinNombres).toHaveLength(1);
+    await expect(
+      crearPedidoWeb(db, {
+        ...datos,
+        telefono: "0951113333",
+        lineas: [
+          { productoId: copa, cantidad: 1, sin: receta.map((r) => r.id) },
+        ],
+      }),
+    ).rejects.toThrow(/al menos uno/);
   });
 });

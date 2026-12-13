@@ -10,6 +10,8 @@ import type { DbOTx } from "@/db/conexion";
 import {
   type LineaPedidoWeb,
   ordenPreparacion,
+  PAGOS_PEDIDO_WEB,
+  type PagoPedidoWeb,
   pedidoWeb,
   venta,
 } from "@/db/esquema";
@@ -26,6 +28,8 @@ export type NuevoPedidoWeb = {
   lineas: LineaWeb[];
   entrega: Entrega;
   programadaPara: number | null;
+  /** Solo tarjeta o transferencia: el local no recibe efectivo por la web. */
+  metodoPago: PagoPedidoWeb;
   nombre: string;
   telefono: string;
   direccion?: string | null;
@@ -69,6 +73,8 @@ export async function crearPedidoWeb(db: DbOTx, p: NuevoPedidoWeb) {
       "Escribe un teléfono válido, así el local puede llamarte.",
     );
   if (!esEntrega(p.entrega)) throw new ErrorDeNegocio("Elige cómo lo recibes.");
+  if (!(PAGOS_PEDIDO_WEB as readonly string[]).includes(p.metodoPago))
+    throw new ErrorDeNegocio("Elige cómo pagas: tarjeta o transferencia.");
   const direccion = corto(p.direccion);
   if (p.entrega === "domicilio" && !direccion)
     throw new ErrorDeNegocio("Falta la dirección para llevarlo.");
@@ -84,13 +90,26 @@ export async function crearPedidoWeb(db: DbOTx, p: NuevoPedidoWeb) {
     const x = productos.get(l.productoId);
     if (!x) faltan.push("un producto que ya no está en la carta");
     else if (x.estado === "agotado") faltan.push(x.nombre);
-    else
+    else {
+      // Solo se quita lo que está en la receta, y siempre queda algo.
+      const quitados = x.receta.filter((r) => l.sin?.includes(r.insumoId));
+      if (quitados.length > 0 && quitados.length >= x.receta.length)
+        throw new ErrorDeNegocio(
+          `«${x.nombre}» necesita al menos uno de sus ingredientes.`,
+        );
       lineas.push({
         productoId: x.id,
         nombre: x.nombre,
         cantidad: l.cantidad,
         precioCentavos: x.precioCentavos,
+        ...(quitados.length
+          ? {
+              sin: quitados.map((r) => r.insumoId),
+              sinNombres: quitados.map((r) => r.nombre),
+            }
+          : {}),
       });
+    }
   }
   if (faltan.length > 0)
     throw new ErrorDeNegocio(
@@ -130,6 +149,7 @@ export async function crearPedidoWeb(db: DbOTx, p: NuevoPedidoWeb) {
       clave,
       entrega: p.entrega,
       programadaPara: p.programadaPara ? new Date(p.programadaPara) : null,
+      metodoPago: p.metodoPago,
       nombre,
       telefono,
       direccion: p.entrega === "domicilio" ? direccion : null,
@@ -155,6 +175,7 @@ export async function pedidosWebPendientes(db: DbOTx) {
       clave: pedidoWeb.clave,
       entrega: pedidoWeb.entrega,
       programadaPara: pedidoWeb.programadaPara,
+      metodoPago: pedidoWeb.metodoPago,
       nombre: pedidoWeb.nombre,
       telefono: pedidoWeb.telefono,
       direccion: pedidoWeb.direccion,
@@ -185,12 +206,13 @@ export async function pedidoWebParaCaja(db: DbOTx, clave: string) {
 export function notaDePedidoWeb(p: {
   nombre: string;
   telefono: string;
+  metodoPago: PagoPedidoWeb;
   direccion: string | null;
   referencia: string | null;
   nota: string | null;
 }) {
   return [
-    `Web: ${p.nombre} · ${p.telefono}`,
+    `Web: ${p.nombre} · ${p.telefono} · paga con ${p.metodoPago}`,
     p.direccion && `Dirección: ${p.direccion}`,
     p.referencia && `Ref.: ${p.referencia}`,
     p.nota && `Nota: ${p.nota}`,
@@ -261,6 +283,7 @@ export async function seguimientoPedidoWeb(db: DbOTx, clave: string) {
       estado: pedidoWeb.estado,
       entrega: pedidoWeb.entrega,
       programadaPara: pedidoWeb.programadaPara,
+      metodoPago: pedidoWeb.metodoPago,
       nombre: pedidoWeb.nombre,
       lineas: pedidoWeb.lineas,
       totalCentavos: pedidoWeb.totalCentavos,

@@ -27,6 +27,10 @@ import { venta } from "./ventas";
  * - rechazado: la caja no puede atenderlo (con motivo).
  */
 export const ESTADOS_PEDIDO_WEB = ["recibido", "cobrado", "rechazado"] as const;
+/** En los pedidos del sitio no se acepta efectivo: tarjeta o transferencia. */
+export const PAGOS_PEDIDO_WEB = ["tarjeta", "transferencia"] as const;
+export type PagoPedidoWeb = (typeof PAGOS_PEDIDO_WEB)[number];
+
 export type EstadoPedidoWeb = (typeof ESTADOS_PEDIDO_WEB)[number];
 
 /** Copia de lo pedido, con el precio de la carta en ese momento. */
@@ -35,6 +39,9 @@ export type LineaPedidoWeb = {
   nombre: string;
   cantidad: number;
   precioCentavos: number;
+  /** Ingredientes que no quiere: ids de insumo y sus nombres para mostrar. */
+  sin?: number[];
+  sinNombres?: string[];
 };
 
 export const pedidoWeb = sqliteTable(
@@ -47,6 +54,8 @@ export const pedidoWeb = sqliteTable(
     entrega: text({ enum: ENTREGAS_ORDEN }).notNull(),
     /** Para cuándo lo quiere; null es «lo antes posible». */
     programadaPara: integer({ mode: "timestamp_ms" }),
+    /** Cómo va a pagar al retirar o al recibir. */
+    metodoPago: text({ enum: PAGOS_PEDIDO_WEB }).notNull().default("tarjeta"),
     nombre: text().notNull(),
     telefono: text().notNull(),
     direccion: text(),
@@ -70,6 +79,7 @@ export const pedidoWeb = sqliteTable(
     index("pedido_web_telefono_idx").on(t.telefono, t.creadoEn),
     soloValores("pedido_web_estado_valido", t.estado, ESTADOS_PEDIDO_WEB),
     soloValores("pedido_web_entrega_valida", t.entrega, ENTREGAS_ORDEN),
+    soloValores("pedido_web_pago_valido", t.metodoPago, PAGOS_PEDIDO_WEB),
     check("pedido_web_total_positivo", sql`${t.totalCentavos} > 0`),
     check("pedido_web_lineas_json", sql`json_valid(${t.lineas})`),
     // A domicilio hace falta saber a dónde.

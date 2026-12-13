@@ -96,6 +96,8 @@ El sitio no cobra en línea. Puedes enviar tu pedido de dos formas:
 - **Desde el sitio:** llega directo a la caja y lo sigues con tu enlace. Si no podemos atenderlo, te lo decimos ahí con el motivo.
 - **Por WhatsApp:** abres una conversación con nosotros y el pedido se confirma ahí.
 
+Los pedidos de la web se pagan con **tarjeta o transferencia** al retirarlos o al recibirlos; por esta vía no recibimos efectivo. Cuando revisamos tu pedido te escribimos por WhatsApp para confirmarlo o para decirte por qué no podemos atenderlo.
+
 En los dos casos se paga al retirarlo en el local o al recibirlo, y los precios son los de la carta más IVA.
 
 ## Fotos

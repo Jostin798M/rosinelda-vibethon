@@ -17,6 +17,8 @@ export type PedidoWeb = {
   para: number | null;
   /** Si se envió desde el sitio (no por WhatsApp): el pedido guardado. */
   webId?: number;
+  /** Cómo dijo que paga (los de la web: tarjeta o transferencia). */
+  pago?: "tarjeta" | "transferencia";
   /** Nota para preparación: a quién, a dónde y lo que escribió el cliente. */
   nota?: string;
 };

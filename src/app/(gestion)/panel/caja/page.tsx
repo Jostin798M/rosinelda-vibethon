@@ -23,13 +23,15 @@ export default async function PaginaVentaRapida({
     typeof web === "string" ? await pedidoWebParaCaja(db, web) : null;
   const pedidoWeb: PedidoWeb | null = guardado
     ? {
-        lineas: guardado.lineas.map(({ productoId, cantidad }) => ({
+        lineas: guardado.lineas.map(({ productoId, cantidad, sin }) => ({
           productoId,
           cantidad,
+          ...(sin?.length ? { sin } : {}),
         })),
         entrega: guardado.entrega,
         para: guardado.programadaPara ? +guardado.programadaPara : null,
         webId: guardado.id,
+        pago: guardado.metodoPago,
         nota: notaDePedidoWeb(guardado),
       }
     : lineas.length > 0

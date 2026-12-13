@@ -183,8 +183,16 @@ export function usePedido() {
   const vaciar = () => setLineas([]);
   /** Reemplaza el carrito por un pedido que llegó de la web. */
   const cargar = (
-    nuevas: readonly { productoId: number; cantidad: number }[],
-  ) => setLineas(nuevas.map((l) => ({ ...l, nota: "" })));
+    nuevas: readonly { productoId: number; cantidad: number; sin?: number[] }[],
+  ) =>
+    setLineas(
+      nuevas.map(({ productoId, cantidad, sin }) => ({
+        productoId,
+        cantidad,
+        nota: "",
+        ...(sin?.length ? { sin: [...sin] } : {}),
+      })),
+    );
   return {
     lineas,
     cargar,
