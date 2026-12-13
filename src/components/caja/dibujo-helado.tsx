@@ -244,17 +244,18 @@ export function DibujoHelado({
       alto: CREMA.ancho * ALTO.chantilly,
     });
   }
-  // Los barquillos se clavan detrás de la bola de arriba
-  if (archivosEncima.includes("barquillos")) {
+  // Los barquillos se clavan inclinados en la bola de arriba: van detrás
+  // de ella, con la mitad de abajo escondida.
+  if (archivosEncima.includes("barquillos") && visibles.length) {
     const ancho = 46;
     atras.push({
       clave: "barquillos",
       archivo: "barquillos",
-      x: xArriba - 4,
-      y: arriba - 22,
+      x: xArriba - 6,
+      y: arriba - 14,
       ancho,
       alto: ancho * ALTO.barquillos,
-      giro: -55,
+      giro: -30,
     });
   }
 

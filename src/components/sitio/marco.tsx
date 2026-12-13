@@ -7,6 +7,7 @@ import type { DatosDelSitio } from "@/datos/sitio";
 import { urlMedio } from "@/lib/medios";
 import { EnlaceInicio } from "./enlace-inicio";
 import { Goteo } from "./goteo";
+import { MiPedido } from "./pedido-whatsapp";
 import { VolverArriba } from "./volver-arriba";
 
 type Local = DatosDelSitio["local"];
@@ -151,6 +152,7 @@ export function Marco({
         {children}
       </main>
       <Pie local={local} />
+      <MiPedido whatsapp={local.whatsapp} />
       <VolverArriba />
     </div>
   );
