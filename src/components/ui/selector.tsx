@@ -1,4 +1,13 @@
 "use client";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 /**
  * Selector propio en lugar del <select> del navegador: se ve igual en
  * todos los equipos, respeta el modo oscuro y, si hay varias opciones,
@@ -9,15 +18,7 @@
  * Enter para elegir y Esc para cerrar; escribir sobre el botón cerrado
  * abre la lista ya buscando.
  */
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { cerrarAlDesplazar } from "./colocar-junto";
 
 export type OpcionSelector = {
   valor: string;
@@ -98,6 +99,7 @@ export function Selector({
     const b = boton.current?.getBoundingClientRect();
     const p = panel.current;
     if (!b || !p) return;
+    cerrarAlDesplazar(p);
     const alto = Math.min(p.scrollHeight, 320);
     const abajo = window.innerHeight - b.bottom;
     const arriba = abajo < alto + 12 && b.top > abajo;
