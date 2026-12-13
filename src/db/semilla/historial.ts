@@ -600,6 +600,9 @@ export async function cargarHistorial(
         and(
           eq(t.turnoCaja.estado, "cerrado"),
           sql`${t.turnoCaja.contadoCentavos} <> ${t.turnoCaja.esperadoCentavos}`,
+          // Si ya había datos (historial agregado a una base en uso), no
+          // vuelve a revisar lo que ya se revisó.
+          isNull(t.turnoCaja.revision),
         ),
       )
       .orderBy(sql`${t.turnoCaja.cerradoEn} desc`);
