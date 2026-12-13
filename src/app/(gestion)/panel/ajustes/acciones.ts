@@ -19,6 +19,11 @@ import {
   esquemaCuenta,
   quitarCuenta,
 } from "@/datos/cuentas-bancarias";
+import {
+  esquemaDeTextos,
+  type GrupoTextos,
+  guardarTextos,
+} from "@/datos/textos-sitio";
 import { db } from "@/db";
 import {
   type EstadoAccion,
@@ -123,4 +128,23 @@ export async function quitarCajaAccion(id: number): Promise<EstadoAccion> {
   }
   revalidatePath("/panel", "layout");
   return exito("Caja quitada.");
+}
+
+/** Guarda los textos del sitio de un grupo (vacío = vuelve el original). */
+export async function guardarTextosAccion(
+  grupo: GrupoTextos,
+  _previo: EstadoAccion,
+  formData: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("ajustes:editar");
+  const valores = textos(formData);
+  const resultado = esquemaDeTextos(grupo).safeParse(valores);
+  if (!resultado.success) return falloDeValidacion(resultado.error, valores);
+  try {
+    await guardarTextos(db, resultado.data);
+  } catch (error) {
+    return fallo(error, valores);
+  }
+  revalidatePath("/", "layout");
+  return exito("Textos guardados. Ya se ven en el sitio.");
 }

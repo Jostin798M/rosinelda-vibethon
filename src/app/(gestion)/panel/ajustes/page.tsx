@@ -39,6 +39,8 @@ export default async function Ajustes() {
       "cuentas activas",
     ),
     impuestos: `IVA ${formatearPorcentaje(a.ivaBp)} · RUC ${a.ruc}`,
+    sitio: "Portada, «Nosotros» y frases",
+    legales: "Privacidad y términos y condiciones",
   };
   return (
     <>

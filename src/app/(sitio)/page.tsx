@@ -59,12 +59,13 @@ async function Portada() {
   // Se lee en cada visita: lo que se cambia en el panel se ve al recargar.
   await connection();
   const ahora = new Date();
-  const { local, categorias, sabores, favorito, promociones } =
+  const { local, textos, categorias, sabores, favorito, promociones } =
     await datosDelSitio(db, ahora);
   const horario = abiertoAhora(local.horario, ahora);
   const whatsapp = enlaceWhatsapp(local);
   const telefono = enlaceTelefono(local);
-  const anios = ahora.getFullYear() - 1988;
+  const fundacion = Number(textos.fundacion) || 1988;
+  const anios = ahora.getFullYear() - fundacion;
 
   // Primero los destacados en el panel; si faltan, se completa con lo que
   // hoy hay en la vitrina, para llenar filas de cuatro.
@@ -88,7 +89,7 @@ async function Portada() {
     logo: urlMedio("sitio/logo-insignia.png"),
     telephone: local.telefono ?? local.whatsapp ?? undefined,
     email: local.correo ?? undefined,
-    foundingDate: "1988",
+    foundingDate: String(fundacion),
     servesCuisine: ["Helados", "Frutería", "Cafetería"],
     priceRange: "$",
     menu: `${URL_SITIO}/carta`,
@@ -129,7 +130,7 @@ async function Portada() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:gap-12 lg:pt-16">
           <div>
             <p className="palabra font-semibold tracking-[0.2em] text-leche/90 uppercase">
-              Ibarra · desde 1988
+              {local.ciudad} · desde {fundacion}
             </p>
             <h1 className="mt-4 text-[clamp(3.2rem,8.5vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
               <span className="palabra [--i:1]">El</span>{" "}
@@ -141,8 +142,7 @@ async function Portada() {
               </em>
             </h1>
             <p className="palabra mt-8 max-w-md text-xl text-leche/90 [--i:6]">
-              Helados de fruta de verdad, copas que no caben en la foto,
-              frutería y café. En la Bartolomé García y la Teodoro Gómez.
+              {textos["portada.descripcion"]}
             </p>
             <div className="palabra mt-8 flex flex-wrap gap-3 [--i:7]">
               <Link href="/carta" className="boton-crema">
@@ -215,6 +215,7 @@ async function Portada() {
       <Nosotros
         anios={anios}
         productos={categorias.reduce((t, c) => t + c.productos.length, 0)}
+        textos={textos}
         fotos={[favorito, ...todos]
           .filter((p) => p?.imagenUrl)
           .slice(0, 3)
@@ -223,13 +224,10 @@ async function Portada() {
 
       <div className="mt-6 mb-16">
         <Cinta
-          frases={[
-            "Fruta natural",
-            "Desde 1988",
-            "Copas generosas",
-            "Hecho en Ibarra",
-            "El placer de saborear",
-          ]}
+          frases={textos["cinta.frases"]
+            .split("\n")
+            .map((f) => f.trim())
+            .filter(Boolean)}
         />
       </div>
 

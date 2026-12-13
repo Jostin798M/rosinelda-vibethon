@@ -1,23 +1,29 @@
 import Image from "next/image";
+import type { Textos } from "@/datos/textos-sitio";
 import { urlMedio } from "@/lib/medios";
 import { Sello } from "./sello";
+import { Resaltado } from "./texto";
 
 type Foto = { src: string; nombre: string };
 
 /**
  * «Un poco de nosotros»: lo que sabemos del local (investigación y
  * materiales de la marca), sin inventar historia. Las cifras son reales:
- * los años se cuentan desde 1988 y los productos salen de la carta.
+ * los años se cuentan desde la fundación y los productos salen de la carta.
+ * Los textos se cambian en Ajustes › Sitio web.
  * Las fotos, como polaroids sobre la mesa, se abren al pasar el mouse.
  */
 export function Nosotros({
   fotos,
   anios,
   productos,
+  textos,
 }: {
   fotos: Foto[];
   anios: number;
   productos: number;
+  /** Lo que administración escribe en Ajustes › Sitio web. */
+  textos: Textos;
 }) {
   const giros = [
     "-translate-x-[16%] -rotate-6 group-hover:-translate-x-[40%] group-hover:-rotate-12",
@@ -27,18 +33,18 @@ export function Nosotros({
   const pilares = [
     {
       fruta: "fresa",
-      titulo: "Fruta de verdad",
-      texto: "La escogemos a mano y no usamos saborizantes.",
+      titulo: textos["pilar1.titulo"],
+      texto: textos["pilar1.texto"],
     },
     {
       fruta: "cereza",
-      titulo: "Copas generosas",
-      texto: "De las que casi no caben en la mesa (ni en la foto).",
+      titulo: textos["pilar2.titulo"],
+      texto: textos["pilar2.texto"],
     },
     {
       fruta: "kiwi",
-      titulo: "Para quedarse",
-      texto: "Heladería, frutería y cafetería: aquí uno se sienta sin apuro.",
+      titulo: textos["pilar3.titulo"],
+      texto: textos["pilar3.texto"],
     },
   ];
 
@@ -74,7 +80,9 @@ export function Nosotros({
             texto="Yacucalle · Ibarra · Ecuador · "
             className="absolute -right-2 -bottom-6 z-20 size-32 rounded-full bg-fucsia-fondo text-leche shadow-lg"
           >
-            <span className="font-titulo text-2xl font-black">1988</span>
+            <span className="font-titulo text-2xl font-black">
+              {textos.fundacion}
+            </span>
           </Sello>
         </div>
 
@@ -84,16 +92,13 @@ export function Nosotros({
             Un poco de nosotros
           </p>
           <h2 className="mt-3 text-[clamp(2.6rem,5.5vw,4.4rem)] leading-[0.92] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
-            La esquina dulce de <em className="text-fucsia">Yacucalle</em>
+            <Resaltado texto={textos["nosotros.titulo"]} />
           </h2>
           <p className="mt-6 text-xl text-chocolate-700">
-            Desde 1988 servimos helados, copas y fruta en la Bartolomé García y
-            la Teodoro Gómez. Somos heladería, frutería y cafetería a la vez: un
-            lugar para sentarse, conversar y compartir.
+            {textos["nosotros.parrafo"]}
           </p>
           <p className="mt-4 text-lg text-chocolate-600">
-            Lo nuestro es sencillo y lo hacemos con cariño: fruta fresca,
-            porciones que llenan y el mismo sabor de siempre.
+            {textos["nosotros.parrafo2"]}
           </p>
 
           <dl className="mt-8 flex flex-wrap gap-4">
