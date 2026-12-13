@@ -45,10 +45,20 @@ export async function guardarSuscripcion(
     });
 }
 
-export async function quitarSuscripcion(db: DbOTx, endpoint: string) {
+/** Solo quita la suscripción si es de quien la pide. */
+export async function quitarSuscripcion(
+  db: DbOTx,
+  endpoint: string,
+  usuarioId: string,
+) {
   await db
     .delete(suscripcionPush)
-    .where(eq(suscripcionPush.endpoint, endpoint));
+    .where(
+      and(
+        eq(suscripcionPush.endpoint, endpoint),
+        eq(suscripcionPush.usuarioId, usuarioId),
+      ),
+    );
 }
 
 /** Manda a cada dispositivo de quien puede ver avisos. */
@@ -82,7 +92,9 @@ async function enviarATodos(
         // 404/410: ese navegador ya no existe o quitó el permiso.
         const estado = (e as { statusCode?: number }).statusCode;
         if (estado === 404 || estado === 410)
-          await quitarSuscripcion(db, d.endpoint);
+          await db
+            .delete(suscripcionPush)
+            .where(eq(suscripcionPush.endpoint, d.endpoint));
       }
     }),
   );

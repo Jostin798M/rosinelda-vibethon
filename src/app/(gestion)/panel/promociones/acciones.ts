@@ -16,6 +16,7 @@ import {
   falloDeValidacion,
   textos,
 } from "@/lib/acciones";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 /** Caja, mesas y el sitio público muestran las promociones. */
@@ -29,6 +30,7 @@ export async function guardarPromocionAccion(
   _previo: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("promociones:gestionar");
   const valores = textos(formData);
   // Los días llegan como varias casillas con el mismo nombre.
@@ -46,12 +48,14 @@ export async function guardarPromocionAccion(
 }
 
 export async function cambiarActivaAccion(id: number, activa: boolean) {
+  idsValidos(id);
   await exigirPermiso("promociones:gestionar");
   await cambiarActivaPromocion(db, id, activa);
   refrescar();
 }
 
 export async function quitarPromocionAccion(id: number) {
+  idsValidos(id);
   await exigirPermiso("promociones:gestionar");
   await quitarPromocion(db, id);
   refrescar();

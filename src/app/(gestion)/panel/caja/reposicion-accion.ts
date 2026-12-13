@@ -7,6 +7,7 @@ import { puestoDe } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
 import { enviarAvisoPush } from "@/datos/push";
 import { db } from "@/db";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 export type RespuestaReposicion =
@@ -17,6 +18,7 @@ export type RespuestaReposicion =
 export async function pedirReposicionAccion(
   productoId: number,
 ): Promise<RespuestaReposicion> {
+  idsValidos(productoId);
   const { user } = await exigirPermiso("venta:crear");
   if (!Number.isSafeInteger(productoId))
     return { ok: false, mensaje: "Ese producto no existe." };

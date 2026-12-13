@@ -37,7 +37,7 @@ async function Carta() {
             La <em className="text-amarillo">carta</em>
           </h1>
           <p className="palabra mt-4 max-w-lg text-xl text-leche/90 [--i:2]">
-            Precios de hoy, con IVA. Si a algo le falta un ingrediente, te lo
+            Precios de hoy, más IVA. Si a algo le falta un ingrediente, te lo
             decimos al abrirlo: se sirve sin él hasta que lo repongamos.
           </p>
         </div>

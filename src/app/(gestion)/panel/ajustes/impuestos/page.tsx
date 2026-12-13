@@ -1,4 +1,5 @@
 import { Escena } from "@/components/movimiento/escena";
+import { exigirPermiso } from "@/lib/sesion";
 import { EncabezadoAjuste } from "../encabezado";
 import { FormularioAjustes } from "../formulario-ajustes";
 import { SECCIONES_AJUSTES } from "../secciones";
@@ -9,6 +10,7 @@ const S = SECCIONES_AJUSTES.find((s) => s.slug === "impuestos");
 export const metadata = { title: S?.titulo };
 
 export default async function Pagina() {
+  await exigirPermiso("ajustes:editar");
   const valores = await valoresDeAjustes();
   return (
     <Escena>

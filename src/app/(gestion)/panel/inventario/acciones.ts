@@ -30,6 +30,7 @@ import {
 } from "@/lib/acciones";
 import { aCentavos } from "@/lib/dinero";
 import { deDiaDeEcuador, diaDeEcuador } from "@/lib/fechas";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso, exigirSesion } from "@/lib/sesion";
 
 const entero = (mensaje: string, minimo = 0) =>
@@ -233,6 +234,7 @@ export async function editarInsumoAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("inventario:editar");
   const valores = textos(formData);
   const r = esquemaEdicion.safeParse(valores);
@@ -255,6 +257,7 @@ export async function ingresoAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   const { user } = await exigirPermiso("inventario:editar");
   const valores = textos(formData);
   const r = esquemaIngreso.safeParse(valores);
@@ -285,6 +288,7 @@ export async function ajusteAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   const { user } = await exigirPermiso("inventario:editar");
   const valores = textos(formData);
   const r = esquemaAjuste.safeParse(valores);
@@ -303,6 +307,7 @@ export async function mermaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   const { user } = await exigirPermiso("inventario:editar");
   const valores = textos(formData);
   const r = esquemaMerma.safeParse(valores);
@@ -322,6 +327,7 @@ export async function bajaLoteAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(loteId);
   const { user } = await exigirPermiso("inventario:editar");
   const motivo = formData.get("motivo") === "danado" ? "danado" : "vencido";
   try {
@@ -339,6 +345,7 @@ export async function eliminarInsumoAccion(
   _p: EstadoAccion,
   _f: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("inventario:editar");
   const { user } = await exigirSesion();
   try {

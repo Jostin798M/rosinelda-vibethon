@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { anularVenta } from "@/datos/ventas";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 export async function anularAccion(
@@ -11,6 +12,7 @@ export async function anularAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(ventaId);
   const { user } = await exigirPermiso("factura:anular");
   try {
     await anularVenta(

@@ -1,6 +1,7 @@
 import { Escena } from "@/components/movimiento/escena";
 import { textosCambiados } from "@/datos/textos-sitio";
 import { db } from "@/db";
+import { exigirPermiso } from "@/lib/sesion";
 import { EncabezadoAjuste } from "../encabezado";
 import { FormularioTextos } from "../formulario-textos";
 import { SECCIONES_AJUSTES } from "../secciones";
@@ -10,6 +11,7 @@ const S = SECCIONES_AJUSTES.find((s) => s.slug === "legales");
 export const metadata = { title: S?.titulo };
 
 export default async function Pagina() {
+  await exigirPermiso("ajustes:editar");
   const cambiados = await textosCambiados(db);
   return (
     <Escena>

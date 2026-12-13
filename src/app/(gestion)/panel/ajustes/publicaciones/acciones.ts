@@ -14,6 +14,7 @@ import {
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
 import { deDiaDeEcuador } from "@/lib/fechas";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 function refrescar() {
@@ -75,12 +76,14 @@ export async function publicarAccion(
 }
 
 export async function activarPublicacionAccion(id: number, activa: boolean) {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   await cambiarActivaPublicacion(db, id, activa);
   refrescar();
 }
 
 export async function quitarPublicacionAccion(id: number) {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   await quitarPublicacion(db, id);
   refrescar();

@@ -8,6 +8,7 @@ import {
   esquemaContrasena,
   esquemaUsuarioEditado,
   esquemaUsuarioNuevo,
+  exigirNoEsDemo,
   exigirOtroAdmin,
 } from "@/datos/usuarios";
 import { db } from "@/db";
@@ -79,6 +80,7 @@ export async function editarUsuarioAccion(
       headers: await headers(),
     });
     if (actual.role !== r.data.rol) {
+      await exigirNoEsDemo(db, id);
       if (id === user.id)
         throw new ErrorDeNegocio("No puedes cambiar tu propio rol.");
       if (actual.role === "admin") await exigirOtroAdmin(db, id);
@@ -106,6 +108,7 @@ export async function cambiarContrasenaAccion(
   const r = esquemaContrasena.safeParse(textos(formData));
   if (!r.success) return falloDeValidacion(r.error, {});
   try {
+    await exigirNoEsDemo(db, id);
     await auth.api.setUserPassword({
       body: { userId: id, newPassword: r.data.contrasena },
       headers: await headers(),
@@ -128,6 +131,7 @@ export async function cambiarActivoAccion(
 ): Promise<EstadoAccion> {
   const { user } = await exigirPermiso("usuarios:gestionar");
   try {
+    await exigirNoEsDemo(db, id);
     if (activo) {
       await auth.api.unbanUser({
         body: { userId: id },

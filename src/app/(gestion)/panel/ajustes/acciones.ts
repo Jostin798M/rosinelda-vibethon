@@ -32,6 +32,7 @@ import {
   falloDeValidacion,
   textos,
 } from "@/lib/acciones";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 /** Guarda una sección de Ajustes (solo sus campos). */
@@ -64,6 +65,7 @@ export async function guardarCuentaAccion(
   _previo: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   const valores = textos(formData);
   const r = esquemaCuenta.safeParse(valores);
@@ -80,6 +82,7 @@ export async function guardarCuentaAccion(
 }
 
 export async function quitarCuentaAccion(id: number) {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   await quitarCuenta(db, id);
   revalidatePath("/panel", "layout");
@@ -91,6 +94,7 @@ export async function guardarCajaAccion(
   _previo: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   const valores = textos(formData);
   const r = esquemaCaja.safeParse(valores);
@@ -109,6 +113,7 @@ export async function cambiarActivaCajaAccion(
   id: number,
   activa: boolean,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   try {
     await cambiarActivaCaja(db, id, activa);
@@ -120,6 +125,7 @@ export async function cambiarActivaCajaAccion(
 }
 
 export async function quitarCajaAccion(id: number): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   try {
     await quitarCaja(db, id);

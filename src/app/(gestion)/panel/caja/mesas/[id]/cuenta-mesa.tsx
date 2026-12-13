@@ -13,6 +13,7 @@ import { Flotante } from "@/components/ui/flotante";
 import { Aviso, BotonGuardar } from "@/components/ui/formulario";
 import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
+import { avisarNuevaOrden } from "@/lib/canal-preparacion";
 import { calcularTotales, formatearDolares, type Totales } from "@/lib/dinero";
 import {
   cerrarCuentaAccion,
@@ -76,7 +77,10 @@ export function CuentaMesa({
   const [estado, enviar] = useActionState(
     async (previo: EstadoAccion, datos: FormData) => {
       const r = await enviarRondaAccion(mesaId, previo, datos);
-      if (r.ok) ronda.vaciar();
+      if (r.ok) {
+        ronda.vaciar();
+        avisarNuevaOrden();
+      }
       return r;
     },
     ESTADO_INICIAL,

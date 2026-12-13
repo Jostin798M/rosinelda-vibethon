@@ -10,6 +10,7 @@ import {
 import { db } from "@/db";
 import { TIPOS_RECURSO } from "@/db/esquema";
 import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
+import { idsValidos } from "@/lib/ids";
 import { LISTA_LUGARES, type Lugar } from "@/lib/recursos-sitio";
 import { exigirPermiso } from "@/lib/sesion";
 
@@ -43,6 +44,7 @@ export async function asignarRecursoAccion(
   lugar: Lugar,
   recursoId: number | null,
 ): Promise<EstadoAccion> {
+  idsValidos(recursoId);
   await exigirPermiso("ajustes:editar");
   if (!LISTA_LUGARES.includes(lugar))
     return { ok: false, mensaje: "Lugar no válido." };
@@ -58,6 +60,7 @@ export async function asignarRecursoAccion(
 }
 
 export async function borrarRecursoAccion(id: number): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("ajustes:editar");
   try {
     await borrarRecurso(db, id);

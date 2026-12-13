@@ -131,7 +131,7 @@ export function mensajeDePedido(
   );
   const partes = [
     `Hola, Rosinelda. Quisiera pedir:\n${lineas.join("\n")}`,
-    `Total según la carta: ${formatearDolares(totalDe(items))}`,
+    `Total según la carta: ${formatearDolares(totalDe(items))} más IVA`,
     [
       `Entrega: ${ENTREGAS[d.entrega]}`,
       d.cuando && `Para: ${d.cuando}`,
@@ -401,7 +401,12 @@ export function MiPedido({
                 ))}
               </ul>
               <p className="mt-4 flex items-baseline justify-between px-1">
-                <span className="font-semibold">Total según la carta</span>
+                <span className="font-semibold">
+                  Total según la carta
+                  <span className="block text-sm font-normal text-chocolate-600">
+                    más IVA, que se suma al cobrar
+                  </span>
+                </span>
                 <span className="font-titulo text-3xl font-black tabular-nums">
                   {formatearDolares(totalDe(items))}
                 </span>

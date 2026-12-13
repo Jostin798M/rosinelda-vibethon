@@ -16,7 +16,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  like,
   ne,
   type SQL,
   sql,
@@ -34,6 +33,7 @@ import {
   type Unidad,
   usuario,
 } from "@/db/esquema";
+import { contiene } from "./busqueda";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 
 /** Datos del lote que llega con un ingreso. */
@@ -593,7 +593,7 @@ export async function historialDeBodega(
 ) {
   const pagina = Math.max(1, f.pagina ?? 1);
   const filtro = and(
-    f.texto ? like(insumo.nombre, `%${f.texto}%`) : undefined,
+    f.texto ? contiene(insumo.nombre, f.texto) : undefined,
     f.desde ? gte(movimientoInventario.creadoEn, f.desde) : undefined,
   );
   const [filas, cuenta] = await Promise.all([

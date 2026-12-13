@@ -6,6 +6,7 @@ import { type DecisionCierre, revisarDescuadre } from "@/datos/revision";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
 import { formatearDolares } from "@/lib/dinero";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 /**
@@ -17,6 +18,7 @@ export async function revisarDescuadreAccion(
   _: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(turnoId);
   const { user } = await exigirPermiso("cierres:revisar");
   const valores = textos(formData);
   const decision: DecisionCierre =
@@ -51,6 +53,7 @@ export async function liberarCajaAccion(
   turnoId: number,
   _: EstadoAccion,
 ): Promise<EstadoAccion> {
+  idsValidos(turnoId);
   await exigirPermiso("cierres:revisar");
   try {
     const nombre = await liberarCaja(db, turnoId);
