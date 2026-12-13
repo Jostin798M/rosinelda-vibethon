@@ -162,8 +162,19 @@ function Pie({ local }: { local: Local }) {
         </div>
       </div>
       <div className="border-t border-leche/10">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-sm text-leche/60">
+        <p className="mx-auto max-w-6xl px-5 pt-5 pb-2 text-sm text-leche/60">
           © {new Date().getFullYear()} Rosinelda · Ibarra, Ecuador
+        </p>
+        <p className="mx-auto max-w-6xl px-5 pb-6 text-sm text-leche/60">
+          Hecho por Jostin Mora Cobos | josmocobos | portafolio:{" "}
+          <a
+            href="https://josmocobos.vercel.app"
+            target="_blank"
+            rel="noopener"
+            className="text-leche/85 underline underline-offset-4 hover:text-amarillo"
+          >
+            josmocobos.vercel.app
+          </a>
         </p>
       </div>
     </footer>

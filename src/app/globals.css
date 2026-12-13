@@ -1158,8 +1158,13 @@ html.sesion-cambiando {
   }
 
   /* El título llega palabra por palabra, rebotando como una bola. */
-  .palabra {
+  /* Solo las palabras sueltas se vuelven bloques en línea; un párrafo o
+     una fila de botones siguen siendo bloques. */
+  span.palabra,
+  em.palabra {
     display: inline-block;
+  }
+  .palabra {
     animation: palabra-rebota 900ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
     animation-delay: calc(var(--i, 0) * 110ms + 150ms);
   }

@@ -42,6 +42,7 @@ function trazarCapa(
   // Se dibuja de izquierda a derecha y luego se cierra por arriba.
   let x = DESDE;
   let d = `M${DESDE},-12 V${base}`;
+  let fondo = base;
   while (x < HASTA) {
     // Tramo ondulado entre gotas.
     const tramo = 10 + azar() * 70;
@@ -63,13 +64,15 @@ function trazarCapa(
     // El hombro sale horizontal de la franja y llega vertical justo donde
     // empieza el arco: una sola curva continua, sin astillas ni escalones.
     const tiro = Math.min(hombro * 0.6, punta - yb);
+    // Solo cuenta lo que cae dentro del dibujo visible.
+    if (c > 0 && c < HASTA - MARGEN) fondo = Math.max(fondo, punta + r);
     d +=
       ` C${n(c - r - hombro * 0.55)},${yb} ${n(c - r)},${n(punta - tiro)} ${n(c - r)},${n(punta)}` +
       ` A${n(r)},${n(r)} 0 0 0 ${n(c + r)},${n(punta)}` +
       ` C${n(c + r)},${n(punta - tiro)} ${n(c + r + hombro * 0.55)},${yb} ${n(c + w)},${yb}`;
     x = c + w;
   }
-  return `${d} V-12 Z`;
+  return { d: `${d} V-12 Z`, fondo };
 }
 
 function dibujo(
@@ -85,9 +88,11 @@ function dibujo(
     // i = 0 es la de adelante (la más corta); las de atrás bajan más.
     const base = 14 + i * (16 + azar() * 12);
     const largoMax = (corto ? 40 : 70) + i * 34 + azar() * 30;
+    const capa = trazarCapa(azar, base, largoMax, ancho);
     resultado.push({
       id: `capa-${i}`,
-      d: trazarCapa(azar, base, largoMax, ancho),
+      d: capa.d,
+      fondo: capa.fondo,
       ritmo: 9 + azar() * 9,
       retraso: -azar() * 12,
       vaiven: (azar() > 0.5 ? 1 : -1) * (18 + azar() * 34),
@@ -123,10 +128,12 @@ export function Goteo({
   className?: string;
 }) {
   const lista = dibujo(variante, capas, corto, ancho);
+  // Alto justo: la gota más larga, más lo que crece al respirar y la sombra.
+  const alto = Math.ceil(Math.max(...lista.map((c) => c.fondo)) * 1.1 + 14);
   return (
     <svg
       aria-hidden="true"
-      viewBox={`0 0 ${ancho} ${ancho * 0.2}`}
+      viewBox={`0 0 ${ancho} ${alto}`}
       className={`pointer-events-none block h-auto w-full ${className}`}
     >
       {lista
