@@ -204,6 +204,18 @@ function Pie({ local }: { local: Local }) {
               </a>
             </p>
           )}
+          {local.instagramUrl && (
+            <p>
+              <a
+                href={local.instagramUrl}
+                target="_blank"
+                rel="noopener"
+                className="underline-offset-4 hover:underline"
+              >
+                Instagram
+              </a>
+            </p>
+          )}
         </div>
       </div>
       <div className="border-t border-leche/10">
@@ -223,6 +235,14 @@ function Pie({ local }: { local: Local }) {
               Términos y condiciones
             </Link>
           </nav>
+          {/* Para el personal: lleva al ingreso del panel (Google no lo sigue). */}
+          <Link
+            href="/ingresar"
+            rel="nofollow"
+            className="rounded-full border border-leche/25 px-3 py-1 text-leche/85 transition-colors hover:border-amarillo hover:text-amarillo sm:ml-auto"
+          >
+            Ingreso del personal
+          </Link>
         </div>
         <p className="mx-auto max-w-6xl px-5 pb-6 text-sm text-leche/60">
           Hecho por Jostin Mora Cobos | josmocobos | portafolio:{" "}
