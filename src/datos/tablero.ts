@@ -1,6 +1,6 @@
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
-import { aviso } from "@/db/esquema";
+import { aviso, producto } from "@/db/esquema";
 import { listarCajas } from "./cajas";
 import { listarMesas } from "./mesas";
 import {
@@ -10,6 +10,7 @@ import {
   rangoDePeriodo,
   totalesDeVentas,
   variacion,
+  ventasPorHora,
 } from "./resumen";
 
 /**
@@ -19,20 +20,48 @@ import {
  */
 export async function datosDelTablero(db: DbOTx, ahora = Date.now()) {
   const r = rangoDePeriodo("hoy", ahora);
-  const [hoy, antes, cajas, mesas, bajos, descuadres, reposiciones, top] =
-    await Promise.all([
-      totalesDeVentas(db, r.actual),
-      totalesDeVentas(db, r.anterior),
-      listarCajas(db, { soloActivas: true }),
-      listarMesas(db),
-      insumosBajos(db, 50),
-      cierresDescuadrados(db, r.actual, 10),
-      db
-        .select({ n: count() })
-        .from(aviso)
-        .where(and(eq(aviso.tipo, "reposicion"), isNull(aviso.vistoEn))),
-      masVendidos(db, r.actual, { limite: 3 }),
-    ]);
+  const [
+    hoy,
+    antes,
+    cajas,
+    mesas,
+    bajos,
+    descuadres,
+    reposiciones,
+    top,
+    horasHoy,
+    horasAntes,
+  ] = await Promise.all([
+    totalesDeVentas(db, r.actual),
+    totalesDeVentas(db, r.anterior),
+    listarCajas(db, { soloActivas: true }),
+    listarMesas(db),
+    insumosBajos(db, 50),
+    cierresDescuadrados(db, r.actual, 10),
+    db
+      .select({ n: count() })
+      .from(aviso)
+      .where(and(eq(aviso.tipo, "reposicion"), isNull(aviso.vistoEn))),
+    masVendidos(db, r.actual, { limite: 4 }),
+    ventasPorHora(db, r.actual),
+    ventasPorHora(db, {
+      desde: r.anterior.desde,
+      // El día completo de la semana pasada, para ver cómo terminó.
+      hasta: new Date(r.anterior.desde.getTime() + 86_400_000),
+    }),
+  ]);
+  const fotos = top.length
+    ? await db
+        .select({ id: producto.id, imagenUrl: producto.imagenUrl })
+        .from(producto)
+        .where(
+          inArray(
+            producto.id,
+            top.map((t) => t.productoId),
+          ),
+        )
+    : [];
+  const fotoDe = new Map(fotos.map((f) => [f.id, f.imagenUrl]));
 
   type Alerta = {
     nivel: "urgente" | "atencion";
@@ -116,6 +145,22 @@ export async function datosDelTablero(db: DbOTx, ahora = Date.now()) {
       total: mesas.length,
     },
     alertas,
-    top,
+    top: top.map((t) => ({
+      ...t,
+      imagenUrl: fotoDe.get(t.productoId) ?? null,
+    })),
+    /** De 8:00 a 21:00: lo vendido cada hora hoy y el mismo día de la semana pasada. */
+    porHora: horasHoy.slice(8, 21).map((h, i) => ({
+      hora: Number(h.clave),
+      hoy: h.totalCentavos,
+      antes: horasAntes[8 + i]?.totalCentavos ?? 0,
+    })),
+    horaActual: Number(
+      new Intl.DateTimeFormat("en-GB", {
+        hour: "numeric",
+        hourCycle: "h23",
+        timeZone: "America/Guayaquil",
+      }).format(ahora),
+    ),
   };
 }

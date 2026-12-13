@@ -11,6 +11,7 @@ import { facturaCompleta } from "@/datos/ventas";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { qrDeFactura } from "@/lib/factura-publica";
+import { textoDePara } from "@/lib/pedido-web";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { AnularFactura, BotonImprimir } from "./acciones-factura";
@@ -62,8 +63,9 @@ export default async function PaginaFactura({
                 <p className="font-titulo text-3xl tabular-nums">
                   Orden #{orden.numero}
                   <span className="ml-2 font-sans text-base text-chocolate-600">
-                    lista en unos{" "}
-                    {Math.max(1, Math.round(orden.estimadoSeg / 60))} min
+                    {orden.programadaPara
+                      ? `${orden.entrega === "domicilio" ? "sale a domicilio" : "lista"} para ${textoDePara(orden.programadaPara.getTime())}`
+                      : `lista en unos ${Math.max(1, Math.round(orden.estimadoSeg / 60))} min`}
                   </span>
                 </p>
               )}

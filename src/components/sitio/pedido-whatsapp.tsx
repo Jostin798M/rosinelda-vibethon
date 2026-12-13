@@ -279,6 +279,7 @@ export function MiPedido({
       rutaDePedido(
         items.map((x) => ({ productoId: x.id, cantidad: x.cantidad })),
         entrega,
+        texto("para"),
       );
     const mensaje = mensajeDePedido(
       items,
@@ -313,10 +314,26 @@ export function MiPedido({
         className={`fixed bottom-5 left-4 z-50 flex items-center gap-2.5 rounded-full bg-cacao py-2 pr-5 pl-2 font-bold text-leche shadow-[0_14px_30px_-12px_rgb(0_0_0/0.6)] transition-[opacity,translate] duration-300 sm:bottom-6 sm:left-6 ${cuantos ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
         tabIndex={cuantos ? 0 : -1}
       >
-        <span className="grid size-10 place-items-center rounded-full bg-fucsia-700 tabular-nums">
-          {cuantos}
+        <span className="grid size-10 place-items-center rounded-full bg-fucsia-700">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2" />
+            <circle cx="9.5" cy="20" r="1.3" />
+            <circle cx="17" cy="20" r="1.3" />
+          </svg>
         </span>
         <span>
+          <span className="sr-only">
+            {cuantos} {cuantos === 1 ? "producto en" : "productos en"}{" "}
+          </span>
           Mi pedido
           <span className="ml-2 font-normal text-leche/80 tabular-nums">
             {formatearDolares(totalDe(items))}

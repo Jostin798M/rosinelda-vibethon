@@ -25,6 +25,8 @@ import { pedidoMesa } from "./mesas";
 import { venta } from "./ventas";
 
 export const ORIGENES_ORDEN = ["caja", "mesa"] as const;
+/** Cómo se entrega un pedido que llegó por la web. */
+export const ENTREGAS_ORDEN = ["retiro", "domicilio"] as const;
 export type OrigenOrden = (typeof ORIGENES_ORDEN)[number];
 
 /** Una cosa para preparar. Las partes de un helado armado van juntas. */
@@ -54,12 +56,21 @@ export const ordenPreparacion = sqliteTable(
     destino: text().notNull(),
     platos: text({ mode: "json" }).notNull().$type<PlatoOrden[]>(),
     nota: text(),
+    /** Pedido de la web: retiro en el local o a domicilio. */
+    entrega: text({ enum: ENTREGAS_ORDEN }),
+    /**
+     * Para cuándo lo pidió el cliente. La orden espera en «Programadas» y
+     * empieza a correr cuando toca prepararla para tenerla a esa hora.
+     */
+    programadaPara: integer({ mode: "timestamp_ms" }),
     /** Tiempo estimado al crearla, con la cola que había en ese momento. */
     estimadoSeg: integer().notNull(),
     usuarioId: text().references(() => usuario.id, { onDelete: "set null" }),
     creadoEn: fecha().notNull(),
     listoEn: integer({ mode: "timestamp_ms" }),
     listoPor: text().references(() => usuario.id, { onDelete: "set null" }),
+    /** Cuando el cliente la retiró o salió a domicilio. */
+    entregadoEn: integer({ mode: "timestamp_ms" }),
   },
   (t) => [
     uniqueIndex("orden_dia_numero_unico").on(t.dia, t.numero),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   estadoDe,
   estimar,
+  inicioDe,
   restante,
   segundosDeLinea,
   trabajoDeOrden,
@@ -31,5 +32,22 @@ describe("tiempo estimado", () => {
     expect(estadoDe(0, 100, 70_000, null)).toBe("casi-listo");
     expect(estadoDe(0, 100, 100_000, null)).toBe("atrasado");
     expect(estadoDe(0, 100, 5_000, 4_000)).toBe("listo");
+  });
+});
+
+describe("órdenes programadas", () => {
+  it("empiezan cuando falta su estimado para la hora pedida", () => {
+    const creadoEn = Date.UTC(2026, 11, 13, 15);
+    const para = creadoEn + 3 * 3_600_000;
+    expect(inicioDe({ creadoEn, estimadoSeg: 600, programadaPara: para })).toBe(
+      para - 600_000,
+    );
+    expect(inicioDe({ creadoEn, estimadoSeg: 600, programadaPara: null })).toBe(
+      creadoEn,
+    );
+    // Si ya no alcanza el tiempo, corre desde que se creó.
+    expect(
+      inicioDe({ creadoEn, estimadoSeg: 600, programadaPara: creadoEn + 1000 }),
+    ).toBe(creadoEn);
   });
 });

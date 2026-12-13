@@ -25,6 +25,7 @@ const TIPOS: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
+  ".ttf": "font/ttf",
 };
 
 /** [carpeta local dentro de marca/, carpeta en Blob, filtro de archivos] */
@@ -42,6 +43,8 @@ const ORIGENES: [string, string, (nombre: string) => boolean][] = [
   // Recortes del armador: generados con IA (Canva) y recortados aquí.
   ["elementos/armador/web", CARPETAS.armador, (n) => n.endsWith(".webp")],
   ["videos/web", CARPETAS.sitio, (n) => n.endsWith(".mp4")],
+  // Recorte de Fraunces para la imagen al compartir (licencia OFL).
+  ["fuentes/web", CARPETAS.sitio, (n) => n.endsWith(".ttf")],
   [
     "logo/web",
     CARPETAS.sitio,

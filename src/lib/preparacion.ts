@@ -46,6 +46,20 @@ export function trabajoDeOrden(platos: number[]) {
   return largo + resto / 2;
 }
 
+/**
+ * Desde cuándo corre el tiempo de una orden. Una programada empieza
+ * cuando falta su estimado para la hora pedida (lista justo a tiempo);
+ * las demás, al crearse.
+ */
+export function inicioDe(o: {
+  creadoEn: number;
+  estimadoSeg: number;
+  programadaPara: number | null;
+}) {
+  if (o.programadaPara == null) return o.creadoEn;
+  return Math.max(o.creadoEn, o.programadaPara - o.estimadoSeg * 1000);
+}
+
 /** Cuánto le falta a una orden pendiente (nunca negativo). */
 export function restante(creadoEn: number, estimadoSeg: number, ahora: number) {
   return Math.max(0, estimadoSeg - (ahora - creadoEn) / 1000);

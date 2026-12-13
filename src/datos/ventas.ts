@@ -152,6 +152,9 @@ export type PedidoACobrar = {
   descuento?: Descuento | null;
   /** Nota para todo el pedido. */
   nota?: string | null;
+  /** Pedido de la web: cómo se entrega y para cuándo (ms). */
+  entrega?: "retiro" | "domicilio" | null;
+  programadaPara?: number | null;
   /** Si es la cuenta de una mesa, se marca cobrada en la misma transacción. */
   pedidoMesaId?: number;
   /** Turno de la caja donde se cobra (debe estar abierto). */
@@ -621,6 +624,8 @@ export async function cobrarPedido(
           ventaId: v.id,
           nota: pedido.nota,
           usuarioId: pedido.usuarioId,
+          entrega: pedido.entrega ?? null,
+          programadaPara: pedido.programadaPara ?? null,
         });
       }
 
