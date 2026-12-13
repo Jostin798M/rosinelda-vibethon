@@ -135,7 +135,7 @@ export function ElegirPeriodo({ actual }: { actual: PeriodoPanel }) {
       {PERIODOS_PANEL.map((p) => (
         <Link
           key={p}
-          href={p === "hoy" ? "/panel" : `/panel?periodo=${p}`}
+          href={p === "hoy" ? "/panel/informe" : `/panel/informe?periodo=${p}`}
           scroll={false}
           aria-current={p === actual ? "page" : undefined}
           className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-chocolate-600 transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema"

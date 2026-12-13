@@ -40,15 +40,13 @@ const HORA = 3_600_000;
 const DIA = 24 * HORA;
 const DESFASE = 5 * HORA;
 
-export const PERIODOS_PANEL = ["hoy", "ayer", "semana", "mes"] as const;
-export type PeriodoPanel = (typeof PERIODOS_PANEL)[number];
+import {
+  NOMBRE_PERIODO_PANEL,
+  PERIODOS_PANEL,
+  type PeriodoPanel,
+} from "@/lib/periodos";
 
-export const NOMBRE_PERIODO_PANEL: Record<PeriodoPanel, string> = {
-  hoy: "Hoy",
-  ayer: "Ayer",
-  semana: "7 días",
-  mes: "Este mes",
-};
+export { NOMBRE_PERIODO_PANEL, PERIODOS_PANEL, type PeriodoPanel };
 
 export type Rango = { desde: Date; hasta: Date };
 

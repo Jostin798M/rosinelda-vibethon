@@ -713,12 +713,12 @@ export default async function PaginaAnalisis() {
     <Escena>
       <section className="max-w-7xl">
         <Link
-          href="/panel"
+          href="/panel/informe"
           transitionTypes={VOLVER}
           className="entrada mb-4 inline-block text-sm text-chocolate-600 underline-offset-4 hover:text-fucsia-700 hover:underline"
         >
           <Flecha direccion="izquierda" className="mr-1" />
-          Inicio
+          Informe
         </Link>
         <header className="mb-6">
           <h1 className="entrada text-4xl [--paso:1]">Análisis</h1>

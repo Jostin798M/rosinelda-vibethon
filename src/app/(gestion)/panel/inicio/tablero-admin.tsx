@@ -1,55 +1,21 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import { Escena } from "@/components/movimiento/escena";
 import { datosDelTablero } from "@/datos/tablero";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
-import { exigirPermiso } from "@/lib/sesion";
-import { Refrescar } from "../inicio/refrescar";
-
-export const metadata = { title: "Tablero" };
-
-const hora = new Intl.DateTimeFormat("es-EC", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "America/Guayaquil",
-});
 
 /**
- * Tablero de administración: como el de un auto. Tres medidas grandes
- * (lo vendido, las cajas, las mesas) y las alertas que piden hacer algo.
- * Cabe en una pantalla, sin bajar; se actualiza solo cada minuto.
+ * El tablero de administración, en el Inicio: como el de un auto. Tres
+ * medidas grandes (lo vendido, las cajas, las mesas) y las alertas que
+ * piden hacer algo. Cabe en una pantalla; el detalle está en Informe.
  */
-export default function PaginaTablero() {
-  return (
-    <Escena>
-      <section className="max-w-7xl">
-        <Suspense fallback={<div className="h-[80dvh]" />}>
-          <Tablero />
-        </Suspense>
-      </section>
-    </Escena>
-  );
-}
-
-async function Tablero() {
-  await exigirPermiso("analisis:ver");
+export async function TableroAdmin() {
   await connection();
   const t = await datosDelTablero(db);
-  const ahora = new Date();
   const sube = t.cambio !== null && t.cambio >= 0;
 
   return (
     <div className="space-y-5">
-      <Refrescar />
-      <div className="entrada">
-        <h1 className="text-4xl">Tablero</h1>
-        <p className="mt-2 text-chocolate-600">
-          Lo de este momento; se actualiza solo. Hoy a las {hora.format(ahora)}
-        </p>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr_1fr]">
         {/* Lo vendido: la medida principal */}
         <Medida
@@ -185,7 +151,7 @@ async function Tablero() {
             </ol>
           )}
           <Link
-            href="/panel"
+            href="/panel/informe"
             className="mt-5 inline-block text-sm font-semibold text-fucsia-700 underline-offset-4 hover:underline"
           >
             Ver el informe completo

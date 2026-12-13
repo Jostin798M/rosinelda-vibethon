@@ -6,6 +6,8 @@ const medios = process.env.MEDIOS_URL ? new URL(process.env.MEDIOS_URL) : null;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // El PDF del informe se arma en el servidor con su propio motor.
+  serverExternalPackages: ["@react-pdf/renderer"],
   partialPrefetching: true,
   reactCompiler: true,
   // Oculta la burbuja de Next.js en desarrollo (en producción nunca aparece).
