@@ -9,6 +9,7 @@ import { urlMedio } from "@/lib/medios";
 import { EnlaceInicio } from "./enlace-inicio";
 import { Goteo } from "./goteo";
 import { IconoRed, NOMBRE_RED } from "./iconos-redes";
+import { MenuSitio } from "./menu-sitio";
 import { MiPedido } from "./pedido-whatsapp";
 import { VolverArriba } from "./volver-arriba";
 
@@ -90,31 +91,16 @@ export function Marco({
             </Link>
             <nav
               aria-label="Secciones"
-              className="ml-auto flex items-center gap-5 font-semibold"
+              className="ml-auto flex items-center gap-2.5 font-semibold sm:gap-5"
             >
               <EnlaceInicio className="underline-offset-[6px] decoration-2 hover:underline max-lg:hidden">
                 Inicio
               </EnlaceInicio>
               <Link
                 href="/carta"
-                aria-label="Carta"
-                className="underline-offset-[6px] decoration-2 hover:underline max-sm:grid max-sm:size-10 max-sm:place-items-center max-sm:rounded-full max-sm:bg-white/15 max-sm:hover:no-underline"
+                className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
               >
-                {/* En el teléfono, un ícono de carta (menú abierto) */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-5 sm:hidden"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" />
-                  <path d="M12 6.5v13M6.5 9h2.5M6.5 12h2.5M15 9h2.5M15 12h2.5" />
-                </svg>
-                <span className="max-sm:hidden">Carta</span>
+                Carta
               </Link>
               <Link
                 href="/#nosotros"
@@ -134,6 +120,7 @@ export function Marco({
               >
                 Visítanos
               </Link>
+              <MenuSitio whatsapp={whatsapp} />
               <BotonTema className="relative grid bg-white/15 text-leche" />
               {whatsapp && (
                 <a
