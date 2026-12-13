@@ -1272,3 +1272,53 @@ html:has(.sitio-publico)::-webkit-scrollbar {
     }
   }
 }
+
+/* Pantalla de carga inicial del sitio (ver CargaInicial). */
+html[data-carga="saltar"] .carga-sitio,
+html[data-carga="lista"] .carga-sitio {
+  display: none;
+}
+html[data-carga="saliendo"] .carga-sitio {
+  pointer-events: none;
+  translate: 0 calc(-100% - 25vw);
+  transition: translate 900ms cubic-bezier(0.7, 0, 0.3, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carga-logo {
+    animation: carga-rebota 900ms cubic-bezier(0.3, 1.6, 0.5, 1) infinite
+      alternate;
+  }
+  @keyframes carga-rebota {
+    from {
+      translate: 0 0;
+      rotate: -6deg;
+    }
+    to {
+      translate: 0 -14px;
+      rotate: 6deg;
+    }
+  }
+  .carga-gota {
+    animation: carga-gota 900ms ease-in infinite;
+  }
+  @keyframes carga-gota {
+    0% {
+      translate: 0 -10px;
+      opacity: 0;
+    }
+    40% {
+      opacity: 1;
+    }
+    100% {
+      translate: 0 14px;
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-carga="saliendo"] .carga-sitio {
+    translate: none;
+    opacity: 0;
+    transition: opacity 400ms;
+  }
+}
