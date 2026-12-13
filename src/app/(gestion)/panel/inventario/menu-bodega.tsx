@@ -16,10 +16,18 @@ const SUBSECCIONES = [
     detalle: "La materia prima: qué hay y qué reponer",
     soloBodega: true,
   },
+  {
+    href: "/panel/inventario/historial",
+    titulo: "Historial",
+    detalle: "Lo que entró y salió, día por día",
+    soloBodega: true,
+  },
 ] as const;
 
 /** La subsección de Bodega a la que pertenece una ruta. */
 export function subseccionDe(ruta: string) {
+  if (ruta.startsWith("/panel/inventario/historial"))
+    return "/panel/inventario/historial";
   return ruta === "/panel/inventario" ||
     ruta.startsWith("/panel/inventario/producto")
     ? "/panel/inventario"
