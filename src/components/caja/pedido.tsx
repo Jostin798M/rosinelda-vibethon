@@ -325,7 +325,7 @@ export function CatalogoCaja({
       {/* Las columnas salen del espacio real (no del ancho de pantalla):
           con el menú y el pedido al lado, en una tablet quedan dos
           tarjetas anchas en vez de tres angostas. */}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,calc(50%-0.4rem)),1fr))] items-start gap-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,calc(50%-0.4rem)),1fr))] gap-3">
         {verArmar && (
           <li>
             <button
@@ -350,7 +350,7 @@ export function CatalogoCaja({
                   />
                 </span>
               </span>
-              <span className="flex items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
+              <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
                 <span className="min-w-0">
                   <span className="block leading-snug font-semibold">
                     Armar helado
@@ -435,7 +435,7 @@ function PedirReposicion({
             ? `Ya se pidió reponer ${nombre}`
             : `Pedir que repongan ${nombre}`
         }
-        className={`pointer-events-auto inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors ${pedido ? "bg-verde text-crema" : "bg-chocolate/10 text-chocolate hover:bg-chocolate hover:text-crema"}`}
+        className={`pointer-events-auto inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-bold transition-colors ${pedido ? "bg-verde text-crema" : "bg-chocolate/10 text-chocolate hover:bg-chocolate hover:text-crema"}`}
       >
         {pedido ? "Pedido" : "Pedir más"}
       </button>
@@ -571,56 +571,54 @@ function TarjetaCaja({
     : faltanNombres[0]
       ? `${n > 0 ? "No alcanza más" : "Falta"} ${faltanNombres[0].toLowerCase()}`
       : "Sin receta";
-  const aviso = Boolean(
-    agotado || incompleto?.length || porciones <= POCAS_PORCIONES,
-  );
-  // Todo el estado va en la franja de abajo: así una tarjeta con aviso
-  // solo crece esa franja y las de una fila no quedan con huecos.
+  const bajo = porciones <= POCAS_PORCIONES;
+  // Todas las tarjetas llevan la franja de estado al pie («Completo» si no
+  // falta nada): así miden lo mismo y la fila no queda con huecos.
   const estado = agotado
     ? (motivo ?? "Agotado")
     : incompleto?.length
       ? `Sin ${enLista(incompleto)}`
-      : `Quedan ${porciones}`;
+      : bajo
+        ? `Quedan ${porciones}`
+        : "Completo";
   return (
     <li className="@container relative [contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
       {/* Al pie de la tarjeta, debajo del precio (nunca sobre la foto): el
           estado a la izquierda y «Pedir más» a la derecha. */}
-      {aviso && (
-        <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-10 flex items-center justify-between gap-2 border-t border-dashed border-chocolate/15 pt-2">
+      <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-10 flex h-9 items-center justify-between gap-1.5 border-t border-dashed border-chocolate/15 pt-2">
+        <span
+          title={estado}
+          className={`inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold ${agotado ? "text-fucsia-texto" : "text-chocolate-700"}`}
+        >
           <span
-            title={estado}
-            className={`inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold ${agotado ? "text-fucsia-texto" : "text-chocolate-700"}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-2 shrink-0 rounded-full ${agotado ? "bg-fucsia-700" : incompleto?.length ? "bg-chocolate-600" : "bg-amarillo"}`}
-            />
-            <span className="truncate">{estado}</span>
-          </span>
-          {(agotado || porciones <= POCAS_PORCIONES) && (
-            <PedirReposicion
-              productoId={p.id}
-              nombre={p.nombre}
-              agotado={agotado}
-              porciones={porciones}
-              faltan={faltanNombres}
-              acaban={(p.receta ?? [])
-                .map((r) => ({
-                  nombre: r.nombre,
-                  alcanza: Math.floor(r.stock / r.cantidad),
-                }))
-                .filter((r) => r.alcanza > 0 && r.alcanza <= POCAS_PORCIONES)
-                .sort((a, b) => a.alcanza - b.alcanza)}
-            />
-          )}
-        </div>
-      )}
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full ${agotado ? "bg-fucsia-700" : incompleto?.length ? "bg-chocolate-600" : bajo ? "bg-amarillo" : "bg-verde"}`}
+          />
+          <span className="truncate">{estado}</span>
+        </span>
+        {(agotado || bajo) && (
+          <PedirReposicion
+            productoId={p.id}
+            nombre={p.nombre}
+            agotado={agotado}
+            porciones={porciones}
+            faltan={faltanNombres}
+            acaban={(p.receta ?? [])
+              .map((r) => ({
+                nombre: r.nombre,
+                alcanza: Math.floor(r.stock / r.cantidad),
+              }))
+              .filter((r) => r.alcanza > 0 && r.alcanza <= POCAS_PORCIONES)
+              .sort((a, b) => a.alcanza - b.alcanza)}
+          />
+        )}
+      </div>
       <button
         type="button"
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
         aria-label={`Agregar ${p.nombre}${p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}${motivo ? ` (${motivo})` : ""}${incompleto?.length ? ` (se vende sin ${enLista(incompleto)})` : ""}`}
-        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed ${aviso ? "pb-11" : ""}`}
+        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed pb-11`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
           {p.imagenUrl && (
@@ -649,7 +647,7 @@ function TarjetaCaja({
             </span>
           )}
         </span>
-        <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
+        <span className="flex items-start justify-between gap-2 px-1.5 pt-2.5 pb-1">
           <span className="min-w-0">
             <span className="block leading-snug font-semibold">{p.nombre}</span>
             {p.promocion ? (
