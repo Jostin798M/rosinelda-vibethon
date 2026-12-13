@@ -16,6 +16,7 @@ import {
 import { calcularTotales } from "@/lib/dinero";
 import { aplicarPromociones } from "@/lib/promociones";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
+import { crearOrden } from "./preparacion";
 import { reglasActivas } from "./promociones";
 import { agruparLineas, cobrarPedido, type PedidoACobrar } from "./ventas";
 
@@ -156,7 +157,7 @@ export async function agregarRonda(
   lineas: LineaRonda[],
   usuarioId: string,
 ) {
-  await exigirAbierta(db, pedidoId);
+  const cuenta = await exigirAbierta(db, pedidoId);
   agruparLineas(lineas); // valida cantidades y que no esté vacía
   const ids = [...new Set(lineas.map((l) => l.productoId))];
   const activos = await db
@@ -174,18 +175,32 @@ export async function agregarRonda(
       throw new ErrorDeNegocio(`«${p.nombre}» ya no está a la venta.`);
   }
   const ahora = new Date();
-  await db.insert(pedidoMesaItem).values(
-    lineas.map((l) => ({
-      pedidoId,
-      productoId: l.productoId,
-      cantidad: l.cantidad,
-      nota: l.nota?.trim() || null,
-      grupo: l.grupo || null,
-      sin: l.sin?.length ? l.sin : null,
+  const [m] = await db
+    .select({ nombre: mesa.nombre })
+    .from(mesa)
+    .where(eq(mesa.id, cuenta.mesaId));
+  // La ronda y su orden para preparación, juntas o ninguna.
+  await db.transaction(async (tx) => {
+    await tx.insert(pedidoMesaItem).values(
+      lineas.map((l) => ({
+        pedidoId,
+        productoId: l.productoId,
+        cantidad: l.cantidad,
+        nota: l.nota?.trim() || null,
+        grupo: l.grupo || null,
+        sin: l.sin?.length ? l.sin : null,
+        usuarioId,
+        creadoEn: ahora,
+      })),
+    );
+    await crearOrden(tx, {
+      lineas,
+      origen: "mesa",
+      destino: m?.nombre ?? "Mesa",
+      pedidoMesaId: pedidoId,
       usuarioId,
-      creadoEn: ahora,
-    })),
-  );
+    });
+  });
 }
 
 export async function quitarDeCuenta(db: DbOTx, itemId: number) {

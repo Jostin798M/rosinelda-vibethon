@@ -55,6 +55,7 @@ import {
 import { aplicarPromociones } from "@/lib/promociones";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
+import { crearOrden, quitarOrdenDeVenta } from "./preparacion";
 import { reglasActivas } from "./promociones";
 
 export type LineaPedido = {
@@ -603,6 +604,25 @@ export async function cobrarPedido(
         });
       }
 
+      // Venta rápida: la orden va a la pantalla de preparación al cobrar.
+      // En una mesa ya se mandó cada ronda al pedirla.
+      if (pedido.pedidoMesaId === undefined) {
+        const [cj] = cajaId
+          ? await tx
+              .select({ nombre: caja.nombre })
+              .from(caja)
+              .where(eq(caja.id, cajaId))
+          : [];
+        await crearOrden(tx, {
+          lineas: pedido.lineas,
+          origen: "caja",
+          destino: cj?.nombre ?? "Caja",
+          ventaId: v.id,
+          nota: pedido.nota,
+          usuarioId: pedido.usuarioId,
+        });
+      }
+
       if (pedido.pedidoMesaId !== undefined) {
         const cerradas = await tx
           .update(pedidoMesa)
@@ -665,6 +685,7 @@ export async function anularVenta(
         existe ? "Esta venta ya estaba anulada." : "La venta no existe.",
       );
     }
+    await quitarOrdenDeVenta(tx, ventaId);
     const [f] = await tx
       .update(factura)
       .set({
