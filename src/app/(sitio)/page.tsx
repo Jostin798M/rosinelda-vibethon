@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
 import { Goteo } from "@/components/sitio/goteo";
 import {
@@ -21,9 +22,11 @@ import { MEDIOS_URL, urlMedio } from "@/lib/medios";
 
 export default function Inicio() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-fucsia" />}>
-      <Portada />
-    </Suspense>
+    <Escena>
+      <Suspense fallback={<div className="min-h-dvh bg-fucsia" />}>
+        <Portada />
+      </Suspense>
+    </Escena>
   );
 }
 

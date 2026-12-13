@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
+import { VOLVER } from "@/components/movimiento/tipos";
 import { BotonTema } from "@/components/tema/boton-tema";
 import type { DatosDelSitio } from "@/datos/sitio";
 import { urlMedio } from "@/lib/medios";
@@ -37,66 +38,71 @@ export function Marco({
       >
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-40 bg-fucsia-fondo text-leche">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
-          <Link
-            href="/"
-            className="group flex items-center gap-2.5"
-            aria-label="Rosinelda, inicio"
-          >
-            <Image
-              src={urlMedio("sitio/logo-insignia.png")}
-              alt=""
-              width={44}
-              height={44}
-              className="rounded-full ring-2 ring-leche/80 transition-[rotate] duration-500 group-hover:rotate-[-12deg]"
-            />
-            <span className="font-titulo text-2xl max-[430px]:sr-only">
-              Rosinelda
-            </span>
-          </Link>
-          <nav
-            aria-label="Secciones"
-            className="ml-auto flex items-center gap-5 font-semibold"
-          >
+      {/* Con nombre propio: al cambiar de página se queda quieta mientras
+          el contenido se desliza. */}
+      <ViewTransition name="cabecera-sitio">
+        <header className="sticky top-0 z-40 bg-fucsia-fondo text-leche">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
             <Link
-              href="/carta"
-              className="underline-offset-[6px] decoration-2 hover:underline"
+              href="/"
+              transitionTypes={VOLVER}
+              className="group flex items-center gap-2.5"
+              aria-label="Rosinelda, inicio"
             >
-              Carta
+              <Image
+                src={urlMedio("sitio/logo-insignia.png")}
+                alt=""
+                width={44}
+                height={44}
+                className="rounded-full ring-2 ring-leche/80 transition-[rotate] duration-500 group-hover:rotate-[-12deg]"
+              />
+              <span className="font-titulo text-2xl max-[430px]:sr-only">
+                Rosinelda
+              </span>
             </Link>
-            <Link
-              href="/#nosotros"
-              className="underline-offset-[6px] decoration-2 hover:underline max-md:hidden"
+            <nav
+              aria-label="Secciones"
+              className="ml-auto flex items-center gap-5 font-semibold"
             >
-              Nosotros
-            </Link>
-            <Link
-              href="/#promociones"
-              className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
-            >
-              Promociones
-            </Link>
-            <Link
-              href="/#visitanos"
-              className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
-            >
-              Visítanos
-            </Link>
-            <BotonTema className="relative grid bg-white/15 text-leche" />
-            {whatsapp && (
-              <a
-                href={whatsapp}
-                className="boton-crema h-10! px-4!"
-                target="_blank"
-                rel="noopener"
+              <Link
+                href="/carta"
+                className="underline-offset-[6px] decoration-2 hover:underline"
               >
-                WhatsApp
-              </a>
-            )}
-          </nav>
-        </div>
-      </header>
+                Carta
+              </Link>
+              <Link
+                href="/#nosotros"
+                className="underline-offset-[6px] decoration-2 hover:underline max-md:hidden"
+              >
+                Nosotros
+              </Link>
+              <Link
+                href="/#promociones"
+                className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
+              >
+                Promociones
+              </Link>
+              <Link
+                href="/#visitanos"
+                className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
+              >
+                Visítanos
+              </Link>
+              <BotonTema className="relative grid bg-white/15 text-leche" />
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  className="boton-crema h-10! px-4!"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  WhatsApp
+                </a>
+              )}
+            </nav>
+          </div>
+        </header>
+      </ViewTransition>
       <main id="contenido" className="flex-1">
         {children}
       </main>

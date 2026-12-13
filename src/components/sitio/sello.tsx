@@ -15,7 +15,9 @@ export function Sello({
   className?: string;
 }) {
   return (
-    <div className={`relative grid place-items-center ${className}`}>
+    <div
+      className={`grid place-items-center ${className.includes("absolute") ? "" : "relative"} ${className}`}
+    >
       <svg
         aria-hidden="true"
         viewBox="0 0 200 200"

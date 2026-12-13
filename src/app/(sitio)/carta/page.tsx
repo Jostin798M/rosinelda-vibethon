@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Escena } from "@/components/movimiento/escena";
 import { Goteo } from "@/components/sitio/goteo";
 import { Marco } from "@/components/sitio/marco";
 import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
@@ -11,9 +12,11 @@ export const metadata = { title: "Carta · Rosinelda" };
 
 export default function PaginaCarta() {
   return (
-    <Suspense fallback={<div className="min-h-dvh" />}>
-      <Carta />
-    </Suspense>
+    <Escena>
+      <Suspense fallback={<div className="min-h-dvh" />}>
+        <Carta />
+      </Suspense>
+    </Escena>
   );
 }
 
