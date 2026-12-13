@@ -22,6 +22,29 @@ export function enlaceTelefono(local: Local) {
   return numero ? `tel:+593${numero.replace(/^0/, "")}` : null;
 }
 
+/** Ícono de WhatsApp (globo con teléfono), en el color del texto. */
+export function IconoWhatsapp({
+  className = "size-5",
+}: {
+  className?: string;
+}) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className}>
+      <path
+        d="M12 2.2a9.8 9.8 0 0 0-8.4 14.8L2.3 21.7l4.8-1.3A9.8 9.8 0 1 0 12 2.2Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        fill="currentColor"
+        d="M8.6 7.3c.3-.6.6-.6.9-.6h.6c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .6l-.5.7c-.1.2-.1.4 0 .6.6 1.1 1.5 2 2.6 2.6.2.1.4.1.6 0l.7-.6c.2-.1.4-.2.6-.1l1.9.9c.3.1.4.3.4.5 0 .6-.2 1.3-.7 1.7-.6.5-1.5.6-2.3.4-1.6-.4-3.1-1.3-4.3-2.5S8.4 11.4 8 9.8c-.2-.9 0-1.8.6-2.5Z"
+      />
+    </svg>
+  );
+}
+
 /** Cabecera y pie del sitio público, alrededor de cada página. */
 export function Marco({
   local,
@@ -93,11 +116,12 @@ export function Marco({
               {whatsapp && (
                 <a
                   href={whatsapp}
-                  className="boton-crema h-10! px-4!"
+                  className="boton-whatsapp"
                   target="_blank"
                   rel="noopener"
                 >
-                  WhatsApp
+                  <IconoWhatsapp />
+                  <span className="max-[380px]:sr-only">WhatsApp</span>
                 </a>
               )}
             </nav>
@@ -209,14 +233,24 @@ export function Frutas() {
       f: "naranja-desenfocada",
       c: "-bottom-6 -right-10 w-48 [--vel:.6] [--giro:15deg] [--prof:-1.2] [--ritmo:8s] opacity-90",
     },
+    {
+      f: "kiwi",
+      id: "kiwi-chico",
+      c: "top-[16%] right-[3%] w-14 blur-[1.5px] [--vel:1.9] [--giro:-50deg] [--prof:2.8] [--ritmo:5.5s] max-lg:hidden",
+    },
+    {
+      f: "frambuesa",
+      id: "frambuesa-abajo",
+      c: "bottom-[6%] left-[18%] w-12 rotate-45 [--vel:1.1] [--giro:60deg] [--prof:1.8] [--ritmo:6.5s] max-sm:bottom-[3%] max-sm:left-[70%]",
+    },
   ];
   return (
     <div
       aria-hidden
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {frutas.map(({ f, c }) => (
-        <span key={f} className={`flota absolute ${c}`}>
+      {frutas.map(({ f, c, id }) => (
+        <span key={id ?? f} className={`flota absolute ${c}`}>
           <Image
             src={urlMedio(`sitio/${f}.webp`)}
             alt=""
