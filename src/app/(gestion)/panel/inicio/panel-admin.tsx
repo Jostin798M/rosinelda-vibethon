@@ -16,6 +16,7 @@ import {
   type PeriodoPanel,
   type PuntoSerie,
   rangoDePeriodo,
+  saboresMasVendidos,
   totalesDeVentas,
   variacion,
   ventasPorCaja,
@@ -97,6 +98,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
     puntosAntes,
     tendencia,
     top,
+    sabores,
     cajeros,
     porCaja,
     bajos,
@@ -110,6 +112,7 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
     serie(db, rango.anterior),
     ventasPorDia(db, semana.actual),
     masVendidos(db, rango.actual),
+    saboresMasVendidos(db, rango.actual),
     ventasPorCajero(db, rango.actual),
     ventasPorCaja(db, rango.actual),
     insumosBajos(db),
@@ -352,6 +355,23 @@ export async function PanelAdmin({ periodo }: { periodo: PeriodoPanel }) {
                 detalle: formatearDolares(p.totalCentavos),
                 valor: p.unidades,
                 texto: `${p.unidades} u.`,
+              }))}
+            />
+          </Bloque>
+          <Bloque
+            nivel={3}
+            titulo="Sabores más pedidos"
+            ayuda={`Helado servido por sabor ${EN_PERIODO[periodo]}, en bolas y copas. El primero de la semana sale en el sitio como «Helado del día».`}
+          >
+            <BarrasOrdenadas
+              titulo="Sabores más pedidos"
+              vacio={`Todavía no salió helado ${EN_PERIODO[periodo]}.`}
+              filas={sabores.map((x) => ({
+                clave: x.insumoId,
+                nombre: x.sabor,
+                detalle: `${x.ventas} ${x.ventas === 1 ? "pedido" : "pedidos"}`,
+                valor: x.gramos,
+                texto: formatearCantidad(x.gramos, "g"),
               }))}
             />
           </Bloque>

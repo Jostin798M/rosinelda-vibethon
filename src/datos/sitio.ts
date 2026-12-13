@@ -8,7 +8,7 @@ import { disponibilidadDeProductos } from "./disponibilidad";
 import { conPromociones, listarPromociones } from "./promociones";
 import { listarPublicaciones } from "./publicaciones";
 import { mediosDelSitio } from "./recursos";
-import { masVendidos } from "./resumen";
+import { masVendidos, nombreDeSabor, saboresMasVendidos } from "./resumen";
 import { textosDelSitio } from "./textos-sitio";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -28,6 +28,7 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
     textos,
     posts,
     medios,
+    topSabores,
   ] = await Promise.all([
     obtenerAjustes(db),
     disponibilidadDeProductos(db),
@@ -49,6 +50,11 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
     textosDelSitio(db),
     listarPublicaciones(db, true).limit(PUBLICACIONES_EN_SITIO),
     mediosDelSitio(db),
+    saboresMasVendidos(
+      db,
+      { desde: new Date(ahora.getTime() - 7 * DIA), hasta: ahora },
+      { limite: 10 },
+    ),
   ]);
 
   const porId = new Map(extras.map((e) => [e.id, e]));
@@ -92,11 +98,22 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
     )
     .map((p) => ({
       id: p.id,
-      nombre: p.nombre
-        .replace(/^Bola de /i, "")
-        .replace(/^./, (l) => l.toUpperCase()),
+      nombre: nombreDeSabor(p.nombre),
       imagenUrl: p.imagenUrl ?? "",
+      precioCentavos: p.precioCentavos,
+      descripcion: p.descripcion,
     }));
+
+  // Helado del día: el sabor que más salió en la semana y hoy se puede servir.
+  const heladoDelDia =
+    topSabores
+      .map((t) => {
+        const s = sabores.find(
+          (x) => x.nombre.toLowerCase() === t.sabor.toLowerCase(),
+        );
+        return s ? { ...s, gramos: t.gramos, ventas: t.ventas } : null;
+      })
+      .find((s) => s !== null) ?? null;
 
   return {
     local,
@@ -105,6 +122,7 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
     publicaciones: posts,
     categorias,
     sabores,
+    heladoDelDia,
     favorito,
     promociones: promociones.filter(
       (p) => estadoDePromocion(p, ahora) === "vigente",

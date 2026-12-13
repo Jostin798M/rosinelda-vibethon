@@ -28,6 +28,7 @@ import {
   insumo,
   METODOS_PAGO,
   type MetodoPago,
+  movimientoInventario,
   pago,
   producto,
   turnoCaja,
@@ -306,6 +307,53 @@ export async function masVendidos(
     unidades: Number(f.unidades),
     totalCentavos: Number(f.total),
   }));
+}
+
+/**
+ * Los sabores que más salieron, en gramos de helado descontados por las
+ * ventas: cuentan las bolas sueltas y también las copas, porque su receta
+ * descuenta los sabores que llevan. Las ventas anuladas no cuentan.
+ */
+export async function saboresMasVendidos(
+  db: DbOTx,
+  r: Rango,
+  { limite = 8 }: { limite?: number } = {},
+) {
+  const gramos = sql<number>`-sum(${movimientoInventario.cantidad})`;
+  const filas = await db
+    .select({
+      insumoId: insumo.id,
+      nombre: insumo.nombre,
+      gramos,
+      ventas: sql<number>`count(distinct ${venta.id})`,
+    })
+    .from(movimientoInventario)
+    .innerJoin(insumo, eq(insumo.id, movimientoInventario.insumoId))
+    .innerJoin(venta, eq(venta.id, movimientoInventario.ventaId))
+    .where(
+      and(
+        eq(movimientoInventario.tipo, "venta"),
+        eq(insumo.tipo, "helado"),
+        completada,
+        enRango(r),
+      ),
+    )
+    .groupBy(insumo.id)
+    .orderBy(desc(gramos), asc(insumo.nombre))
+    .limit(limite);
+  return filas.map((f) => ({
+    insumoId: f.insumoId,
+    sabor: nombreDeSabor(f.nombre),
+    gramos: Number(f.gramos),
+    ventas: Number(f.ventas),
+  }));
+}
+
+/** «Helado de mora» → «Mora»; «Bola de mora» → «Mora». */
+export function nombreDeSabor(nombre: string) {
+  return nombre
+    .replace(/^(helado|bola) de /i, "")
+    .replace(/^./, (l) => l.toUpperCase());
 }
 
 /** Lo que cobró cada persona en el rango (solo administración). */

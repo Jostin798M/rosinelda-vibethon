@@ -8,7 +8,9 @@ import {
   claveDeDia,
   insumosBajos,
   masVendidos,
+  nombreDeSabor,
   rangoDePeriodo,
+  saboresMasVendidos,
   totalesDeVentas,
   variacion,
   ventasPorCajero,
@@ -167,5 +169,37 @@ describe("las cifras coinciden con las ventas registradas", () => {
     for (const i of insumos) expect(i.stock).toBeLessThanOrEqual(i.minimo);
     const proporciones = insumos.map((i) => i.stock / i.minimo);
     expect([...proporciones].sort((x, y) => x - y)).toEqual(proporciones);
+  });
+});
+
+describe("sabores más pedidos (helado del día)", () => {
+  it("cuenta el helado que sacan las copas y no las ventas anuladas", async () => {
+    const r = {
+      desde: new Date(Date.now() - 60_000),
+      hasta: new Date(Date.now() + 60_000),
+    };
+    const antes = await saboresMasVendidos(db, r);
+    const v = await cobrarPedido(db, {
+      pedidoRef: crypto.randomUUID(),
+      usuarioId: cajero,
+      cliente: { tipo: "consumidor_final" },
+      lineas: [{ productoId: copa, cantidad: 2 }],
+      pago: { metodo: "efectivo", recibidoCentavos: 5000 },
+    });
+    if (!v.aprobado) throw new Error(v.motivo);
+    const despues = await saboresMasVendidos(db, r);
+    const gramos = (xs: typeof despues) => xs.reduce((a, x) => a + x.gramos, 0);
+    expect(gramos(despues)).toBeGreaterThan(gramos(antes));
+    expect(despues[0].gramos).toBeGreaterThanOrEqual(
+      despues.at(-1)?.gramos ?? 0,
+    );
+
+    await anularVenta(db, v.ventaId, "Prueba de sabores", cajero);
+    expect(gramos(await saboresMasVendidos(db, r))).toBe(gramos(antes));
+  });
+
+  it("nombre del sabor sin el prefijo", () => {
+    expect(nombreDeSabor("Helado de mora")).toBe("Mora");
+    expect(nombreDeSabor("Bola de tomate de árbol")).toBe("Tomate de árbol");
   });
 });

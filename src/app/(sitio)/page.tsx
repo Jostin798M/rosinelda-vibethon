@@ -71,6 +71,7 @@ async function Portada() {
     publicaciones,
     categorias,
     sabores,
+    heladoDelDia,
     favorito,
     promociones,
   } = await datosDelSitio(db, ahora);
@@ -318,6 +319,49 @@ async function Portada() {
       <div className="mt-8 mb-14">
         <CintaSabores sabores={sabores} />
       </div>
+
+      {/* Helado del día: el sabor que más salió esta semana */}
+      {heladoDelDia && (
+        <section
+          aria-labelledby="helado-del-dia"
+          className="mx-auto mb-6 max-w-6xl px-5"
+        >
+          <div className="relative flex flex-col items-center gap-6 rounded-[2rem] border border-chocolate/10 bg-papel p-6 text-center shadow-[0_20px_40px_-30px_rgb(61_28_12/0.5)] sm:flex-row sm:gap-8 sm:p-8 sm:text-left">
+            <span className="absolute -top-4 left-1/2 -translate-x-1/2 -rotate-3 rounded-full bg-amarillo px-4 py-1.5 text-sm font-bold tracking-wide text-cacao uppercase shadow-[0_6px_0_-2px_rgb(61_28_12/0.15)] sm:left-8 sm:translate-x-0">
+              Helado del día
+            </span>
+            <span className="relative block size-32 shrink-0 overflow-hidden rounded-full ring-8 ring-crema shadow-[0_18px_30px_-16px_rgb(61_28_12/0.6)] sm:size-36">
+              <Image
+                src={heladoDelDia.imagenUrl}
+                alt={`Bola de ${heladoDelDia.nombre.toLowerCase()}`}
+                fill
+                sizes="144px"
+                className="object-cover"
+              />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2
+                id="helado-del-dia"
+                className="text-[clamp(2.4rem,5vw,3.6rem)] leading-none font-black [font-variation-settings:'SOFT'_100]"
+              >
+                {heladoDelDia.nombre}
+              </h2>
+              <p className="mt-3 max-w-xl text-lg text-chocolate-700">
+                El sabor que más pidieron esta semana: salió en{" "}
+                {heladoDelDia.ventas}{" "}
+                {heladoDelDia.ventas === 1 ? "pedido" : "pedidos"}, entre bolas
+                y copas. Lo calcula la caja cada día.
+              </p>
+            </div>
+            <span className="shrink-0 rotate-3 rounded-[40%_60%_55%_45%/55%_45%_55%_45%] bg-fucsia-700 px-6 py-4 text-center leading-none font-titulo text-3xl font-black text-white tabular-nums">
+              {formatearDolares(heladoDelDia.precioCentavos)}
+              <span className="block font-sans text-xs font-semibold tracking-wide uppercase">
+                la bola
+              </span>
+            </span>
+          </div>
+        </section>
+      )}
 
       {/* De la vitrina */}
       {destacados.length > 0 && (
