@@ -154,14 +154,30 @@ export function GestorPublicaciones({
         {vista && (
           <div className="grid gap-5 sm:grid-cols-[14rem_1fr]">
             {vista.imagenOrigen ? (
-              <div className="space-y-2">
-                {/* biome-ignore lint/performance/noImgElement: vista previa de otra web, aún sin copiar. */}
-                <img
-                  src={vista.imagenOrigen}
-                  alt="Imagen de la publicación"
-                  referrerPolicy="no-referrer"
-                  className="aspect-square w-full rounded-2xl object-cover"
-                />
+              // La miniatura de la red no se muestra aquí (sus servidores no
+              // están permitidos en el sitio): se descarga al publicar.
+              <div className="grid aspect-square w-full place-items-center rounded-2xl border-2 border-dashed border-chocolate/15 bg-crema-200/60 p-5 text-center">
+                <div className="space-y-2">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="mx-auto size-9 text-fucsia-700"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <circle cx="9" cy="10" r="2" />
+                    <path d="m21 16-5-5-8 9" />
+                  </svg>
+                  <p className="text-sm font-semibold">Imagen encontrada</p>
+                  <p className="text-sm text-chocolate-600">
+                    Se toma de la publicación al publicar
+                    {vista.tipo === "video" ? " (la portada del video)" : ""}.
+                  </p>
+                </div>
                 <input
                   type="hidden"
                   name="imagenOrigen"
