@@ -30,7 +30,7 @@ describe("enlaces de publicaciones", () => {
       expect(() => redDe(u), u).toThrow(/enlace del perfil/);
   });
 
-  it("reconoce videos e historias por el enlace", () => {
+  it("reconoce videos y rechaza historias", () => {
     const tipo = (u: string) => {
       const { url, red } = redDe(u);
       return tipoDe(red, url);
@@ -38,11 +38,11 @@ describe("enlaces de publicaciones", () => {
     expect(tipo("https://www.facebook.com/share/v/1FXcw6USsw/")).toBe("video");
     expect(tipo("https://www.facebook.com/share/p/1ASv7nvriU/")).toBe("foto");
     expect(tipo("https://www.instagram.com/reel/DfktCoyBEwo/")).toBe("video");
-    expect(
-      tipo(
+    expect(() =>
+      redDe(
         "https://www.instagram.com/s/aGlnaGxpZ2h0OjE3OTk0?story_media_id=313_474",
       ),
-    ).toBe("historia");
+    ).toThrow(/historias/);
     expect(tipo("https://www.instagram.com/p/DAbc123xyz/")).toBe("foto");
   });
 });
