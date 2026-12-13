@@ -214,16 +214,17 @@ export async function leerVistaPrevia(enlace: string): Promise<VistaPrevia> {
       "Accept-Language": "es-EC,es;q=0.9",
     },
   }).catch(() => null);
+  // Facebook casi nunca muestra la vista previa a un servidor: pide
+  // iniciar sesión. Se explica cómo traer la imagen en dos pasos.
+  const aMano =
+    red === "facebook"
+      ? "Facebook no deja leer la vista previa desde el servidor. Copia la imagen de la publicación (clic derecho › «Copiar imagen») y pégala aquí con Ctrl+V; el texto, igual."
+      : "La red no mostró la imagen de esa publicación (puede pedir iniciar sesión). Cópiala y pégala aquí con Ctrl+V, o súbela.";
   if (!r?.ok || !deHost(new URL(r.url).hostname, HOSTS_RED[red]))
-    throw new ErrorDeNegocio(
-      "No se pudo abrir esa publicación. Revisa que sea pública o sube la imagen a mano.",
-    );
+    throw new ErrorDeNegocio(aMano);
   const html = (await r.text()).slice(0, 1_500_000);
   const imagen = meta(html, "og:image");
-  if (!imagen)
-    throw new ErrorDeNegocio(
-      "La red no mostró la imagen de esa publicación (puede pedir iniciar sesión). Sube la imagen a mano.",
-    );
+  if (!imagen) throw new ErrorDeNegocio(aMano);
   // Un enlace corto (/share/…) redirige: el tipo se ve en el destino.
   const final = meta(html, "og:url") ?? r.url;
   const destino = URL.canParse(final) ? new URL(final) : url;
