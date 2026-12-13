@@ -1504,8 +1504,12 @@ html[data-carga="mostrando"] .entrada {
   translate: 0 -5px;
   rotate: -45deg;
 }
+/* Empieza 6 rem por encima de la pantalla (y lo de adentro baja otro
+   tanto): el rebote de entrada la pasa unos píxeles de su lugar y, sin
+   ese tramo de más, se veía un hueco entre la persiana y el borde de
+   arriba. Igual que el cajón del panel. */
 .persiana {
-  inset: 0 0 auto;
+  inset: -6rem 0 auto;
   max-height: none;
 }
 .persiana::backdrop {
