@@ -15,41 +15,49 @@ Las dos partes comparten un único layout raíz con lo mínimo (fuentes, colores
 
 ## 2. Mapa de rutas
 
+Rutas reales al 2026-12-13. El plan inicial tenía `/menu`, `/promociones` y `/contacto` como páginas sueltas; al diseñar el sitio se juntaron en la portada y la carta.
+
 ### Sitio público
 
 | Ruta | Contenido |
 |---|---|
-| `/` | Portada con video, destacados, «helado del día», historia corta, promociones activas, publicaciones de redes, mapa y contacto |
-| `/menu` | Catálogo completo por categoría |
-| `/menu/[slug]` | Ficha de producto: foto, video, precio, ingredientes |
-| `/promociones` | Promociones vigentes |
-| `/contacto` | Dirección, mapa de Google, «Cómo llegar», horario, WhatsApp |
-| `/privacidad` | Política de privacidad (provisional, editable) |
-| `/terminos` | Términos y condiciones (provisional, editable) |
-| cualquier otra | Página 404 con la identidad de la marca |
+| `/` | Portada: el local, cinta con los sabores de hoy, «Un poco de nosotros», promociones en vitrina, publicaciones de redes, mapa, horario y contacto |
+| `/carta` | Carta completa por categoría; cada producto abre su ficha con foto o video, precio e ingredientes, y se agrega al pedido por WhatsApp |
+| `/privacidad` y `/terminos` | Políticas, editables desde el panel |
+| cualquier otra | 404 con la identidad de la marca («Se derritió») |
 
 ### Gestión
 
 | Ruta | Módulo | Admin | Cajero |
 |---|---|:-:|:-:|
 | `/ingresar` | Inicio de sesión | ✓ | ✓ |
-| `/panel` | 6 · Panel de gestión | ✓ | solo lectura |
-| `/panel/vender` | 2 · Punto de venta + 3 · Pago | ✓ | ✓ |
-| `/panel/ventas` | Historial de ventas | ✓ | ✓ |
-| `/panel/facturas` y `/panel/facturas/[id]` | 4 · Facturación (consultar, imprimir) | ✓ | ✓ |
+| `/panel` | 6 · Inicio: tablero del local (admin) o de su caja (cajero) | ✓ | ✓ |
+| `/panel/informe` | 6 · Informe por periodo, con PDF | ✓ | ✗ |
+| `/panel/analisis` | 6 · Dónde se pierde plata, compras, vencimientos, pronóstico | ✓ | ✗ |
+| `/panel/caja` | 2 · Venta rápida + 3 · Pago (y pedidos que llegan de la web) | ✓ | ✓ |
+| `/panel/caja/mesas` y `/panel/caja/mesas/[id]` | 2 · Cuentas por mesa | ✓ | ✓ |
+| `/panel/caja/mesas/organizar` | Mesas: agregar, dividir, unir | ✓ | ✗ |
+| `/panel/cierres/cerrar` | Cierre de la caja propia | ✓ | ✓ |
+| `/panel/cierres` y `/panel/cierres/[id]` | Historial y revisión de cierres | ✓ | ✗ |
+| `/panel/facturas` y `/panel/facturas/[id]` | 4 · Facturación (consultar, imprimir, exportar) | ✓ | solo su turno |
 | Anular factura | 4 · Facturación | ✓ | ✗ |
-| `/panel/catalogo` | 1 · Catálogo y recetas | ✓ | ✗ |
-| `/panel/inventario` | 5 · Insumos, ingresos, movimientos | ✓ | ✗ |
-| `/panel/promociones` | 8 · Contenido del sitio | ✓ | ✗ |
-| `/panel/redes` | 8 · Publicaciones de redes en el sitio | ✓ | ✗ |
+| `/panel/inventario` (Productos, Inventario, Armar helado) | 1 · Catálogo y recetas + 5 · Bodega | ✓ | ✗ |
+| `/panel/promociones` | 8 · Promociones | ✓ | ✗ |
 | `/panel/usuarios` | 7 · Usuarios y roles | ✓ | ✗ |
-| `/panel/ajustes` | IVA, datos del local | ✓ | ✗ |
+| `/panel/ajustes/*` | Local, contacto, impuestos, cajas, transferencias, textos del sitio, imágenes, publicaciones y políticas | ✓ | ✗ |
 
 Los permisos se revisan **en el servidor**, en cada servicio, no solo ocultando botones.
 
-### API (`src/app/api/`)
+### API
 
-Rutas de API del mismo proyecto, como piden las bases. Cada una valida la entrada con Zod, verifica la sesión y el rol, y llama a un servicio.
+Rutas de API del mismo proyecto, como piden las bases:
+
+- `/api/auth/[...all]`: Better Auth (ingreso, sesión, salida).
+- `/api/recursos`: subida de imágenes y videos a Vercel Blob desde el panel.
+- `/panel/facturas/exportar` y `/panel/resumen/exportar`: descargas en Excel.
+- `/panel/informe/pdf`: el informe en PDF.
+
+El resto de escrituras son acciones de servidor (`"use server"`). Cada una valida la entrada con Zod, verifica la sesión y el permiso, y llama a la capa de datos.
 
 ## 3. Estructura de carpetas
 
@@ -113,15 +121,15 @@ Pruebas que demuestran que la app funciona, no solo que la página carga.
 
 ## 6. Fases
 
-| # | Fase | Resultado |
-|---|---|---|
-| 0 | Planificación | Este documento, repo, recursos ordenados |
-| 1 | Base técnica | Turso + Drizzle, esquema, migraciones, semilla, Vercel conectado |
-| 2 | Autenticación y roles | Login, sesiones, proxy y permisos |
-| 3 | Catálogo e inventario | CRUD de productos, insumos, recetas, imágenes en Blob |
-| 4 | Venta completa | POS, pagos, factura, descuento de stock, anulación |
-| 5 | Panel de gestión | Cifras del día, gráficos, alertas |
-| 6 | Sitio público | Portada, menú, promociones, contacto, legales, 404 |
-| 7 | Identidad e interacción | Logo PNG oficial, paleta del manual y la interacción del Vibe Pack |
-| 8 | Pulido | Animaciones, estados de carga y error, accesibilidad |
-| 9 | Entrega | README final, mapa de la base, pruebas en producción, pitch |
+| # | Fase | Resultado | Estado |
+|---|---|---|:-:|
+| 0 | Planificación | Este documento, repo, recursos ordenados | hecha |
+| 1 | Base técnica | Turso + Drizzle, esquema, migraciones, semilla, Vercel conectado | hecha |
+| 2 | Autenticación y roles | Login, sesiones, proxy y permisos | hecha |
+| 3 | Catálogo e inventario | CRUD de productos, insumos, recetas, imágenes en Blob | hecha |
+| 4 | Venta completa | POS, pagos, factura, descuento de stock, anulación | hecha |
+| 5 | Panel de gestión | Cifras del día, gráficos, alertas | hecha |
+| 6 | Sitio público | Portada, menú, promociones, contacto, legales, 404 | hecha |
+| 7 | Identidad e interacción | Logo PNG oficial, paleta del manual y la interacción del Vibe Pack | hecha |
+| 8 | Pulido | Animaciones, estados de carga y error, accesibilidad | hecha |
+| 9 | Entrega | README final, mapa de la base, pruebas en producción, pitch | en curso (falta el video) |

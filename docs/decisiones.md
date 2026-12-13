@@ -129,3 +129,42 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Listas progresivas:** se dibujan primero 12 tarjetas y el resto justo después, en una transición. Las que quedan fuera de la pantalla usan `content-visibility: auto`.
 - **Sin `backdrop-blur`,** que en celulares cuesta mucho al hacer scroll. Las transiciones de página son más cortas en pantallas de menos de 768 px.
 - **Ojo:** el servidor de desarrollo (`pnpm dev`) es varias veces más lento que la versión de producción, sobre todo desde un celular por la red local. Para medir velocidad hay que usar `pnpm build && pnpm start`.
+
+### D23 · Cajas, turnos y cuadre
+
+- **Una persona por caja.** Para cobrar hay que estar en una caja abierta (`turno_caja`), con el efectivo inicial para dar vuelto. Cada venta queda ligada a ese turno, así se sabe en qué cajón debe estar la plata.
+- **Cambiarse de caja** mueve el turno completo, con su dinero y sus ventas (`traslado_turno`). Los relevos quedan en `cambio_puesto`.
+- **Cierre en dos pasos:** se cuenta billete por billete y la app compara lo contado con lo esperado. Si no cuadra, sale un aviso para administración.
+- **Revisión:** con visto bueno, la diferencia la asume el local. Sin visto bueno, se descuenta a quien cerró (`descuento_caja`). Administración también puede liberar una caja abandonada.
+
+### D24 · Ingredientes básicos y adornos
+
+- **Decisión:** cada ingrediente de la receta es *básico* o no. Si falta un básico, el producto no se vende. Si falta un adorno, se sigue vendiendo «sin» ese adorno: la caja y la carta lo avisan («Incompleto», «Por ahora va sin barquillos»).
+- **Por qué:** en el local real, que se acabe el barquillo no detiene la venta de una copa. Antes, cualquier insumo agotado bloqueaba el producto.
+
+### D25 · Lotes por vencimiento
+
+- **Decisión:** cada ingreso de insumo es un lote (`lote_insumo`) con costo, fecha de entrada y vencimiento. Al vender se descuenta primero el lote que vence antes.
+- **Para qué:** saber cuánto costó lo vendido (margen real), qué está por vencer y cuánto se perdió en mermas. Las mermas piden motivo.
+
+### D26 · Eliminar con red de seguridad
+
+- **Decisión:** eliminar en bodega o en usuarios guarda antes una copia exacta (`cambio_bodega`): la fila con su receta, lotes, promociones y avisos. Cada persona puede deshacer sus 3 últimos cambios y rehacerlos, como en un editor.
+- **Por qué:** con una pantalla táctil, un toque equivocado no debe borrar un producto con toda su receta.
+
+### D27 · Avisos en el panel y en el teléfono
+
+- **Decisión:** los descuadres de caja y los pedidos de reposición de caja crean un `aviso`. Si el mismo aviso se repite, no se duplica: suma `veces`. La campana del panel se actualiza sola y suena.
+- **Al teléfono:** con Web Push (claves VAPID, `suscripcion_push`), administración recibe el aviso aunque tenga el panel cerrado. No usa servicios de terceros aparte del push del propio navegador.
+
+### D28 · Pedido por WhatsApp que llega a la caja
+
+- **Decisión:** el sitio no vende en línea (las bases no lo piden y prohíben guardar datos reales de personas). El cliente arma su pedido en la carta y se envía como mensaje de WhatsApp. Elige retiro o domicilio y una hora de la lista del horario del local; para domicilio pone un pin en el mapa y la dirección se escribe sola.
+- **Enlace para la caja:** el mensaje lleva `/panel/caja?pedido=860x2.863x1&entrega=retiro`, también como QR. Solo lleva productos y cantidades; nombre y dirección quedan en WhatsApp. No lleva precios: la caja usa los de la base. Si el cajero tiene la caja abierta, el pedido entra a su carrito; si no, espera en la pestaña y se carga al abrirla. Lo agotado no entra y se avisa.
+- **Por qué no cifrarlo:** el enlace no tiene datos sensibles y solo funciona con sesión de personal. Cambiarlo a mano equivale a escribir otro mensaje, y el cajero ve el carrito antes de cobrar.
+
+### D29 · Imágenes del armador de helados
+
+- **Decisión:** el armador de la caja usa fotos recortadas (base, 20 sabores, salsas y toppings) en capas, no dibujos SVG. Se generaron con IA (Canva), se recortaron con OpenCV y se sirven desde Vercel Blob en WebP.
+- **Por qué:** no existían fotos de estudio de cada sabor por separado. Las fotos de los productos de la carta siguen siendo reales del local.
+
