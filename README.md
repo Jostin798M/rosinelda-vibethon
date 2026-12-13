@@ -182,7 +182,7 @@ Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos
 - **Copias al vender:** el detalle guarda nombre y precio, y la factura los datos del cliente. Si después cambia el catálogo, las ventas pasadas no cambian.
 - **Turnos de caja:** cada venta queda ligada al turno de una caja. Al cerrar se compara lo esperado con lo contado; un descuadre genera un aviso y la administración lo revisa.
 - **Lotes de insumo:** el stock se descuenta del lote que vence primero, así la bodega sabe qué está por caducar y cuánto costó.
-- **Deshacer y rehacer:** antes de borrar o editar en bodega o usuarios se guarda una copia del estado anterior; las últimas 3 acciones de cada persona se pueden revertir.
+- **Deshacer y rehacer:** antes de eliminar en bodega o usuarios se guarda una copia exacta (con receta, lotes y promociones); los últimos 3 cambios de cada persona se pueden deshacer.
 - **La base se defiende sola:** restricciones `CHECK`, `UNIQUE` y claves foráneas impiden stock negativo, totales que no cuadran, facturas repetidas o dos pagos aprobados para la misma venta, aunque el código tuviera un error.
 
 ## Más allá de lo obligatorio
