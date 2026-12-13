@@ -204,6 +204,13 @@
       "when": 1797185452979,
       "tag": "0028_tipo_publicacion",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797189385137,
+      "tag": "0029_puntos_fidelidad",
+      "breakpoints": true
     }
   ]
 }

@@ -98,10 +98,17 @@ export const venta = sqliteTable(
      * caja después, pero la factura dice dónde fue.
      */
     cajaId: integer().references(() => caja.id, { onDelete: "restrict" }),
+    /**
+     * 1 si en esta venta el cliente canjeó su helado gratis (cada 10
+     * compras). El saldo de puntos se calcula con las ventas completadas,
+     * así que anular devuelve lo sumado y lo canjeado sin tocar nada más.
+     */
+    canjePuntos: integer().notNull().default(0),
     creadoEn: fecha().notNull(),
   },
   (t) => [
     index("venta_fecha_idx").on(t.creadoEn),
+    index("venta_cliente_idx").on(t.clienteId, t.estado),
     index("venta_turno_idx").on(t.turnoId),
     index("venta_usuario_idx").on(t.usuarioId),
     soloValores("venta_estado_valido", t.estado, ESTADOS_VENTA),

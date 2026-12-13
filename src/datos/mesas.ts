@@ -380,13 +380,9 @@ export async function cuentaDeMesa(db: DbOTx, mesaId: number) {
 }
 
 /** Cobra la cuenta completa de una mesa. */
-export async function cobrarMesa(
-  db: DbOTx,
-  pedidoId: number,
-  datos: Omit<PedidoACobrar, "lineas" | "pedidoMesaId">,
-) {
-  await exigirAbierta(db, pedidoId);
-  const items = await db
+/** Lo pedido en una cuenta, como líneas para cobrar. */
+export function lineasDeCuenta(db: DbOTx, pedidoId: number) {
+  return db
     .select({
       productoId: pedidoMesaItem.productoId,
       cantidad: pedidoMesaItem.cantidad,
@@ -397,6 +393,15 @@ export async function cobrarMesa(
     .from(pedidoMesaItem)
     .where(eq(pedidoMesaItem.pedidoId, pedidoId))
     .orderBy(asc(pedidoMesaItem.id));
+}
+
+export async function cobrarMesa(
+  db: DbOTx,
+  pedidoId: number,
+  datos: Omit<PedidoACobrar, "lineas" | "pedidoMesaId">,
+) {
+  await exigirAbierta(db, pedidoId);
+  const items = await lineasDeCuenta(db, pedidoId);
   if (items.length === 0) throw new ErrorDeNegocio("La cuenta está vacía.");
   return cobrarPedido(db, { ...datos, lineas: items, pedidoMesaId: pedidoId });
 }

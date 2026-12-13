@@ -351,6 +351,7 @@ export function CuentaMesa({
         <Cobro
           cuentas={cuentasBancarias}
           accion={cobrarMesaAccion.bind(null, cuenta.id)}
+          cuentaMesa={cuenta.id}
           totalCentavos={totalCuenta}
           pedidoRef={pedidoRef}
           abierto={cobrando}

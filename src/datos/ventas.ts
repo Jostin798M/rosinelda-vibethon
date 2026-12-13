@@ -58,6 +58,13 @@ import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
 import { crearOrden, quitarOrdenDeVenta } from "./preparacion";
 import { reglasActivas } from "./promociones";
+import {
+  COMPRAS_PARA_PREMIO,
+  puntosDeCliente,
+  puntosPorIdentificacion,
+  slugsDeCategoria,
+  valorDelPremio,
+} from "./puntos";
 
 export type LineaPedido = {
   productoId: number;
@@ -150,6 +157,8 @@ export type PedidoACobrar = {
   cliente: ClienteFactura;
   pago: PagoPedido;
   descuento?: Descuento | null;
+  /** Canjear el helado gratis del cliente (cada 10 compras). */
+  canjear?: boolean;
   /** Nota para todo el pedido. */
   nota?: string | null;
   /** Pedido de la web: cómo se entrega y para cuándo (ms). */
@@ -261,6 +270,7 @@ async function precios(
     );
     return {
       ...l,
+      categoriaId: p.categoriaId,
       nombre: p.nombre,
       precioUnitarioCentavos: r.precioCentavos,
       promocionTitulo: r.promocion?.titulo ?? null,
@@ -295,7 +305,8 @@ async function ventaExistente(
     })
     .from(venta)
     .innerJoin(factura, eq(factura.ventaId, venta.id))
-    .innerJoin(
+    // Una venta de $0 (solo el helado gratis) no tiene pago.
+    .leftJoin(
       pago,
       and(eq(pago.ventaId, venta.id), eq(pago.estado, "aprobado")),
     )
@@ -431,6 +442,75 @@ async function consumoDeInsumos(
   return { consumo, faltantes, nombres };
 }
 
+/**
+ * El descuento del helado gratis: la copa o bola más cara del pedido.
+ * Se calcula en el servidor y solo si el cliente tiene el premio.
+ */
+async function descuentoPorCanje(
+  db: DbOTx,
+  lineas: LineaPedido[],
+  c: ClienteFactura,
+  otro?: Descuento | null,
+): Promise<Descuento> {
+  if (otro)
+    throw new ErrorDeNegocio(
+      "El helado gratis no se combina con otro descuento.",
+    );
+  if (c.tipo === "consumidor_final")
+    throw new ErrorDeNegocio(
+      "El helado gratis se canjea con la cédula del cliente.",
+    );
+  const puntos = await puntosPorIdentificacion(db, c.identificacion);
+  if (!puntos?.premios)
+    throw new ErrorDeNegocio(
+      `Este cliente aún no tiene su helado gratis: lleva ${puntos?.compras ?? 0} de ${COMPRAS_PARA_PREMIO} compras.`,
+    );
+  const [{ detalle }, slugs] = await Promise.all([
+    precios(db, lineas, null),
+    slugsDeCategoria(db),
+  ]);
+  const valor = valorDelPremio(
+    detalle.map((d) => ({
+      precioUnitarioCentavos: d.precioUnitarioCentavos,
+      categoriaSlug: slugs.get(d.categoriaId) ?? "",
+    })),
+  );
+  if (valor === null)
+    throw new ErrorDeNegocio(
+      "Agrega una copa o una bola de helado para canjear el premio.",
+    );
+  return { tipo: "monto", centavos: valor };
+}
+
+/**
+ * Para el diálogo de cobro: cuánto vale el helado gratis en este pedido y
+ * cómo queda el total. Si no se puede canjear, el porqué.
+ */
+export async function vistaDelCanje(
+  db: DbOTx,
+  lineasPedido: LineaPedido[],
+  identificacion: string,
+): Promise<
+  { premioCentavos: number; totalCentavos: number } | { error: string }
+> {
+  const lineas = agruparLineas(lineasPedido);
+  try {
+    const descuento = await descuentoPorCanje(db, lineas, {
+      tipo: "cedula",
+      identificacion,
+      nombre: "",
+    });
+    const { totales } = await precios(db, lineas, descuento);
+    return {
+      premioCentavos: totales.descuentoCentavos,
+      totalCentavos: totales.totalCentavos,
+    };
+  } catch (error) {
+    if (error instanceof ErrorDeNegocio) return { error: error.message };
+    throw error;
+  }
+}
+
 export async function cobrarPedido(
   db: DbOTx,
   pedido: PedidoACobrar,
@@ -442,10 +522,17 @@ export async function cobrarPedido(
   if (previa) return previa;
 
   // 1. Pasarela: se decide con el total calculado aquí, nunca el del navegador.
-  const { totales } = await precios(db, lineas, pedido.descuento);
+  const descuento = pedido.canjear
+    ? await descuentoPorCanje(db, lineas, pedido.cliente, pedido.descuento)
+    : pedido.descuento;
+  const { totales } = await precios(db, lineas, descuento);
   const p = pedido.pago;
   let datosPago: Partial<typeof pago.$inferInsert> = {};
-  if (p.metodo === "efectivo") {
+  // Solo el helado gratis: no hay nada que cobrar ni pago que registrar.
+  const gratis = totales.totalCentavos === 0;
+  if (gratis) {
+    datosPago = {};
+  } else if (p.metodo === "efectivo") {
     try {
       const vuelto = calcularVuelto(totales.totalCentavos, p.recibidoCentavos);
       datosPago = {
@@ -482,11 +569,11 @@ export async function cobrarPedido(
   // 2. Todo lo demás, en una sola transacción.
   try {
     return await db.transaction(async (tx) => {
-      const { detalle, totales: t } = await precios(
-        tx,
-        lineas,
-        pedido.descuento,
-      );
+      // El premio se vuelve a comprobar aquí: nadie lo canjea dos veces.
+      const descuentoTx = pedido.canjear
+        ? await descuentoPorCanje(tx, lineas, pedido.cliente, pedido.descuento)
+        : pedido.descuento;
+      const { detalle, totales: t } = await precios(tx, lineas, descuentoTx);
       if (t.totalCentavos !== totales.totalCentavos) {
         throw new ErrorDeNegocio(
           "Los precios cambiaron mientras cobrabas. Revisa el total y vuelve a cobrar.",
@@ -521,10 +608,9 @@ export async function cobrarPedido(
           cajaId,
           subtotalCentavos: t.subtotalCentavos,
           descuentoPorcentajeBp:
-            pedido.descuento?.tipo === "porcentaje"
-              ? pedido.descuento.bp
-              : null,
+            descuentoTx?.tipo === "porcentaje" ? descuentoTx.bp : null,
           descuentoCentavos: t.descuentoCentavos,
+          canjePuntos: pedido.canjear ? 1 : 0,
           ivaBp: t.ivaBp,
           ivaCentavos: t.ivaCentavos,
           totalCentavos: t.totalCentavos,
@@ -550,15 +636,16 @@ export async function cobrarPedido(
         })),
       );
 
-      await tx.insert(pago).values({
-        pedidoRef: pedido.pedidoRef,
-        ventaId: v.id,
-        metodo: p.metodo,
-        estado: "aprobado",
-        montoCentavos: t.totalCentavos,
-        usuarioId: pedido.usuarioId,
-        ...datosPago,
-      });
+      if (!gratis)
+        await tx.insert(pago).values({
+          pedidoRef: pedido.pedidoRef,
+          ventaId: v.id,
+          metodo: p.metodo,
+          estado: "aprobado",
+          montoCentavos: t.totalCentavos,
+          usuarioId: pedido.usuarioId,
+          ...datosPago,
+        });
       // Los intentos rechazados del mismo pedido quedan enlazados a la venta.
       await tx
         .update(pago)
@@ -775,6 +862,11 @@ export async function facturaCompleta(db: DbOTx, facturaId: number) {
     local,
     mesa: mesaCobrada[0]?.nombre ?? null,
     pago: f.venta.pagos[0] ?? null,
+    // La tarjeta de sellos de hoy (consumidor final no acumula).
+    puntos:
+      f.clienteIdentificacion === IDENTIFICACION_CONSUMIDOR_FINAL
+        ? null
+        : await puntosDeCliente(db, f.venta.clienteId),
   };
 }
 

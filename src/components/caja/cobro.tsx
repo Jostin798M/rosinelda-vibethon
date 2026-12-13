@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { puntosClienteAccion } from "@/app/(gestion)/panel/caja/acciones";
 import { CampoImagen } from "@/components/ui/campo-imagen";
 import { Aviso, Campo } from "@/components/ui/formulario";
 import { Selector } from "@/components/ui/selector";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/pago-simulado";
 import { CuentasParaTransferir } from "./cuentas-para-transferir";
 import { Datafono, type FaseDatafono } from "./datafono";
+import { PuntosCliente } from "./puntos-cliente";
 
 type Accion = (p: EstadoAccion, f: FormData) => Promise<EstadoAccion>;
 type Metodo = "efectivo" | "tarjeta" | "transferencia";
@@ -51,6 +53,7 @@ export function Cobro({
   abierto,
   alCerrar,
   cuentas,
+  cuentaMesa,
 }: {
   accion: Accion;
   totalCentavos: number;
@@ -61,6 +64,8 @@ export function Cobro({
   alCerrar: () => void;
   /** Cuentas activas del local, para la transferencia. */
   cuentas: CuentaBancaria[];
+  /** Si se cobra una mesa: su cuenta (para calcular el helado gratis). */
+  cuentaMesa?: number;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [estado, enviar, cobrandoAhora] = useActionState(
@@ -70,6 +75,16 @@ export function Cobro({
   const [metodo, setMetodo] = useState<Metodo>("efectivo");
   const [recibido, setRecibido] = useState("");
   const [conDatos, setConDatos] = useState(false);
+  type Info = Awaited<ReturnType<typeof puntosClienteAccion>>;
+  const [puntos, setPuntos] = useState<Info>(null);
+  const [canjear, setCanjear] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  const premio =
+    conDatos && canjear && puntos?.canje && "totalCentavos" in puntos.canje
+      ? puntos.canje
+      : null;
+  // Con el premio, el total que se cobra es otro (lo calculó el servidor).
+  const total = premio ? premio.totalCentavos : totalCentavos;
   const [resultado, setResultado] = useState<ResultadoDatafono>("aprobada");
   // La tarjeta se acerca al datáfono antes de enviar el cobro.
   const [leyendo, setLeyendo] = useState(false);
@@ -98,8 +113,7 @@ export function Cobro({
   let vuelto: number | null = null;
   const m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(recibido.trim());
   if (m)
-    vuelto =
-      Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) - totalCentavos;
+    vuelto = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) - total;
 
   return (
     <dialog
@@ -114,11 +128,12 @@ export function Cobro({
         casilla «Factura con datos» al corregir y reintentar.
       */}
       <form
+        ref={formulario}
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           const datos = new FormData(e.currentTarget);
-          if (metodo !== "tarjeta") {
+          if (metodo !== "tarjeta" || total === 0) {
             startTransition(() => enviar(datos));
             return;
           }
@@ -136,7 +151,11 @@ export function Cobro({
         className="space-y-5 p-5 sm:p-7"
       >
         <input type="hidden" name="pedidoRef" value={pedidoRef} />
-        <input type="hidden" name="metodo" value={metodo} />
+        <input
+          type="hidden"
+          name="metodo"
+          value={total === 0 ? "efectivo" : metodo}
+        />
         {metodo === "tarjeta" && (
           <input type="hidden" name="resultado" value={resultado} />
         )}
@@ -150,7 +169,7 @@ export function Cobro({
               Cobrar
             </h2>
             <p className="font-titulo text-4xl tabular-nums">
-              {formatearDolares(totalCentavos)}
+              {formatearDolares(total)}
             </p>
             <p className="text-sm text-chocolate-600">
               IVA incluido en el total.
@@ -165,108 +184,119 @@ export function Cobro({
           </button>
         </div>
 
-        <fieldset className="grid grid-cols-3 gap-1 rounded-2xl bg-crema-300/60 p-1">
-          <legend className="sr-only">Forma de pago</legend>
-          {METODOS.map((x) => (
-            <button
-              key={x.valor}
-              type="button"
-              aria-pressed={metodo === x.valor}
-              onClick={() => setMetodo(x.valor)}
-              className="rounded-xl px-2 py-3 text-sm font-semibold text-chocolate-600 transition-colors aria-pressed:bg-papel aria-pressed:text-chocolate aria-pressed:shadow-sm"
-            >
-              {x.titulo}
-            </button>
-          ))}
-        </fieldset>
-
-        {metodo === "efectivo" && (
-          <div className="space-y-3">
-            <Campo
-              etiqueta="Recibido"
-              nombre="recibido"
-              estado={estado}
-              inputMode="decimal"
-              sufijo="USD"
-              value={recibido}
-              onChange={(e) => setRecibido(e.target.value)}
-              autoFocus
-            />
-            <div className="flex flex-wrap gap-2">
-              {montosRapidos(totalCentavos).map((c, i) => (
+        {total === 0 ? (
+          <p className="rounded-2xl bg-crema-300/60 p-4 text-sm">
+            <input type="hidden" name="recibido" value="0" />
+            <strong>No hay nada que cobrar:</strong> el pedido es solo su helado
+            gratis. Igual se emite la factura y se descuenta del stock.
+          </p>
+        ) : null}
+        {total > 0 && (
+          <>
+            <fieldset className="grid grid-cols-3 gap-1 rounded-2xl bg-crema-300/60 p-1">
+              <legend className="sr-only">Forma de pago</legend>
+              {METODOS.map((x) => (
                 <button
-                  key={c}
+                  key={x.valor}
                   type="button"
-                  onClick={() => setRecibido(comoTexto(c))}
-                  className="rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold tabular-nums hover:border-chocolate"
+                  aria-pressed={metodo === x.valor}
+                  onClick={() => setMetodo(x.valor)}
+                  className="rounded-xl px-2 py-3 text-sm font-semibold text-chocolate-600 transition-colors aria-pressed:bg-papel aria-pressed:text-chocolate aria-pressed:shadow-sm"
                 >
-                  {i === 0 ? "Exacto" : formatearDolares(c)}
+                  {x.titulo}
                 </button>
               ))}
-            </div>
-            {vuelto !== null && (
-              <p
-                className={`text-lg tabular-nums ${vuelto < 0 ? "text-fucsia-700" : ""}`}
-              >
-                {vuelto < 0 ? (
-                  `Faltan ${formatearDolares(-vuelto)}`
-                ) : (
-                  <>
-                    Vuelto: <strong>{formatearDolares(vuelto)}</strong>
-                  </>
-                )}
-              </p>
-            )}
-          </div>
-        )}
-
-        {metodo === "tarjeta" && (
-          <div className="space-y-4">
-            <Datafono
-              totalCentavos={totalCentavos}
-              fase={fase}
-              motivo={estado.mensaje}
-            />
-            <p className="text-sm text-chocolate-600">
-              El cliente inserta o acerca su tarjeta al datáfono. La app no ve
-              ni guarda ningún dato de la tarjeta: solo el código de
-              autorización.
-            </p>
-            <fieldset className="space-y-2">
-              <legend className="text-xs font-semibold tracking-wide text-chocolate-600 uppercase">
-                Respuesta del banco (simulada)
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {RESULTADOS_DATAFONO.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={resultado === r}
-                    onClick={() => {
-                      setResultado(r);
-                      setRechazoVisto(estado.vez ?? 0);
-                    }}
-                    className="rounded-full border border-chocolate/20 px-3 py-1.5 text-sm font-semibold text-chocolate-600 transition-colors hover:border-chocolate aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema"
-                  >
-                    {NOMBRE_RESULTADO[r]}
-                  </button>
-                ))}
-              </div>
             </fieldset>
-          </div>
-        )}
 
-        {metodo === "transferencia" && (
-          <CuentasParaTransferir cuentas={cuentas} />
-        )}
-        {metodo === "transferencia" && (
-          <CampoImagen
-            actual={null}
-            nombre="comprobante"
-            etiqueta="Comprobante de la transferencia"
-            ayuda="Una foto o captura del comprobante que muestra el cliente."
-            error={estado.errores?.comprobante}
-          />
+            {metodo === "efectivo" && (
+              <div className="space-y-3">
+                <Campo
+                  etiqueta="Recibido"
+                  nombre="recibido"
+                  estado={estado}
+                  inputMode="decimal"
+                  sufijo="USD"
+                  value={recibido}
+                  onChange={(e) => setRecibido(e.target.value)}
+                  autoFocus
+                />
+                <div className="flex flex-wrap gap-2">
+                  {montosRapidos(total).map((c, i) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setRecibido(comoTexto(c))}
+                      className="rounded-full border border-chocolate/20 px-4 py-2 text-sm font-semibold tabular-nums hover:border-chocolate"
+                    >
+                      {i === 0 ? "Exacto" : formatearDolares(c)}
+                    </button>
+                  ))}
+                </div>
+                {vuelto !== null && (
+                  <p
+                    className={`text-lg tabular-nums ${vuelto < 0 ? "text-fucsia-700" : ""}`}
+                  >
+                    {vuelto < 0 ? (
+                      `Faltan ${formatearDolares(-vuelto)}`
+                    ) : (
+                      <>
+                        Vuelto: <strong>{formatearDolares(vuelto)}</strong>
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {metodo === "tarjeta" && (
+              <div className="space-y-4">
+                <Datafono
+                  totalCentavos={total}
+                  fase={fase}
+                  motivo={estado.mensaje}
+                />
+                <p className="text-sm text-chocolate-600">
+                  El cliente inserta o acerca su tarjeta al datáfono. La app no
+                  ve ni guarda ningún dato de la tarjeta: solo el código de
+                  autorización.
+                </p>
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-semibold tracking-wide text-chocolate-600 uppercase">
+                    Respuesta del banco (simulada)
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {RESULTADOS_DATAFONO.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        aria-pressed={resultado === r}
+                        onClick={() => {
+                          setResultado(r);
+                          setRechazoVisto(estado.vez ?? 0);
+                        }}
+                        className="rounded-full border border-chocolate/20 px-3 py-1.5 text-sm font-semibold text-chocolate-600 transition-colors hover:border-chocolate aria-pressed:border-chocolate aria-pressed:bg-chocolate aria-pressed:text-crema"
+                      >
+                        {NOMBRE_RESULTADO[r]}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+            )}
+
+            {metodo === "transferencia" && (
+              <CuentasParaTransferir cuentas={cuentas} />
+            )}
+            {metodo === "transferencia" && (
+              <CampoImagen
+                actual={null}
+                nombre="comprobante"
+                etiqueta="Comprobante de la transferencia"
+                ayuda="Una foto o captura del comprobante que muestra el cliente."
+                error={estado.errores?.comprobante}
+              />
+            )}
+          </>
         )}
 
         <div className="space-y-3 border-t border-chocolate/10 pt-4">
@@ -313,6 +343,29 @@ export function Cobro({
                   nombre="identificacion"
                   estado={estado}
                   inputMode="numeric"
+                  onBlur={async (e) => {
+                    const id = e.currentTarget.value.trim();
+                    if (id.length < 5) return setPuntos(null);
+                    const info = await puntosClienteAccion(
+                      id,
+                      cuentaMesa !== undefined
+                        ? { cuenta: cuentaMesa }
+                        : { lineas: campos?.lineas ?? "[]" },
+                    ).catch(() => null);
+                    setPuntos(info);
+                    if (!info?.premios) setCanjear(false);
+                    if (!info) return;
+                    // Cliente conocido: su nombre y correo, si están vacíos.
+                    const f = formulario.current;
+                    for (const [campo, valor] of [
+                      ["nombre", info.nombre],
+                      ["correo", info.correo],
+                    ] as const) {
+                      const el = f?.elements.namedItem(campo);
+                      if (el instanceof HTMLInputElement && !el.value && valor)
+                        el.value = valor;
+                    }
+                  }}
                 />
               </div>
               <Campo
@@ -326,6 +379,13 @@ export function Cobro({
                 estado={estado}
                 type="email"
               />
+              {puntos && (
+                <PuntosCliente
+                  info={puntos}
+                  canjear={canjear}
+                  alCanjear={setCanjear}
+                />
+              )}
             </div>
           )}
         </div>
@@ -343,10 +403,12 @@ export function Cobro({
               ) : (
                 "Cobrando…"
               )
+            ) : total === 0 ? (
+              "Registrar helado gratis"
             ) : metodo === "tarjeta" ? (
-              <>Cobrar en el datáfono {formatearDolares(totalCentavos)}</>
+              <>Cobrar en el datáfono {formatearDolares(total)}</>
             ) : (
-              <>Cobrar {formatearDolares(totalCentavos)}</>
+              <>Cobrar {formatearDolares(total)}</>
             )}
           </button>
         </div>
