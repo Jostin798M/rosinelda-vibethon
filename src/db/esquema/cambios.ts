@@ -3,8 +3,8 @@ import { usuario } from "./auth";
 import { fecha } from "./comun";
 
 /**
- * Cambios de bodega que se pueden deshacer: hoy, eliminar productos e
- * insumos. Guarda una copia exacta de lo eliminado (filas, receta,
+ * Cambios que se pueden deshacer: eliminar productos e insumos (Bodega)
+ * y usuarios (Usuarios). Guarda una copia exacta de lo eliminado (filas, receta,
  * lotes) para devolverlo tal cual. Se guardan los tres últimos de cada
  * persona; los más viejos se borran.
  */
@@ -15,6 +15,10 @@ export const cambioBodega = sqliteTable(
     usuarioId: text()
       .notNull()
       .references(() => usuario.id, { onDelete: "cascade" }),
+    /** Dónde se hizo: cada sección tiene su propio deshacer. */
+    area: text({ enum: ["bodega", "usuarios"] })
+      .notNull()
+      .default("bodega"),
     /** Lo que se muestra: «Eliminar Copa Mix y 2 más». */
     resumen: text().notNull(),
     /** Copia de lo eliminado (JSON, ver datos/deshacer.ts). */

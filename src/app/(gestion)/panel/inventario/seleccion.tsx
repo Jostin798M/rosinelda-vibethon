@@ -15,7 +15,9 @@ import { deshacerAccion, eliminarSeleccionAccion } from "./deshacer-acciones";
 /**
  * Selección de varios productos o insumos en Bodega para eliminarlos de
  * una vez, y los botones Deshacer / Rehacer (también Ctrl+Z y
- * Ctrl+Shift+Z). Las claves son «p:<id>» (producto) e «i:<id>» (insumo).
+ * Ctrl+Shift+Z). Las claves son «p:<id>» (producto), «i:<id>» (insumo)
+ * y «u:<id>» (usuario). Sirve igual en Usuarios (area="usuarios"), que
+ * tiene su propio Deshacer.
  */
 type Contexto = {
   activa: boolean;
@@ -30,8 +32,10 @@ export function SeleccionBodega({
   puede,
   deshacer,
   rehacer,
+  area = "bodega",
   children,
 }: {
+  area?: "bodega" | "usuarios";
   /** Puede eliminar (y deshacer) en esta bodega. */
   puede: boolean;
   /** Resumen de lo que se puede deshacer o rehacer, o null. */
@@ -65,7 +69,7 @@ export function SeleccionBodega({
   };
 
   const mover = (para: "deshacer" | "rehacer") =>
-    empezar(async () => avisar(await deshacerAccion(para)));
+    empezar(async () => avisar(await deshacerAccion(para, area)));
 
   // Ctrl+Z / Ctrl+Shift+Z (o Cmd en Mac), salvo escribiendo en un campo.
   const atajo = useRef(mover);
@@ -87,10 +91,15 @@ export function SeleccionBodega({
 
   const eliminar = () =>
     empezar(async () => {
-      const sel = { productos: [] as number[], insumos: [] as number[] };
+      const sel = {
+        productos: [] as number[],
+        insumos: [] as number[],
+        usuarios: [] as string[],
+      };
       for (const clave of elegidos.keys()) {
-        const [tipo, id] = clave.split(":");
-        (tipo === "p" ? sel.productos : sel.insumos).push(Number(id));
+        const [tipo, id = ""] = clave.split(/:(.*)/);
+        if (tipo === "u") sel.usuarios.push(id);
+        else (tipo === "p" ? sel.productos : sel.insumos).push(Number(id));
       }
       const r = await eliminarSeleccionAccion(sel);
       avisar(r);
@@ -228,7 +237,10 @@ export function SeleccionBodega({
         <div className="space-y-4 p-6">
           <h2 className="text-2xl">
             ¿Eliminar{" "}
-            {nombres.length === 1 ? nombres[0] : `${nombres.length} elementos`}?
+            {nombres.length === 1
+              ? nombres[0]
+              : `${nombres.length} ${area === "usuarios" ? "usuarios" : "elementos"}`}
+            ?
           </h2>
           {nombres.length > 1 && (
             <p className="text-chocolate-600">
@@ -237,8 +249,12 @@ export function SeleccionBodega({
             </p>
           )}
           <p className="text-sm text-chocolate-600">
-            Las facturas y el historial que los nombran se quedan como están. Si
-            te equivocas, puedes deshacerlo con «Deshacer» (Ctrl+Z).
+            {area === "usuarios"
+              ? nombres.length === 1
+                ? "Ya no podrá entrar al panel. Sus ventas y cierres de caja se quedan como están."
+                : "Ya no podrán entrar al panel. Sus ventas y cierres de caja se quedan como están."
+              : "Las facturas y el historial que los nombran se quedan como están."}{" "}
+            Si te equivocas, puedes deshacerlo con «Deshacer» (Ctrl+Z).
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button
