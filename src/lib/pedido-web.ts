@@ -1,7 +1,8 @@
 /**
  * El pedido que arma un cliente en el sitio viaja dentro de un enlace a la
- * caja: /panel/caja?pedido=12x2.15x1&entrega=retiro&para=2026-12-14T15:30
- * («para» solo si el cliente eligió día y hora).
+ * caja: /panel/caja?pedido=12x2.15x1s7-9&entrega=retiro&para=2026-12-14T15:30
+ * («para» solo si el cliente eligió día y hora; «s7-9»: sin los insumos 7
+ * y 9 de la receta).
  *
  * No se guarda en la base hasta que la caja lo cobra: el enlace lleva solo
  * productos y cantidades. Nombre y dirección del cliente van únicamente en
@@ -14,26 +15,42 @@ export const ENTREGAS = {
 } as const;
 export type Entrega = keyof typeof ENTREGAS;
 
-export type LineaWeb = { productoId: number; cantidad: number };
+export type LineaWeb = {
+  productoId: number;
+  cantidad: number;
+  /** Ingredientes de la receta que el cliente no quiere (ids de insumo). */
+  sin?: number[];
+};
 
 const MAX_LINEAS = 30;
 const MAX_CANTIDAD = 20;
+const MAX_SIN = 20;
 
 export function codificarPedido(lineas: readonly LineaWeb[]) {
-  return lineas.map((l) => `${l.productoId}x${l.cantidad}`).join(".");
+  return lineas
+    .map(
+      (l) =>
+        `${l.productoId}x${l.cantidad}${l.sin?.length ? `s${l.sin.join("-")}` : ""}`,
+    )
+    .join(".");
 }
 
 /** Lee el parámetro sin confiar en él: ids y cantidades enteras y acotadas. */
 export function decodificarPedido(texto: string | null | undefined) {
   const lineas: LineaWeb[] = [];
   for (const parte of (texto ?? "").split(".").slice(0, MAX_LINEAS)) {
-    const m = /^(\d{1,9})x(\d{1,2})$/.exec(parte);
+    const m = /^(\d{1,9})x(\d{1,2})(?:s(\d{1,9}(?:-\d{1,9})*))?$/.exec(parte);
     if (!m) continue;
     const productoId = Number(m[1]);
     const cantidad = Math.min(MAX_CANTIDAD, Number(m[2]));
     if (cantidad < 1 || lineas.some((l) => l.productoId === productoId))
       continue;
-    lineas.push({ productoId, cantidad });
+    const sin = [...new Set((m[3] ?? "").split("-").filter(Boolean))]
+      .slice(0, MAX_SIN)
+      .map(Number);
+    lineas.push(
+      sin.length ? { productoId, cantidad, sin } : { productoId, cantidad },
+    );
   }
   return lineas;
 }
@@ -91,4 +108,20 @@ export function rutaDePedido(
 ) {
   const p = para ? `&para=${encodeURIComponent(para)}` : "";
   return `/panel/caja?pedido=${codificarPedido(lineas)}&entrega=${entrega}${p}`;
+}
+
+/**
+ * El teléfono del cliente para un enlace wa.me: solo dígitos y con código
+ * de país. Un celular de Ecuador escrito como 099… pasa a 59399…
+ */
+export function numeroWhatsApp(telefono: string) {
+  const d = telefono.replace(/\D/g, "");
+  if (telefono.trim().startsWith("+")) return d;
+  if (/^0\d{9}$/.test(d)) return `593${d.slice(1)}`;
+  return d;
+}
+
+/** Enlace para escribirle al cliente por WhatsApp con un texto ya listo. */
+export function enlaceWhatsApp(telefono: string, texto: string) {
+  return `https://wa.me/${numeroWhatsApp(telefono)}?text=${encodeURIComponent(texto)}`;
 }
