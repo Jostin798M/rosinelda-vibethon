@@ -18,8 +18,6 @@ import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { MEDIOS_URL, urlMedio } from "@/lib/medios";
 
-const CELESTE_SUAVE = "text-celeste-suave";
-
 export default function Inicio() {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-fucsia" />}>
@@ -156,7 +154,11 @@ async function Portada() {
           </div>
         </div>
       </SigueRaton>
-      <Goteo variante={1} className="-mt-px text-fucsia-fondo" />
+      <Goteo
+        variante={1}
+        color="var(--color-fucsia-fondo)"
+        className="-mt-px"
+      />
 
       <div className="mt-6 mb-16">
         <Cinta
@@ -238,12 +240,14 @@ async function Portada() {
       )}
 
       {/* Promociones, en una franja celeste que se derrite */}
-      <section
-        id="promociones"
-        className="relative mt-10 scroll-mt-16 bg-celeste-suave"
-      >
-        <Goteo variante={2} className="absolute inset-x-0 top-0 text-crema" />
-        <div className="relative mx-auto max-w-6xl px-5 pt-[clamp(5rem,12vw,10rem)] pb-10">
+      <section id="promociones" className="mt-10 scroll-mt-16 bg-celeste-suave">
+        <Goteo
+          variante={2}
+          color="var(--color-crema)"
+          hacia="var(--color-celeste-suave)"
+          className="-mt-px"
+        />
+        <div className="mx-auto max-w-6xl px-5 pt-6 pb-10">
           <h2 className="mb-10 text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
             Promociones
           </h2>
@@ -288,7 +292,11 @@ async function Portada() {
           )}
         </div>
       </section>
-      <Goteo variante={3} className={`-mt-px ${CELESTE_SUAVE}`} />
+      <Goteo
+        variante={3}
+        color="var(--color-celeste-suave)"
+        className="-mt-px"
+      />
 
       {/* Visítanos */}
       <section

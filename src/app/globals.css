@@ -44,6 +44,7 @@
   --color-celeste-suave: #d6eef8;
   /* Fucsia para letra chica sobre el fondo de la página (5,6:1 y 6,1:1). */
   --color-fucsia-texto: #c0145f;
+  --filo-goteo: rgb(255 255 255 / 0.4);
 
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--font-fraunces), ui-serif, Georgia, serif;
@@ -77,6 +78,9 @@
     --color-cacao: #0f0703;
     --color-celeste-suave: #13303c;
     --color-fucsia-texto: #ec5f9c;
+    /* La portada también se oscurece: así el cambio de tema se ve en ella. */
+    --color-fucsia-fondo: #8a1047;
+    --filo-goteo: rgb(255 255 255 / 0.07);
     --color-velo: #050201;
   }
 }
@@ -1093,48 +1097,30 @@ html.sesion-cambiando {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Los chorros del borde derretido se estiran y se recogen despacio. */
-  .chorro {
+  /* Cada capa del derretido se mece de lado y respira, a su ritmo. */
+  .capa-goteo {
     transform-box: fill-box;
-    transform-origin: top;
-    animation: chorrea 5.5s ease-in-out infinite alternate;
+    transform-origin: 50% 0;
+    animation: capa-meces var(--ritmo, 12s) ease-in-out var(--retraso, 0s)
+      infinite alternate;
   }
-  @keyframes chorrea {
+  .capa-quieta {
+    animation-play-state: paused;
+  }
+  .group:hover .capa-quieta {
+    animation-play-state: running;
+  }
+  @keyframes capa-meces {
     0% {
-      scale: 1 0.72;
+      translate: calc(var(--vaiven, 30px) * -1) 0;
+      scale: 1 calc(2 - var(--respira, 1.05));
     }
-    60% {
-      scale: 1 1.06;
-    }
-    100% {
-      scale: 1 0.88;
-    }
-  }
-  /* Y a veces cae una gota. */
-  .gota {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: gota-cae 5.5s cubic-bezier(0.55, 0, 0.9, 0.4) infinite;
-    opacity: 0;
-  }
-  @keyframes gota-cae {
-    0%,
-    55% {
-      opacity: 0;
-      translate: 0 0;
-      scale: 0.4;
-    }
-    62% {
-      opacity: 1;
-      scale: 1;
-    }
-    95% {
-      opacity: 1;
-      translate: 0 70px;
+    50% {
+      scale: 1 var(--respira, 1.05);
     }
     100% {
-      opacity: 0;
-      translate: 0 80px;
+      translate: var(--vaiven, 30px) 0;
+      scale: 1 1;
     }
   }
 

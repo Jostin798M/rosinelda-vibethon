@@ -100,9 +100,14 @@ export function Marco({
 function Pie({ local }: { local: Local }) {
   const telefono = enlaceTelefono(local);
   return (
-    <footer className="relative mt-32 bg-cacao text-leche">
-      <Goteo variante={4} className="absolute inset-x-0 top-0 text-crema" />
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-36 pb-14 sm:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className="mt-24 bg-cacao text-leche">
+      <Goteo
+        variante={4}
+        color="var(--color-crema)"
+        hacia="var(--color-cacao)"
+        className="-mt-px"
+      />
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-6 pb-14 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <p className="font-titulo text-5xl">Rosinelda</p>
           <p className="mt-3 max-w-xs text-leche/75">

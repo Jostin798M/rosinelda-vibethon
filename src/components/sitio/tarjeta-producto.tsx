@@ -10,17 +10,29 @@ import { Goteo } from "./goteo";
  * El color de fondo sale de la fruta que protagoniza el producto, leída de
  * su nombre y su descripción: así un producto nuevo toma color solo.
  */
-const COLORES: [RegExp, string][] = [
-  [/chocolate|brownie|caf[eé]|capuch|moka|cacao|oreo/i, "#e9cdb8"],
-  [/mora|uva|frambuesa|amor/i, "#e5d0f0"],
-  [/fresa|frutilla|rosinelda|cereza|sand[ií]a/i, "#fbd0dc"],
-  [/maracuy|mango|pi[ñn]a|tropical|durazno|naranj|banan|papaya/i, "#fbe6a6"],
-  [/kiwi|lim[oó]n|guan[aá]bana|menta|aguacate/i, "#d4ecc4"],
-  [/coco|vainilla|leche|crema|queso|waffle|crepe/i, "#f6e3c4"],
+const COLORES: [RegExp, string, string][] = [
+  [/chocolate|brownie|caf[eé]|capuch|moka|cacao|oreo/i, "#e9cdb8", "#d4a888"],
+  [/mora|uva|frambuesa|amor/i, "#e5d0f0", "#cca6e3"],
+  [/fresa|frutilla|rosinelda|cereza|sand[ií]a/i, "#fbd0dc", "#f3a2ba"],
+  [
+    /maracuy|mango|pi[ñn]a|tropical|durazno|naranj|banan|papaya/i,
+    "#fbe6a6",
+    "#f4cf62",
+  ],
+  [/kiwi|lim[oó]n|guan[aá]bana|menta|aguacate/i, "#d4ecc4", "#b0d895"],
+  [/coco|vainilla|leche|crema|queso|waffle|crepe/i, "#f6e3c4", "#e8cb95"],
 ];
-export function colorDe(p: { nombre: string; descripcion: string | null }) {
+const CELESTE: [string, string] = ["#cfe9f5", "#a3d3ec"];
+
+/**
+ * El color de la tarjeta sale de la fruta que protagoniza el producto,
+ * leída de su nombre y su descripción (así un producto nuevo toma color
+ * solo): [fondo, tono más intenso para el derretido de arriba].
+ */
+export function coloresDe(p: { nombre: string; descripcion: string | null }) {
   const texto = `${p.nombre} ${p.descripcion ?? ""}`;
-  return COLORES.find(([re]) => re.test(texto))?.[1] ?? "#cfe9f5";
+  const c = COLORES.find(([re]) => re.test(texto));
+  return c ? ([c[1], c[2]] as const) : CELESTE;
 }
 
 /**
@@ -41,6 +53,7 @@ export function TarjetaProducto({
   const [jugando, setJugando] = useState(false);
   const agotado = p.estado === "agotado";
   const enPromo = p.precioNormalCentavos > p.precioCentavos;
+  const [fondo, chorro] = coloresDe(p);
 
   const reproducir = () => {
     if (sinVideo || agotado || !video.current) return;
@@ -57,13 +70,22 @@ export function TarjetaProducto({
 
   return (
     <article
-      className="tarjeta-helado aparece group relative flex flex-col overflow-hidden rounded-[2rem] pb-5 text-cacao"
-      style={{ backgroundColor: colorDe(p) }}
+      className="tarjeta-helado aparece group relative flex flex-col overflow-hidden rounded-[2rem] pb-5 text-cacao shadow-[0_18px_32px_-18px_rgb(61_28_12/0.5),0_0_0_1px_rgb(61_28_12/0.06)]"
+      style={{ backgroundColor: fondo }}
       onPointerEnter={reproducir}
       onPointerLeave={pausar}
     >
-      <Goteo variante={p.id} className="absolute inset-x-0 top-0 text-crema" />
-      <div className="relative mx-4 mt-[22%] aspect-square -rotate-2 overflow-hidden rounded-[1.5rem] bg-white/40 shadow-[0_14px_24px_-14px_rgb(61_28_12/0.55)] transition-[rotate,scale] duration-300 group-hover:rotate-0 group-hover:scale-[1.03]">
+      <Goteo
+        variante={p.id}
+        color={chorro}
+        hacia={fondo}
+        sombra={false}
+        quieto
+        corto
+        ancho={480}
+        className="absolute inset-x-0 top-0"
+      />
+      <div className="relative mx-4 mt-[24%] aspect-square -rotate-2 overflow-hidden rounded-[1.5rem] bg-white/40 shadow-[0_14px_24px_-14px_rgb(61_28_12/0.55)] transition-[rotate,scale] duration-300 group-hover:rotate-0 group-hover:scale-[1.03]">
         {p.imagenUrl ? (
           <Image
             src={p.imagenUrl}

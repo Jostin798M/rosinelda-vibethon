@@ -33,7 +33,11 @@ async function Carta() {
           </p>
         </div>
       </div>
-      <Goteo variante={5} className="-mt-px text-fucsia-fondo" />
+      <Goteo
+        variante={5}
+        color="var(--color-fucsia-fondo)"
+        className="-mt-px"
+      />
       <nav
         aria-label="Categorías"
         className="sin-barra sticky top-16 z-20 mt-2 overflow-x-auto border-y border-chocolate/10 bg-crema/90 backdrop-blur-md"
