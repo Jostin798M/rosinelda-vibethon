@@ -6,6 +6,7 @@ import type { ProductoDelSitio } from "@/datos/sitio";
 import { formatearDolares } from "@/lib/dinero";
 import { coloresDe } from "./colores";
 import { Goteo } from "./goteo";
+import { AgregarAlPedido } from "./pedido-whatsapp";
 
 /**
  * Envuelve algo (una tarjeta de la carta, una promoción) para que al
@@ -159,6 +160,16 @@ export function AbreFicha({
                   que {faltan.length === 1 ? "lo" : "los"} repongamos.
                 </p>
               )
+            )}
+
+            {!agotado && (
+              <AgregarAlPedido
+                p={{
+                  id: p.id,
+                  nombre: p.nombre,
+                  precioCentavos: p.precioCentavos,
+                }}
+              />
             )}
 
             {p.receta.length > 0 && (
