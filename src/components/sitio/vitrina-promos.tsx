@@ -171,17 +171,17 @@ function Lamina({ p, mediosUrl }: { p: PromoVitrina; mediosUrl: string }) {
             {p.titulo}
           </h3>
           {p.descripcion && (
-            <p className="mt-2 max-w-xl text-chocolate-700">{p.descripcion}</p>
+            <p className="mt-2 max-w-xl text-cacao/80">{p.descripcion}</p>
           )}
         </div>
         {p.ahoraCentavos !== null && (
           <p className="flex shrink-0 items-baseline gap-2 tabular-nums">
             {p.antesCentavos !== null && p.antesCentavos > p.ahoraCentavos && (
-              <s className="text-chocolate-600">
+              <s className="text-cacao/70">
                 {formatearDolares(p.antesCentavos)}
               </s>
             )}
-            <span className="rounded-full bg-white px-4 py-1.5 font-titulo text-3xl font-black text-fucsia-texto">
+            <span className="rounded-full bg-white px-4 py-1.5 font-titulo text-3xl font-black text-[#c0145f]">
               {formatearDolares(p.ahoraCentavos)}
             </span>
           </p>
