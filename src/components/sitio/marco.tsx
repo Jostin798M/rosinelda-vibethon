@@ -152,7 +152,11 @@ export function Marco({
         {children}
       </main>
       <Pie local={local} />
-      <MiPedido whatsapp={local.whatsapp} />
+      <MiPedido
+        whatsapp={local.whatsapp}
+        horario={local.horario}
+        ciudad={local.ciudad}
+      />
       <VolverArriba />
     </div>
   );

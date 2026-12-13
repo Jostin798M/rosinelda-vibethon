@@ -26,10 +26,11 @@ El responsable de tus datos es {razonSocial} (RUC {ruc}), con local en {direccio
 
 ## Qué datos recogemos
 
-Este sitio web no tiene formularios, no pide registrarse y no usa cookies de publicidad ni de seguimiento. Los datos personales solo se recogen en el local:
+Este sitio web no pide registrarse y no usa cookies de publicidad ni de seguimiento. No guarda datos personales en sus servidores. Se recogen solo en estos casos:
 
 - **Para tu factura:** cédula o RUC, nombre, correo, teléfono y dirección, si pides factura con tus datos.
 - **Si nos escribes por WhatsApp:** tu número y lo que nos cuentas, dentro de WhatsApp.
+- **Si armas un pedido en el sitio:** el nombre, la dirección, la hora y la nota que escribas van solo en el mensaje de WhatsApp que tú envías. El sitio no los guarda; el enlace para la caja lleva únicamente los productos y las cantidades.
 
 ## Para qué los usamos
 
@@ -44,12 +45,13 @@ Los datos de las facturas se guardan el tiempo que exige la normativa tributaria
 
 ## Lo que se guarda en tu navegador
 
-El sitio recuerda en tu propio navegador si prefieres el modo claro u oscuro y si ya viste la pantalla de carga. Eso no sale de tu equipo y puedes borrarlo cuando quieras desde la configuración del navegador.
+El sitio recuerda en tu propio navegador si prefieres el modo claro u oscuro, si ya viste la pantalla de carga y los productos de tu pedido mientras lo armas. Eso no sale de tu equipo y puedes borrarlo cuando quieras desde la configuración del navegador.
 
 ## Servicios de terceros
 
 - **Google Maps**, para mostrar cómo llegar. Google puede usar sus propias cookies cuando ves el mapa.
-- **WhatsApp**, cuando tocas un botón para escribirnos.
+- **WhatsApp**, cuando tocas un botón para escribirnos o envías tu pedido.
+- **OpenStreetMap**, para el mapa del pedido a domicilio: si pones el pin, el punto se consulta en su buscador para escribir la dirección.
 - **Vercel**, donde está alojado el sitio.
 
 Cada uno tiene su propia política de privacidad.
