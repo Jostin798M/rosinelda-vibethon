@@ -24,6 +24,8 @@ jobs:
       TURSO_DATABASE_URL: file:ci.db
       BETTER_AUTH_SECRET: solo-para-compilar-en-ci-no-es-secreto
       BETTER_AUTH_URL: http://localhost:3210
+      # Dirección de ejemplo: la compilación solo arma las URL de las fotos.
+      MEDIOS_URL: https://ejemplo.public.blob.vercel-storage.com
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v5
