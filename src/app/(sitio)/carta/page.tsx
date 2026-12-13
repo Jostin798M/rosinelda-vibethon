@@ -22,18 +22,18 @@ async function Carta() {
   const { local, categorias } = await datosDelSitio(db);
   return (
     <Marco local={local}>
-      <div className="bg-fucsia text-crema">
+      <div className="bg-fucsia-fondo text-leche">
         <div className="mx-auto max-w-6xl px-5 pt-10 pb-4">
           <h1 className="palabra text-[clamp(3rem,8vw,6rem)] leading-none font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
             La <em className="text-amarillo">carta</em>
           </h1>
-          <p className="palabra mt-4 max-w-lg text-xl text-crema/90 [--i:2]">
+          <p className="palabra mt-4 max-w-lg text-xl text-leche/90 [--i:2]">
             Precios de hoy, con IVA. Si algo dice «Hoy no hay», se nos acabó en
             bodega: vuelve mañana.
           </p>
         </div>
       </div>
-      <Goteo className="-mt-px text-fucsia" />
+      <Goteo variante={5} className="-mt-px text-fucsia-fondo" />
       <nav
         aria-label="Categorías"
         className="sin-barra sticky top-16 z-20 mt-2 overflow-x-auto border-y border-chocolate/10 bg-crema/90 backdrop-blur-md"

@@ -23,7 +23,7 @@ export function Cinta({ frases }: { frases: string[] }) {
     </ul>
   );
   return (
-    <div className="relative z-10 -my-4 -rotate-2 overflow-hidden bg-chocolate py-4 font-titulo text-2xl text-crema shadow-[0_12px_30px_-14px_rgb(61_28_12/0.6)] sm:text-3xl">
+    <div className="relative z-10 -my-4 -rotate-2 overflow-hidden bg-cacao py-4 font-titulo text-2xl text-leche shadow-[0_12px_30px_-14px_rgb(61_28_12/0.6)] sm:text-3xl">
       <div className="flex w-max">
         {tira(false)}
         {tira(true)}

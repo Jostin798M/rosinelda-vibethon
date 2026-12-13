@@ -57,12 +57,12 @@ export function TarjetaProducto({
 
   return (
     <article
-      className="tarjeta-helado aparece group relative flex flex-col overflow-hidden rounded-[2rem] pb-5"
+      className="tarjeta-helado aparece group relative flex flex-col overflow-hidden rounded-[2rem] pb-5 text-cacao"
       style={{ backgroundColor: colorDe(p) }}
       onPointerEnter={reproducir}
       onPointerLeave={pausar}
     >
-      <Goteo className="absolute inset-x-0 top-0 text-crema" />
+      <Goteo variante={p.id} className="absolute inset-x-0 top-0 text-crema" />
       <div className="relative mx-4 mt-[22%] aspect-square -rotate-2 overflow-hidden rounded-[1.5rem] bg-white/40 shadow-[0_14px_24px_-14px_rgb(61_28_12/0.55)] transition-[rotate,scale] duration-300 group-hover:rotate-0 group-hover:scale-[1.03]">
         {p.imagenUrl ? (
           <Image
@@ -73,7 +73,7 @@ export function TarjetaProducto({
             className={`object-cover ${agotado ? "grayscale-[.7]" : ""}`}
           />
         ) : (
-          <span className="absolute inset-0 grid place-items-center px-4 text-center font-titulo text-2xl text-chocolate-700">
+          <span className="absolute inset-0 grid place-items-center px-4 text-center font-titulo text-2xl text-cacao/70">
             {p.nombre}
           </span>
         )}
@@ -91,7 +91,7 @@ export function TarjetaProducto({
           />
         )}
         {agotado && (
-          <span className="absolute bottom-3 left-3 -rotate-3 rounded-full bg-chocolate px-3 py-1 text-sm font-bold text-crema">
+          <span className="absolute bottom-3 left-3 -rotate-3 rounded-full bg-cacao px-3 py-1 text-sm font-bold text-leche">
             Hoy no hay
           </span>
         )}
@@ -106,11 +106,11 @@ export function TarjetaProducto({
           {p.nombre}
         </h3>
         <p className="mt-auto flex items-baseline gap-2 tabular-nums">
-          <span className="rounded-full bg-crema px-3 py-0.5 text-lg font-bold">
+          <span className="rounded-full bg-white/80 px-3 py-0.5 text-lg font-bold">
             {formatearDolares(p.precioCentavos)}
           </span>
           {enPromo && (
-            <s className="text-sm text-chocolate-700">
+            <s className="text-sm text-cacao/75">
               {formatearDolares(p.precioNormalCentavos)}
             </s>
           )}

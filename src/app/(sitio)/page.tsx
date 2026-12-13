@@ -18,7 +18,7 @@ import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { MEDIOS_URL, urlMedio } from "@/lib/medios";
 
-const CELESTE_SUAVE = "text-[#d6eef8]";
+const CELESTE_SUAVE = "text-celeste-suave";
 
 export default function Inicio() {
   return (
@@ -75,11 +75,11 @@ async function Portada() {
   return (
     <Marco local={local}>
       {/* Portada fucsia que se derrite */}
-      <SigueRaton className="relative isolate bg-fucsia text-crema">
+      <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
         <Frutas />
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
           <div>
-            <p className="palabra font-semibold tracking-[0.2em] text-amarillo uppercase">
+            <p className="palabra font-semibold tracking-[0.2em] text-leche/90 uppercase">
               Ibarra · desde 1988
             </p>
             <h1 className="mt-4 text-[clamp(3.4rem,9vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
@@ -88,10 +88,10 @@ async function Portada() {
               <span className="palabra [--i:3]">de</span>{" "}
               <em className="palabra relative text-amarillo [--i:4]">
                 saborear
-                <Trazo className="text-crema/80" />
+                <Trazo className="text-leche/80" />
               </em>
             </h1>
-            <p className="palabra mt-8 max-w-md text-xl text-crema/90 [--i:6]">
+            <p className="palabra mt-8 max-w-md text-xl text-leche/90 [--i:6]">
               Helados de fruta de verdad, copas que no caben en la foto,
               frutería y café. En la Bartolomé García y la Teodoro Gómez.
             </p>
@@ -111,7 +111,7 @@ async function Portada() {
               )}
             </div>
             {horario && (
-              <p className="palabra mt-7 inline-flex items-center gap-2.5 rounded-full bg-chocolate/25 px-4 py-2 font-semibold [--i:8]">
+              <p className="palabra mt-7 inline-flex items-center gap-2.5 rounded-full bg-cacao/30 px-4 py-2 font-semibold [--i:8]">
                 <span
                   aria-hidden
                   className={`relative size-2.5 rounded-full ${horario.abierto ? "bg-[#7dffb0]" : "bg-crema/40"}`}
@@ -134,7 +134,7 @@ async function Portada() {
               playsInline
               poster={favorito?.imagenUrl ?? undefined}
               aria-label="Copas y postres de Rosinelda"
-              className="aspect-[4/5] w-full rotate-2 rounded-t-full rounded-b-[3rem] border-[10px] border-crema bg-crema object-cover shadow-[0_40px_60px_-30px_rgb(61_28_12/0.7)]"
+              className="aspect-[4/5] w-full rotate-2 rounded-t-full rounded-b-[3rem] border-[10px] border-leche bg-leche object-cover shadow-[0_40px_60px_-30px_rgb(61_28_12/0.7)]"
             >
               <source
                 src={urlMedio("sitio/todos-los-productos-vertical.mp4")}
@@ -144,7 +144,7 @@ async function Portada() {
             <Sello
               id="sello-portada"
               texto="Fruta natural · Hecho en Ibarra · "
-              className="absolute -bottom-6 -left-8 size-36 rounded-full bg-amarillo text-chocolate shadow-lg sm:size-40"
+              className="absolute -bottom-6 -left-8 size-36 rounded-full bg-amarillo text-cacao shadow-lg sm:size-40"
             >
               <p className="text-center leading-none">
                 <span className="block font-titulo text-5xl font-black">
@@ -156,7 +156,7 @@ async function Portada() {
           </div>
         </div>
       </SigueRaton>
-      <Goteo className="-mt-px text-fucsia" />
+      <Goteo variante={1} className="-mt-px text-fucsia-fondo" />
 
       <div className="mt-6 mb-16">
         <Cinta
@@ -176,7 +176,7 @@ async function Portada() {
           <Sello
             id="sello-favorito"
             texto="El más pedido esta semana · ✦ · "
-            className="mx-auto aspect-square w-full max-w-md text-fucsia-700"
+            className="mx-auto aspect-square w-full max-w-md text-fucsia-texto"
           >
             <div className="relative aspect-square w-[74%] min-w-56 overflow-hidden rounded-full border-8 border-papel shadow-[0_30px_50px_-25px_rgb(61_28_12/0.6)] sm:min-w-72">
               {favorito.imagenUrl && (
@@ -191,7 +191,7 @@ async function Portada() {
             </div>
           </Sello>
           <div>
-            <p className="font-semibold tracking-[0.2em] text-fucsia-700 uppercase">
+            <p className="font-semibold tracking-[0.2em] text-fucsia-texto uppercase">
               La favorita de Ibarra
             </p>
             <h2 className="mt-3 text-[clamp(2.8rem,6vw,5rem)] leading-[0.9] font-black [font-variation-settings:'SOFT'_100]">
@@ -203,7 +203,7 @@ async function Portada() {
               </p>
             )}
             <div className="mt-8 flex flex-wrap items-center gap-5">
-              <span className="-rotate-6 rounded-[40%_60%_55%_45%/55%_45%_55%_45%] bg-amarillo px-7 py-5 font-titulo text-4xl font-black tabular-nums shadow-[0_10px_0_-2px_rgb(61_28_12/0.15)]">
+              <span className="-rotate-6 rounded-[40%_60%_55%_45%/55%_45%_55%_45%] bg-amarillo px-7 py-5 text-cacao font-titulo text-4xl font-black tabular-nums shadow-[0_10px_0_-2px_rgb(61_28_12/0.15)]">
                 {formatearDolares(favorito.precioCentavos)}
               </span>
               <p className="max-w-[14rem] text-chocolate-600">
@@ -240,9 +240,9 @@ async function Portada() {
       {/* Promociones, en una franja celeste que se derrite */}
       <section
         id="promociones"
-        className="relative mt-10 scroll-mt-16 bg-[#d6eef8]"
+        className="relative mt-10 scroll-mt-16 bg-celeste-suave"
       >
-        <Goteo className="absolute inset-x-0 top-0 text-crema" />
+        <Goteo variante={2} className="absolute inset-x-0 top-0 text-crema" />
         <div className="relative mx-auto max-w-6xl px-5 pt-[clamp(5rem,12vw,10rem)] pb-10">
           <h2 className="mb-10 text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
             Promociones
@@ -271,7 +271,7 @@ async function Portada() {
                             {formatearDolares(p.productoPrecio)}
                           </s>
                         )}
-                        <span className="font-titulo text-4xl font-black text-fucsia-700">
+                        <span className="font-titulo text-4xl font-black text-fucsia-texto">
                           {formatearDolares(p.precioPromoCentavos)}
                         </span>
                       </p>
@@ -288,7 +288,7 @@ async function Portada() {
           )}
         </div>
       </section>
-      <Goteo className={`-mt-px ${CELESTE_SUAVE}`} />
+      <Goteo variante={3} className={`-mt-px ${CELESTE_SUAVE}`} />
 
       {/* Visítanos */}
       <section
@@ -301,7 +301,7 @@ async function Portada() {
         <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
           <dl className="space-y-6 text-lg">
             <div>
-              <dt className="font-bold text-fucsia-700">Dirección</dt>
+              <dt className="font-bold text-fucsia-texto">Dirección</dt>
               <dd className="text-chocolate-700">
                 {local.direccion}
                 {local.referencia && <>, {local.referencia}</>}.{" "}
@@ -310,12 +310,12 @@ async function Portada() {
             </div>
             {local.horario && (
               <div>
-                <dt className="font-bold text-fucsia-700">Horario</dt>
+                <dt className="font-bold text-fucsia-texto">Horario</dt>
                 <dd className="text-chocolate-700">{local.horario}</dd>
               </div>
             )}
             <div>
-              <dt className="font-bold text-fucsia-700">Formas de pago</dt>
+              <dt className="font-bold text-fucsia-texto">Formas de pago</dt>
               <dd className="text-chocolate-700">
                 Efectivo, tarjeta y transferencia.
               </dd>

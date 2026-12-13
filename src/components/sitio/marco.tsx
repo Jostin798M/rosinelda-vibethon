@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BotonTema } from "@/components/tema/boton-tema";
 import type { DatosDelSitio } from "@/datos/sitio";
 import { urlMedio } from "@/lib/medios";
 import { Goteo } from "./goteo";
@@ -36,7 +37,7 @@ export function Marco({
       >
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-40 bg-fucsia text-crema">
+      <header className="sticky top-0 z-40 bg-fucsia-fondo text-leche">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
           <Link
             href="/"
@@ -48,7 +49,7 @@ export function Marco({
               alt=""
               width={44}
               height={44}
-              className="rounded-full ring-2 ring-crema/80 transition-[rotate] duration-500 group-hover:rotate-[-12deg]"
+              className="rounded-full ring-2 ring-leche/80 transition-[rotate] duration-500 group-hover:rotate-[-12deg]"
             />
             <span className="font-titulo text-2xl">Rosinelda</span>
           </Link>
@@ -56,21 +57,25 @@ export function Marco({
             aria-label="Secciones"
             className="ml-auto flex items-center gap-5 font-semibold"
           >
-            <Link href="/carta" className="hover:text-amarillo">
+            <Link
+              href="/carta"
+              className="underline-offset-[6px] decoration-2 hover:underline"
+            >
               Carta
             </Link>
             <Link
               href="/#promociones"
-              className="hover:text-amarillo max-sm:hidden"
+              className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
             >
               Promociones
             </Link>
             <Link
               href="/#visitanos"
-              className="hover:text-amarillo max-sm:hidden"
+              className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
             >
               Visítanos
             </Link>
+            <BotonTema className="relative grid bg-white/15 text-leche" />
             {whatsapp && (
               <a
                 href={whatsapp}
@@ -95,26 +100,26 @@ export function Marco({
 function Pie({ local }: { local: Local }) {
   const telefono = enlaceTelefono(local);
   return (
-    <footer className="relative mt-32 bg-chocolate text-crema">
-      <Goteo className="absolute inset-x-0 top-0 text-crema" />
+    <footer className="relative mt-32 bg-cacao text-leche">
+      <Goteo variante={4} className="absolute inset-x-0 top-0 text-crema" />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-36 pb-14 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <p className="font-titulo text-5xl">Rosinelda</p>
-          <p className="mt-3 max-w-xs text-crema/75">
+          <p className="mt-3 max-w-xs text-leche/75">
             Heladería, frutería y cafetería en Ibarra desde 1988.
           </p>
           <p className="mt-6 font-titulo text-2xl text-amarillo italic">
             {local.eslogan ?? "El placer de saborear"}
           </p>
         </div>
-        <div className="space-y-1.5 text-crema/85">
-          <p className="font-semibold text-crema">Dónde</p>
+        <div className="space-y-1.5 text-leche/85">
+          <p className="font-semibold text-leche">Dónde</p>
           <p>{local.direccion}</p>
           {local.referencia && <p>{local.referencia}</p>}
           <p>{local.ciudad ?? "Ibarra"}</p>
         </div>
-        <div className="space-y-1.5 text-crema/85">
-          <p className="font-semibold text-crema">Cuándo y cómo</p>
+        <div className="space-y-1.5 text-leche/85">
+          <p className="font-semibold text-leche">Cuándo y cómo</p>
           {local.horario && <p>{local.horario}</p>}
           {telefono && (
             <p>
@@ -137,8 +142,8 @@ function Pie({ local }: { local: Local }) {
           )}
         </div>
       </div>
-      <div className="border-t border-crema/10">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-sm text-crema/60">
+      <div className="border-t border-leche/10">
+        <p className="mx-auto max-w-6xl px-5 py-5 text-sm text-leche/60">
           © {new Date().getFullYear()} Rosinelda · Ibarra, Ecuador
         </p>
       </div>
