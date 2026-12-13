@@ -168,6 +168,15 @@ export function AbreFicha({
                   id: p.id,
                   nombre: p.nombre,
                   precioCentavos: p.precioCentavos,
+                  // Lo tradicional llega hecho: no se le quita nada.
+                  ...(p.categoriaSlug !== "tradicional"
+                    ? {
+                        receta: p.receta.map((r) => ({
+                          id: r.insumoId,
+                          nombre: r.nombre,
+                        })),
+                      }
+                    : {}),
                 }}
               />
             )}

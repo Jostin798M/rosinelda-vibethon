@@ -32,6 +32,10 @@ export type ItemPedido = {
   nombre: string;
   precioCentavos: number;
   cantidad: number;
+  /** Ingredientes que se pueden quitar (si tiene más de uno). */
+  receta?: { id: number; nombre: string }[];
+  /** Los que el cliente no quiere (ids de insumo). */
+  sin?: number[];
 };
 
 const CLAVE = "rosinelda-pedido";
@@ -87,10 +91,14 @@ export function usePedido() {
   return useSyncExternalStore(suscribir, leer, () => VACIO);
 }
 
-export function cambiarCantidad(
-  p: { id: number; nombre: string; precioCentavos: number },
-  delta: number,
-) {
+type ProductoPedido = {
+  id: number;
+  nombre: string;
+  precioCentavos: number;
+  receta?: { id: number; nombre: string }[];
+};
+
+export function cambiarCantidad(p: ProductoPedido, delta: number) {
   const items = leer();
   const actual = items.find((x) => x.id === p.id);
   const cantidad = Math.max(0, Math.min(20, (actual?.cantidad ?? 0) + delta));
@@ -104,9 +112,40 @@ export function cambiarCantidad(
               ? { ...x, cantidad, precioCentavos: p.precioCentavos }
               : x,
           )
-        : [...items, { ...p, cantidad }],
+        : [
+            ...items,
+            {
+              id: p.id,
+              nombre: p.nombre,
+              precioCentavos: p.precioCentavos,
+              ...(p.receta && p.receta.length > 1 ? { receta: p.receta } : {}),
+              cantidad,
+            },
+          ],
   );
 }
+
+/** Lo que el cliente no quiere de un producto («sin barquillos»). */
+function cambiarSin(id: number, sin: number[]) {
+  guardar(leer().map((x) => (x.id === id ? { ...x, sin } : x)));
+}
+
+/** «sin barquillos y crema» o vacío. */
+function textoSin(x: ItemPedido) {
+  const nombres = (x.receta ?? [])
+    .filter((r) => x.sin?.includes(r.id))
+    .map((r) => r.nombre.toLowerCase());
+  if (nombres.length === 0) return "";
+  return `sin ${nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}` : nombres[0]}`;
+}
+
+/** Las líneas para la caja: producto, cantidad y lo que no quiere. */
+const lineasDe = (items: ItemPedido[]) =>
+  items.map((x) => ({
+    productoId: x.id,
+    cantidad: x.cantidad,
+    ...(x.sin?.length ? { sin: x.sin } : {}),
+  }));
 
 const totalDe = (items: ItemPedido[]) =>
   items.reduce((s, x) => s + x.precioCentavos * x.cantidad, 0);
@@ -119,6 +158,14 @@ export type DatosEntrega = {
   ubicacion: string;
   cuando: string;
   nota: string;
+  pago: Pago;
+};
+
+/** Por la web no se recibe efectivo: tarjeta o transferencia. */
+type Pago = "tarjeta" | "transferencia";
+const PAGOS: Record<Pago, string> = {
+  tarjeta: "Tarjeta",
+  transferencia: "Transferencia",
 };
 
 /** El texto que se envía por WhatsApp, con el enlace para la caja al final. */
@@ -129,7 +176,7 @@ export function mensajeDePedido(
 ) {
   const lineas = items.map(
     (x) =>
-      `• ${x.cantidad} × ${x.nombre} (${formatearDolares(x.precioCentavos)} c/u)`,
+      `• ${x.cantidad} × ${x.nombre} (${formatearDolares(x.precioCentavos)} c/u)${textoSin(x) ? `, ${textoSin(x)}` : ""}`,
   );
   const partes = [
     `Hola, Rosinelda. Quisiera pedir:\n${lineas.join("\n")}`,
@@ -137,6 +184,7 @@ export function mensajeDePedido(
     [
       `Entrega: ${ENTREGAS[d.entrega]}`,
       d.cuando && `Para: ${d.cuando}`,
+      `Pago: ${PAGOS[d.pago].toLowerCase()}`,
       d.nombre.trim() && `A nombre de: ${d.nombre.trim()}`,
       d.entrega === "domicilio" &&
         d.direccion.trim() &&
@@ -156,11 +204,7 @@ export function mensajeDePedido(
 }
 
 /** Dentro de la ficha: agregar el producto o cambiar cuántos van. */
-export function AgregarAlPedido({
-  p,
-}: {
-  p: { id: number; nombre: string; precioCentavos: number };
-}) {
+export function AgregarAlPedido({ p }: { p: ProductoPedido }) {
   const items = usePedido();
   const n = items.find((x) => x.id === p.id)?.cantidad ?? 0;
   if (n === 0)
@@ -252,6 +296,7 @@ export function MiPedido({
   const items = usePedido();
   const hoja = useRef<HTMLDialogElement>(null);
   const [entrega, setEntrega] = useState<Entrega>("retiro");
+  const [pago, setPago] = useState<Pago>("tarjeta");
   const [faltaHora, setFaltaHora] = useState(false);
   const [direccion, setDireccion] = useState("");
   const [buscandoCalle, setBuscandoCalle] = useState(false);
@@ -287,11 +332,9 @@ export function MiPedido({
         return setError("Escribe tu teléfono, así el local puede llamarte.");
       iniciar(async () => {
         const r = await enviarPedidoSitio({
-          lineas: items.map((x) => ({
-            productoId: x.id,
-            cantidad: x.cantidad,
-          })),
+          lineas: lineasDe(items),
           entrega,
+          metodoPago: pago,
           para: texto("para"),
           nombre: texto("nombre"),
           telefono: texto("telefono"),
@@ -305,6 +348,9 @@ export function MiPedido({
           mensaje: "No se pudo enviar. Revisa tu conexión e intenta otra vez.",
         }));
         if (!r.ok) return setError(r.mensaje);
+        // Ya está en la caja: el carrito se vacía ahora mismo, aunque el
+        // cliente se vaya a su seguimiento sin cerrar esta ventana.
+        guardar([]);
         setEnviado({
           enlace: `${location.origin}/panel/caja?web=${r.clave}`,
           entrega,
@@ -314,12 +360,7 @@ export function MiPedido({
       return;
     }
     const enlace =
-      location.origin +
-      rutaDePedido(
-        items.map((x) => ({ productoId: x.id, cantidad: x.cantidad })),
-        entrega,
-        texto("para"),
-      );
+      location.origin + rutaDePedido(lineasDe(items), entrega, texto("para"));
     const mensaje = mensajeDePedido(
       items,
       {
@@ -330,9 +371,12 @@ export function MiPedido({
         ubicacion: lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "",
         cuando: texto("cuando"),
         nota: texto("nota"),
+        pago,
       },
       enlace,
     );
+    // Ya salió hacia WhatsApp: el carrito no se queda con lo enviado.
+    guardar([]);
     setEnviado({ enlace, entrega });
     window.open(
       `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`,
@@ -440,12 +484,18 @@ export function MiPedido({
                 {items.map((x) => (
                   <li
                     key={x.id}
-                    className="flex items-center justify-between gap-3 py-3"
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="leading-tight font-semibold">{x.nombre}</p>
                       <p className="text-sm text-chocolate-600 tabular-nums">
                         {formatearDolares(x.precioCentavos * x.cantidad)}
+                        {textoSin(x) && (
+                          <span className="font-semibold text-fucsia-700">
+                            {" · "}
+                            {textoSin(x)}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <Contador
@@ -454,6 +504,12 @@ export function MiPedido({
                       menos={() => cambiarCantidad(x, -1)}
                       mas={() => cambiarCantidad(x, 1)}
                     />
+                    {/* Abajo, a todo el ancho: en el celular no cabe junto al contador. */}
+                    {x.receta && x.receta.length > 1 && (
+                      <div className="basis-full">
+                        <QuitarIngredientes item={x} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -489,6 +545,33 @@ export function MiPedido({
                       </label>
                     ))}
                   </div>
+                </fieldset>
+                <fieldset>
+                  <legend className="font-semibold">¿Cómo pagas?</legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(Object.keys(PAGOS) as Pago[]).map((x) => (
+                      <label
+                        key={x}
+                        className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-chocolate/15 bg-papel px-3 py-2.5 text-center font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white"
+                      >
+                        <input
+                          type="radio"
+                          name="pago"
+                          value={x}
+                          checked={pago === x}
+                          onChange={() => setPago(x)}
+                          className="sr-only"
+                        />
+                        {PAGOS[x]}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-sm text-chocolate-600">
+                    {entrega === "retiro"
+                      ? "Pagas al retirarlo."
+                      : "Pagas al recibirlo."}{" "}
+                    Por la web no recibimos efectivo.
+                  </p>
                 </fieldset>
                 <CuandoPedido horario={horario} entrega={entrega} />
                 {faltaHora && (
@@ -594,6 +677,64 @@ export function MiPedido({
         </div>
       </dialog>
     </>
+  );
+}
+
+/**
+ * «− Ingredientes», como en la caja: el cliente toca lo que no quiere. El
+ * precio no cambia y siempre queda al menos uno.
+ */
+function QuitarIngredientes({ item }: { item: ItemPedido }) {
+  const [abierto, setAbierto] = useState(false);
+  const receta = item.receta ?? [];
+  const sin = item.sin ?? [];
+  if (!abierto)
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-label={`Quitar ingredientes de ${item.nombre}`}
+        className="text-sm font-semibold text-fucsia-700 underline-offset-4 hover:underline"
+      >
+        {sin.length ? "Cambiar ingredientes" : "− Ingredientes"}
+      </button>
+    );
+  const quedan = receta.length - sin.length;
+  return (
+    <fieldset className="mt-1">
+      <legend className="mb-1.5 text-xs font-semibold text-chocolate-600">
+        Toca lo que no quieres
+      </legend>
+      <div className="flex flex-wrap gap-1.5">
+        {receta.map((r) => {
+          const quitado = sin.includes(r.id);
+          return (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={quitado}
+              disabled={!quitado && quedan <= 1}
+              onClick={() =>
+                cambiarSin(
+                  item.id,
+                  quitado ? sin.filter((x) => x !== r.id) : [...sin, r.id],
+                )
+              }
+              className="h-9 rounded-full border border-chocolate/15 bg-crema px-3 text-sm transition-colors disabled:opacity-40 aria-pressed:border-fucsia-700 aria-pressed:font-semibold aria-pressed:text-fucsia-700 aria-pressed:line-through"
+            >
+              {r.nombre}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setAbierto(false)}
+          className="h-9 rounded-full bg-chocolate px-3 text-sm font-semibold text-crema"
+        >
+          Listo
+        </button>
+      </div>
+    </fieldset>
   );
 }
 
