@@ -14,17 +14,30 @@ import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
 import { exigirPermiso, exigirSesion } from "@/lib/sesion";
 
 const ids = z.array(z.number().int().positive()).max(500);
-const seleccion = z.object({ productos: ids, insumos: ids });
+const seleccion = z.object({
+  productos: ids,
+  insumos: ids,
+  usuarios: z.array(z.string().min(1).max(64)).max(200).optional(),
+});
+const area = z.enum(["bodega", "usuarios"]);
 
 function refrescar() {
   revalidatePath("/panel", "layout");
   revalidatePath("/", "layout");
 }
 
-/** Pide el permiso de lo que se toca: catálogo (productos), bodega (insumos). */
-async function exigirPara(t: { productos: boolean; insumos: boolean }) {
+/**
+ * Pide el permiso de lo que se toca: catálogo (productos), bodega
+ * (insumos), usuarios.
+ */
+async function exigirPara(t: {
+  productos: boolean;
+  insumos: boolean;
+  usuarios?: boolean;
+}) {
   if (t.productos) await exigirPermiso("catalogo:editar");
   if (t.insumos) await exigirPermiso("inventario:editar");
+  if (t.usuarios) await exigirPermiso("usuarios:gestionar");
   return exigirSesion();
 }
 
@@ -37,6 +50,7 @@ export async function eliminarSeleccionAccion(
   const { user } = await exigirPara({
     productos: sel.data.productos.length > 0,
     insumos: sel.data.insumos.length > 0,
+    usuarios: (sel.data.usuarios?.length ?? 0) > 0,
   });
   try {
     const { cuantos } = await eliminarConDeshacer(db, user.id, sel.data);
@@ -54,9 +68,11 @@ export async function eliminarSeleccionAccion(
 /** Deshace o rehace el cambio que toca, con el permiso de lo que toca. */
 export async function deshacerAccion(
   para: "deshacer" | "rehacer",
+  enArea: "bodega" | "usuarios" = "bodega",
 ): Promise<EstadoAccion> {
   const { user } = await exigirSesion();
-  const c = await siguienteCambio(db, user.id, para);
+  const zona = area.parse(enArea);
+  const c = await siguienteCambio(db, user.id, para, zona);
   if (!c)
     return {
       ok: false,
@@ -69,8 +85,8 @@ export async function deshacerAccion(
   try {
     const resumen =
       para === "deshacer"
-        ? await deshacer(db, user.id)
-        : await rehacer(db, user.id);
+        ? await deshacer(db, user.id, zona)
+        : await rehacer(db, user.id, zona);
     refrescar();
     return exito(
       para === "deshacer"

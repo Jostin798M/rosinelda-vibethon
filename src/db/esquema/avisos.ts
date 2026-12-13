@@ -47,3 +47,23 @@ export const aviso = sqliteTable(
     soloValores("aviso_tipo_valido", t.tipo, TIPOS_AVISO),
   ],
 );
+
+/**
+ * Teléfonos y computadores donde una persona pidió recibir los avisos
+ * como notificación (Web Push), aunque no tenga el panel abierto. Cada
+ * navegador da su propia dirección (endpoint) y sus claves.
+ */
+export const suscripcionPush = sqliteTable(
+  "suscripcion_push",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    usuarioId: text()
+      .notNull()
+      .references(() => usuario.id, { onDelete: "cascade" }),
+    endpoint: text().notNull().unique(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [index("suscripcion_push_usuario_idx").on(t.usuarioId)],
+);

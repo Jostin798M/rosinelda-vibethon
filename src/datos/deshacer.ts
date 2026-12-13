@@ -8,10 +8,14 @@ import {
   producto,
   promocion,
   receta,
+  sesion,
+  usuario,
 } from "@/db/esquema";
+import { puestoDe } from "./cajas";
 import { eliminarProducto } from "./catalogo";
 import { ErrorDeNegocio } from "./errores";
 import { eliminarInsumo } from "./inventario";
+import { exigirOtroAdmin } from "./usuarios";
 
 /**
  * Eliminar en bodega con red de seguridad: antes de eliminar se guarda una
@@ -39,9 +43,52 @@ type CopiaInsumo = {
   fila: typeof insumo.$inferSelect;
   lotes: (typeof loteInsumo.$inferSelect)[];
 };
-type Copia = CopiaProducto | CopiaInsumo;
+type CopiaUsuario = {
+  tipo: "usuario";
+  fila: typeof usuario.$inferSelect;
+};
+type Copia = CopiaProducto | CopiaInsumo | CopiaUsuario;
 
-export type Seleccion = { productos: number[]; insumos: number[] };
+export type Seleccion = {
+  productos: number[];
+  insumos: number[];
+  usuarios?: string[];
+};
+export type Area = "bodega" | "usuarios";
+const areaDe = (sel: Seleccion): Area =>
+  sel.usuarios?.length ? "usuarios" : "bodega";
+
+const nombreDe = (c: Copia) =>
+  c.tipo === "usuario" ? c.fila.name : c.fila.nombre;
+
+/**
+ * Elimina un usuario sin perder historial: no entra más (queda bloqueado
+ * y sin sesiones), sale de la lista y su correo queda libre para otra
+ * cuenta. Las ventas y cierres que lo nombran siguen igual.
+ */
+async function eliminarUsuario(tx: Tx, id: string, quien: string) {
+  if (id === quien)
+    throw new ErrorDeNegocio("No puedes eliminar tu propia cuenta.");
+  const [u] = await tx.select().from(usuario).where(eq(usuario.id, id));
+  if (!u || u.eliminadoEn)
+    throw new ErrorDeNegocio("Ese usuario ya no existe.");
+  const puesto = await puestoDe(tx, id);
+  if (puesto)
+    throw new ErrorDeNegocio(
+      `${u.name} está atendiendo en ${puesto.caja}. Primero tiene que cerrar o salir de la caja.`,
+    );
+  if (u.role === "admin") await exigirOtroAdmin(tx, id);
+  await tx
+    .update(usuario)
+    .set({
+      banned: true,
+      banReason: "Eliminado desde Usuarios",
+      eliminadoEn: new Date(),
+      email: `eliminado-${id}@rosinelda.invalid`,
+    })
+    .where(eq(usuario.id, id));
+  await tx.delete(sesion).where(eq(sesion.userId, id));
+}
 
 /** Las fechas viajan como texto en el JSON: aquí vuelven a ser fechas. */
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -86,8 +133,18 @@ async function copiaDeInsumo(tx: Tx, id: number): Promise<CopiaInsumo> {
  * Elimina en una sola transacción y devuelve las copias. Primero los
  * productos: así un insumo que solo llevaban ellos queda libre para irse.
  */
-async function eliminarConCopia(tx: Tx, sel: Seleccion): Promise<Copia[]> {
+async function eliminarConCopia(
+  tx: Tx,
+  sel: Seleccion,
+  quien: string,
+): Promise<Copia[]> {
   const copias: Copia[] = [];
+  for (const id of sel.usuarios ?? []) {
+    const [fila] = await tx.select().from(usuario).where(eq(usuario.id, id));
+    if (!fila) throw new ErrorDeNegocio("Ese usuario ya no existe.");
+    copias.push({ tipo: "usuario", fila });
+    await eliminarUsuario(tx, id, quien);
+  }
   for (const id of sel.productos) {
     copias.push(await copiaDeProducto(tx, id));
     await eliminarProducto(tx, id);
@@ -102,6 +159,19 @@ async function eliminarConCopia(tx: Tx, sel: Seleccion): Promise<Copia[]> {
 /** Devuelve lo eliminado tal cual estaba. Al revés: insumos y luego productos. */
 async function restaurar(tx: Tx, copias: Copia[]) {
   for (const c of [...copias].reverse()) {
+    if (c.tipo === "usuario") {
+      const fila = revivir(c.fila);
+      const [otro] = await tx
+        .select({ id: usuario.id })
+        .from(usuario)
+        .where(and(eq(usuario.email, fila.email), ne(usuario.id, fila.id)));
+      if (otro)
+        throw new ErrorDeNegocio(
+          `Ya hay otra cuenta con el correo ${fila.email}. Cámbiale el correo y vuelve a intentarlo.`,
+        );
+      await tx.update(usuario).set(fila).where(eq(usuario.id, fila.id));
+      continue;
+    }
     if (c.tipo === "insumo") {
       const fila = revivir(c.fila);
       const [otro] = await tx
@@ -152,7 +222,7 @@ async function restaurar(tx: Tx, copias: Copia[]) {
 }
 
 function resumir(copias: Copia[]) {
-  const nombre = (c: Copia) => c.fila.nombre;
+  const nombre = nombreDe;
   const [primero] = copias;
   if (!primero) return "Eliminar";
   return copias.length === 1
@@ -169,26 +239,33 @@ export async function eliminarConDeshacer(
   usuarioId: string,
   sel: Seleccion,
 ) {
-  if (sel.productos.length + sel.insumos.length === 0)
+  if (
+    sel.productos.length + sel.insumos.length + (sel.usuarios?.length ?? 0) ===
+    0
+  )
     throw new ErrorDeNegocio("No elegiste nada para eliminar.");
+  const area = areaDe(sel);
   return db.transaction(async (tx) => {
-    const copias = await eliminarConCopia(tx, sel);
+    const copias = await eliminarConCopia(tx, sel, usuarioId);
     await tx
       .delete(cambioBodega)
       .where(
         and(
           eq(cambioBodega.usuarioId, usuarioId),
+          eq(cambioBodega.area, area),
           eq(cambioBodega.deshecho, true),
         ),
       );
     const resumen = resumir(copias);
     await tx
       .insert(cambioBodega)
-      .values({ usuarioId, resumen, copia: copias, deshecho: false });
+      .values({ usuarioId, area, resumen, copia: copias, deshecho: false });
     const viejos = await tx
       .select({ id: cambioBodega.id })
       .from(cambioBodega)
-      .where(eq(cambioBodega.usuarioId, usuarioId))
+      .where(
+        and(eq(cambioBodega.usuarioId, usuarioId), eq(cambioBodega.area, area)),
+      )
       .orderBy(desc(cambioBodega.id))
       .offset(CAMBIOS_RECORDADOS)
       .limit(100);
@@ -204,7 +281,11 @@ export async function eliminarConDeshacer(
 }
 
 /** Qué se puede deshacer y rehacer ahora (para los botones). */
-export async function estadoDeshacer(db: Db, usuarioId: string) {
+export async function estadoDeshacer(
+  db: Db,
+  usuarioId: string,
+  area: Area = "bodega",
+) {
   const filas = await db
     .select({
       id: cambioBodega.id,
@@ -212,7 +293,9 @@ export async function estadoDeshacer(db: Db, usuarioId: string) {
       deshecho: cambioBodega.deshecho,
     })
     .from(cambioBodega)
-    .where(eq(cambioBodega.usuarioId, usuarioId))
+    .where(
+      and(eq(cambioBodega.usuarioId, usuarioId), eq(cambioBodega.area, area)),
+    )
     .orderBy(asc(cambioBodega.id));
   const hechos = filas.filter((f) => !f.deshecho);
   const deshechos = filas.filter((f) => f.deshecho);
@@ -229,6 +312,7 @@ export function tiposDelCambio(copia: unknown) {
   return {
     productos: copias.some((c) => c.tipo === "producto"),
     insumos: copias.some((c) => c.tipo === "insumo"),
+    usuarios: copias.some((c) => c.tipo === "usuario"),
   };
 }
 
@@ -237,6 +321,7 @@ export async function siguienteCambio(
   db: Db,
   usuarioId: string,
   para: "deshacer" | "rehacer",
+  area: Area = "bodega",
 ) {
   const [c] = await db
     .select()
@@ -244,6 +329,7 @@ export async function siguienteCambio(
     .where(
       and(
         eq(cambioBodega.usuarioId, usuarioId),
+        eq(cambioBodega.area, area),
         eq(cambioBodega.deshecho, para === "rehacer"),
       ),
     )
@@ -253,8 +339,12 @@ export async function siguienteCambio(
 }
 
 /** Deshace el último cambio: devuelve lo eliminado. */
-export async function deshacer(db: Db, usuarioId: string) {
-  const c = await siguienteCambio(db, usuarioId, "deshacer");
+export async function deshacer(
+  db: Db,
+  usuarioId: string,
+  area: Area = "bodega",
+) {
+  const c = await siguienteCambio(db, usuarioId, "deshacer", area);
   if (!c) throw new ErrorDeNegocio("No hay nada que deshacer.");
   await db.transaction(async (tx) => {
     await restaurar(tx, c.copia as Copia[]);
@@ -267,17 +357,28 @@ export async function deshacer(db: Db, usuarioId: string) {
 }
 
 /** Rehace lo último deshecho: lo vuelve a eliminar, con una copia nueva. */
-export async function rehacer(db: Db, usuarioId: string) {
-  const c = await siguienteCambio(db, usuarioId, "rehacer");
+export async function rehacer(
+  db: Db,
+  usuarioId: string,
+  area: Area = "bodega",
+) {
+  const c = await siguienteCambio(db, usuarioId, "rehacer", area);
   if (!c) throw new ErrorDeNegocio("No hay nada que rehacer.");
   const antes = c.copia as Copia[];
   await db.transaction(async (tx) => {
-    const copias = await eliminarConCopia(tx, {
-      productos: antes
-        .filter((x) => x.tipo === "producto")
-        .map((x) => x.fila.id),
-      insumos: antes.filter((x) => x.tipo === "insumo").map((x) => x.fila.id),
-    });
+    const copias = await eliminarConCopia(
+      tx,
+      {
+        productos: antes.flatMap((x) =>
+          x.tipo === "producto" ? [x.fila.id] : [],
+        ),
+        insumos: antes.flatMap((x) => (x.tipo === "insumo" ? [x.fila.id] : [])),
+        usuarios: antes.flatMap((x) =>
+          x.tipo === "usuario" ? [x.fila.id] : [],
+        ),
+      },
+      usuarioId,
+    );
     await tx
       .update(cambioBodega)
       .set({ deshecho: false, copia: copias })

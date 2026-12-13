@@ -178,7 +178,11 @@ export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
         </Bloque>
         <Bloque
           titulo="Mesas abiertas"
-          accion={{ href: "/panel/caja/mesas", texto: "Ir a mesas" }}
+          accion={
+            puesto
+              ? { href: "/panel/caja/mesas", texto: "Ir a mesas" }
+              : { href: "/panel/caja", texto: "Abrir mi caja" }
+          }
         >
           {abiertas.length === 0 ? (
             <p className="text-sm text-chocolate-600">

@@ -153,3 +153,39 @@ export const cuentaBancaria = sqliteTable(
     soloValores("cuenta_bancaria_tipo_valido", t.tipo, TIPOS_CUENTA_BANCARIA),
   ],
 );
+
+/**
+ * Textos del sitio público que administración puede cambiar desde
+ * Ajustes (portada, «Nosotros», cinta, políticas). Solo se guarda lo que
+ * se cambió: si una clave no está, se usa el texto original del código
+ * (ver datos/textos-sitio.ts).
+ */
+export const textoSitio = sqliteTable("texto_sitio", {
+  clave: text().primaryKey(),
+  valor: text().notNull(),
+  actualizadoEn: fecha()
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
+
+export const TIPOS_RECURSO = ["imagen", "video"] as const;
+export type TipoRecurso = (typeof TIPOS_RECURSO)[number];
+
+/**
+ * Imágenes y videos que administración sube para el sitio (en Vercel
+ * Blob, bajo subidas/sitio/). Es la «biblioteca» desde la que se eligen
+ * el video de la portada, las fotos de «Nosotros», etc. Lo que se usa en
+ * cada lugar se guarda en texto_sitio como «medio.<lugar>» = url.
+ */
+export const recursoSitio = sqliteTable(
+  "recurso_sitio",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    tipo: text({ enum: TIPOS_RECURSO }).notNull(),
+    url: text().notNull().unique(),
+    nombre: text().notNull(),
+    bytes: integer().notNull(),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [soloValores("recurso_tipo_valido", t.tipo, TIPOS_RECURSO)],
+);

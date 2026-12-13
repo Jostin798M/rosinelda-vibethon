@@ -148,6 +148,34 @@
       "when": 1797130503579,
       "tag": "0020_cambios_bodega",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797132364092,
+      "tag": "0021_textos_sitio",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797133340491,
+      "tag": "0022_recursos_sitio",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797133800085,
+      "tag": "0023_eliminar_usuarios",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797142070222,
+      "tag": "0024_suscripciones_push",
+      "breakpoints": true
     }
   ]
 }

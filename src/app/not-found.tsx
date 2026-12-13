@@ -8,7 +8,7 @@ import { Frutas } from "@/components/sitio/marco";
 import { SigueRaton } from "@/components/sitio/sigue-raton";
 import { urlMedio } from "@/lib/medios";
 
-export const metadata = { title: "Se derritió · Rosinelda" };
+export const metadata = { title: "Se derritió" };
 
 /**
  * Cono que se cayó: la bola se derrite en un charco que gotea, el cono

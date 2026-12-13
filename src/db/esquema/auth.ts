@@ -23,6 +23,11 @@ export const usuario = sqliteTable(
     banned: integer({ mode: "boolean" }).default(false),
     banReason: text(),
     banExpires: integer({ mode: "timestamp_ms" }),
+    /**
+     * Eliminado desde Usuarios: no entra, no sale en la lista y su correo
+     * queda libre; las ventas y cierres que lo nombran siguen igual.
+     */
+    eliminadoEn: integer({ mode: "timestamp_ms" }),
     createdAt: fecha().notNull(),
     updatedAt: fecha()
       .notNull()

@@ -13,9 +13,14 @@ export { POCAS_PORCIONES };
 
 export type EstadoDisponibilidad = "agotado" | "pocas" | "disponible";
 
-type LineaConStock = { nombre: string; cantidad: number; stock: number };
+type LineaConStock = {
+  nombre: string;
+  cantidad: number;
+  stock: number;
+  /** Sin este no se vende. */
+  basico?: boolean;
+};
 
-/** Un ingrediente de la receta, con lo que hay (para la caja). */
 export type IngredienteCaja = {
   insumoId: number;
   nombre: string;
@@ -26,21 +31,27 @@ export type IngredienteCaja = {
 };
 
 /**
- * Porciones posibles: el insumo que alcanza para menos manda.
- * Devuelve también cuál es ese insumo, para explicar por qué se agota.
+ * Porciones posibles, con la misma regla que la caja (lib/faltantes):
+ * si falta un ingrediente que no es básico, el producto se sigue
+ * vendiendo sin él hasta que se reponga. Por eso mandan los básicos: el
+ * que alcanza para menos. Si la receta no marca ninguno básico, se puede
+ * vender mientras quede al menos uno de sus ingredientes.
+ * Devuelve también cuál insumo manda, para explicar por qué se agota.
  */
 export function calcularPorciones(lineas: readonly LineaConStock[]) {
   if (lineas.length === 0) return { porciones: 0, limitante: null };
-  let porciones = Number.POSITIVE_INFINITY;
+  const basicos = lineas.filter((l) => l.basico);
+  const alcanza = (l: LineaConStock) => Math.floor(l.stock / l.cantidad);
+  let porciones = basicos.length ? Number.POSITIVE_INFINITY : -1;
   let limitante: string | null = null;
-  for (const l of lineas) {
-    const alcanza = Math.floor(l.stock / l.cantidad);
-    if (alcanza < porciones) {
-      porciones = alcanza;
+  for (const l of basicos.length ? basicos : lineas) {
+    const n = alcanza(l);
+    if (basicos.length ? n < porciones : n > porciones) {
+      porciones = n;
       limitante = l.nombre;
     }
   }
-  return { porciones, limitante };
+  return { porciones: Math.max(0, porciones), limitante };
 }
 
 export function estadoDe(porciones: number): EstadoDisponibilidad {

@@ -7,8 +7,14 @@ import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
 import { datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { MEDIOS_URL } from "@/lib/medios";
+import { metadatosDePagina } from "@/lib/sitio-url";
 
-export const metadata = { title: "Carta · Rosinelda" };
+export const metadata = metadatosDePagina({
+  ruta: "/carta",
+  titulo: "Carta",
+  descripcion:
+    "La carta completa de Rosinelda: copas, helados de fruta natural, frutería, bebidas, café, crepes y waffles, con precios del día.",
+});
 
 export default function PaginaCarta() {
   return (
@@ -31,8 +37,8 @@ async function Carta() {
             La <em className="text-amarillo">carta</em>
           </h1>
           <p className="palabra mt-4 max-w-lg text-xl text-leche/90 [--i:2]">
-            Precios de hoy, con IVA. Si algo dice «Hoy no hay», se nos acabó en
-            bodega: vuelve mañana.
+            Precios de hoy, con IVA. Si a algo le falta un ingrediente, te lo
+            decimos al abrirlo: se sirve sin él hasta que lo repongamos.
           </p>
         </div>
       </div>

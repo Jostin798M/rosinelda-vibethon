@@ -61,7 +61,7 @@ export function validarImagen(archivo: File) {
 /** Sube la foto y devuelve su URL pública. */
 export async function subirImagen(
   archivo: File,
-  carpeta: "insumos" | "productos" | "comprobantes",
+  carpeta: "insumos" | "productos" | "comprobantes" | "publicaciones",
   nombre: string,
 ) {
   validarImagen(archivo);

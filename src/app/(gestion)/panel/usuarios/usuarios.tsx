@@ -13,6 +13,7 @@ import { Aviso, BotonGuardar, Campo } from "@/components/ui/formulario";
 import { AVATARES, Avatar } from "@/components/usuarios/avatar";
 import type { UsuarioPanel } from "@/datos/usuarios";
 import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
+import { CasillaSeleccion } from "../inventario/seleccion";
 import {
   cambiarActivoAccion,
   cambiarContrasenaAccion,
@@ -120,8 +121,10 @@ function TarjetaUsuario({
       aria-label={`${u.nombre}, ${NOMBRE_ROL[u.rol] ?? u.rol}${u.activo ? "" : ", desactivado"}`}
     >
       <article
-        className={`grid h-full grid-cols-[auto_1fr] items-center gap-x-4 rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] sm:flex sm:flex-col sm:p-6 sm:text-center ${u.activo ? "" : "opacity-60"}`}
+        className={`relative grid h-full grid-cols-[auto_1fr] items-center gap-x-4 rounded-3xl bg-papel p-4 shadow-[0_0_0_1px_rgb(61_28_12/0.08)] sm:flex sm:flex-col sm:p-6 sm:text-center ${u.activo ? "" : "opacity-60"}`}
       >
+        {/* No se puede eliminar la propia cuenta. */}
+        {!esYo && <CasillaSeleccion clave={`u:${u.id}`} nombre={u.nombre} />}
         <div className="relative row-span-2 self-start sm:self-auto">
           <Avatar
             avatar={u.avatar}

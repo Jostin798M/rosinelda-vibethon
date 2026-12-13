@@ -3,6 +3,7 @@ import { Fraunces, Source_Sans_3 } from "next/font/google";
 import { HistorialAnimado } from "@/components/movimiento/historial-animado";
 import { ScriptCarga } from "@/components/sitio/script-carga";
 import { ScriptTema } from "@/components/tema/script-tema";
+import { URL_SITIO } from "@/lib/sitio-url";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -19,10 +20,38 @@ const sourceSans = Source_Sans_3({
   display: "swap",
 });
 
+const DESCRIPCION =
+  "Helados de fruta natural, copas, frutería y café en Ibarra desde 1988. Mira la carta, las promociones del día y pide por WhatsApp.";
+
 export const metadata: Metadata = {
-  title: "Rosinelda · Heladería, frutería y cafetería en Ibarra",
-  description:
-    "Helados de fruta natural, copas, frutería y café en Ibarra desde 1988.",
+  metadataBase: new URL(URL_SITIO),
+  title: {
+    default: "Rosinelda · Heladería, frutería y cafetería en Ibarra",
+    template: "%s · Rosinelda, heladería en Ibarra",
+  },
+  description: DESCRIPCION,
+  applicationName: "Rosinelda",
+  keywords: [
+    "heladería Ibarra",
+    "helados de fruta",
+    "copas de helado",
+    "frutería",
+    "cafetería Ibarra",
+    "Rosinelda",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "es_EC",
+    siteName: "Rosinelda",
+    title: "Rosinelda · El placer de saborear",
+    description: DESCRIPCION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rosinelda · El placer de saborear",
+    description: DESCRIPCION,
+  },
 };
 
 export const viewport: Viewport = {

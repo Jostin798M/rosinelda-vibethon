@@ -148,13 +148,15 @@ export function AbreFicha({
 
             {agotado ? (
               <p className="mt-5 rounded-2xl bg-cacao px-4 py-3 font-semibold text-leche">
-                Hoy no hay: se nos acabó en bodega. Vuelve mañana.
+                Por ahora no lo tenemos
+                {p.limitante ? `: falta ${p.limitante.toLowerCase()}` : ""}.
+                Vuelve a la carta apenas lo repongamos.
               </p>
             ) : (
               faltan.length > 0 && (
                 <p className="mt-5 rounded-2xl bg-white/70 px-4 py-3 font-semibold">
-                  Hoy va sin{" "}
-                  {faltan.map((f) => f.nombre.toLowerCase()).join(", ")}.
+                  Por ahora va sin {lista(faltan.map((f) => f.nombre))}, hasta
+                  que {faltan.length === 1 ? "lo" : "los"} repongamos.
                 </p>
               )
             )}
@@ -181,4 +183,12 @@ export function AbreFicha({
       </dialog>
     </div>
   );
+}
+
+/** «barquillos», «barquillos y banano», «a, b y c». */
+function lista(nombres: string[]) {
+  const n = nombres.map((x) => x.toLowerCase());
+  return n.length <= 1
+    ? (n[0] ?? "")
+    : `${n.slice(0, -1).join(", ")} y ${n.at(-1)}`;
 }

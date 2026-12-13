@@ -5,11 +5,45 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { AvisoPendiente } from "@/datos/avisos";
 import { avisosAccion, marcarVistoAccion } from "./acciones";
+import { AvisosTelefono } from "./avisos-telefono";
 
 type Pendientes = { avisos: AvisoPendiente[]; total: number };
 
 /** Cada cuánto pregunta si hay avisos nuevos (solo con la pestaña a la vista). */
-const CADA_MS = 20_000;
+const CADA_MS = 10_000;
+
+/** Un aviso cuenta como nuevo también cuando caja lo vuelve a pedir. */
+const claveDe = (a: AvisoPendiente) => `${a.id}:${a.veces}`;
+
+/**
+ * Un «din-don» corto y suave, hecho en el navegador (sin archivo). Si el
+ * navegador no deja sonar todavía (nadie tocó la página), no pasa nada.
+ */
+function sonar() {
+  try {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const t = ctx.currentTime;
+    for (const [i, hz] of [880, 660].entries()) {
+      const osc = ctx.createOscillator();
+      const vol = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = hz;
+      const empieza = t + i * 0.18;
+      vol.gain.setValueAtTime(0.0001, empieza);
+      vol.gain.exponentialRampToValueAtTime(0.25, empieza + 0.02);
+      vol.gain.exponentialRampToValueAtTime(0.0001, empieza + 0.5);
+      osc.connect(vol).connect(ctx.destination);
+      osc.start(empieza);
+      osc.stop(empieza + 0.55);
+    }
+    setTimeout(() => ctx.close().catch(() => {}), 1200);
+  } catch {}
+}
 
 const relativo = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
 function hace(fecha: Date) {
@@ -98,22 +132,27 @@ export function Campana({
   const [abierta, setAbierta] = useState(false);
   const [nuevo, setNuevo] = useState<AvisoPendiente | null>(null);
   const [, iniciar] = useTransition();
-  const conocidos = useRef(new Set(inicial.avisos.map((a) => a.id)));
+  const conocidos = useRef(new Set(inicial.avisos.map(claveDe)));
   const raiz = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   const recibir = useCallback((r: Pendientes | null) => {
     if (!r) return;
-    const llegaron = r.avisos.filter((a) => !conocidos.current.has(a.id));
-    for (const a of r.avisos) conocidos.current.add(a.id);
-    if (llegaron.length > 0) setNuevo(llegaron[0]);
+    const llegaron = r.avisos.filter((a) => !conocidos.current.has(claveDe(a)));
+    for (const a of r.avisos) conocidos.current.add(claveDe(a));
+    if (llegaron.length > 0) {
+      setNuevo(llegaron[0]);
+      sonar();
+    }
     setDatos(r);
   }, []);
 
   const consultar = useCallback(() => {
     // Hay una campana para celular y otra para computador: solo pregunta
-    // la que se ve.
-    if (document.hidden || !raiz.current?.offsetParent) return;
+    // la que se ve. (offsetParent no sirve: la barra es fija y siempre
+    // da null, así que nunca preguntaba.)
+    const el = raiz.current;
+    if (document.hidden || !el || el.getClientRects().length === 0) return;
     avisosAccion()
       .then(recibir)
       .catch(() => {});
@@ -306,6 +345,7 @@ export function Campana({
               ))}
             </ul>
           )}
+          <AvisosTelefono />
         </section>
       )}
 

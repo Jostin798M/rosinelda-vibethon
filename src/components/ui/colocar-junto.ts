@@ -1,7 +1,9 @@
 /**
  * Coloca un panel flotante (popover) junto a su botón: debajo, o encima
- * si abajo no cabe. Se muestra entero, sin barra de desplazamiento
- * propia (`alto` queda por compatibilidad).
+ * si abajo no cabe y arriba hay más lugar. Si ni así cabe entero, se
+ * limita al espacio que hay y se desplaza por dentro, para que nunca se
+ * corte en el borde de la pantalla. Conviene llamarla ya abierto (en el
+ * evento toggle), cuando el panel tiene su alto real.
  */
 export function colocarJunto(
   boton: HTMLElement | null,
@@ -18,7 +20,8 @@ export function colocarJunto(
   const arriba = b.top - margen;
   const necesita = Math.max(panel.scrollHeight, Math.min(alto, 200));
   const haciaArriba = necesita > abajo && arriba > abajo;
-  panel.style.maxHeight = "";
+  panel.style.maxHeight = `${Math.max(160, haciaArriba ? arriba - 6 : abajo - 6)}px`;
+  panel.style.overflowY = "auto";
   if (haciaArriba) {
     panel.style.top = "auto";
     panel.style.bottom = `${window.innerHeight - b.top + 6}px`;

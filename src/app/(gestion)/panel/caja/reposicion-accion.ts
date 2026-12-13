@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { pedirReposicion } from "@/datos/avisos";
 import { puestoDe } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
+import { enviarAvisoPush } from "@/datos/push";
 import { db } from "@/db";
 import { exigirPermiso } from "@/lib/sesion";
 
@@ -26,6 +28,8 @@ export async function pedirReposicionAccion(
       caja: puesto?.caja ?? null,
     });
     revalidatePath("/panel", "layout");
+    // Al teléfono de administración, después de responder a la caja.
+    after(() => enviarAvisoPush(db, { productoId }).catch(() => {}));
     return { ok: true, veces };
   } catch (e) {
     if (e instanceof ErrorDeNegocio) return { ok: false, mensaje: e.message };

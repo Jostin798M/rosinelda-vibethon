@@ -5,7 +5,10 @@ import { estadoDePromocion } from "@/lib/promociones";
 import { obtenerAjustes } from "./ajustes";
 import { disponibilidadDeProductos } from "./disponibilidad";
 import { conPromociones, listarPromociones } from "./promociones";
+import { listarPublicaciones } from "./publicaciones";
+import { mediosDelSitio } from "./recursos";
 import { masVendidos } from "./resumen";
+import { textosDelSitio } from "./textos-sitio";
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -15,26 +18,37 @@ const DIA = 24 * 60 * 60 * 1000;
  * aquí al recargar.
  */
 export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
-  const [local, disponibles, extras, promociones, favoritos] =
-    await Promise.all([
-      obtenerAjustes(db),
-      disponibilidadDeProductos(db),
-      db
-        .select({
-          id: producto.id,
-          slug: producto.slug,
-          descripcion: producto.descripcion,
-          destacado: producto.destacado,
-        })
-        .from(producto)
-        .where(and(isNull(producto.eliminadoEn), eq(producto.activo, true))),
-      listarPromociones(db),
-      masVendidos(
-        db,
-        { desde: new Date(ahora.getTime() - 7 * DIA), hasta: ahora },
-        { limite: 5 },
-      ),
-    ]);
+  const [
+    local,
+    disponibles,
+    extras,
+    promociones,
+    favoritos,
+    textos,
+    posts,
+    medios,
+  ] = await Promise.all([
+    obtenerAjustes(db),
+    disponibilidadDeProductos(db),
+    db
+      .select({
+        id: producto.id,
+        slug: producto.slug,
+        descripcion: producto.descripcion,
+        destacado: producto.destacado,
+      })
+      .from(producto)
+      .where(and(isNull(producto.eliminadoEn), eq(producto.activo, true))),
+    listarPromociones(db),
+    masVendidos(
+      db,
+      { desde: new Date(ahora.getTime() - 7 * DIA), hasta: ahora },
+      { limite: 5 },
+    ),
+    textosDelSitio(db),
+    listarPublicaciones(db, true).limit(4),
+    mediosDelSitio(db),
+  ]);
 
   const porId = new Map(extras.map((e) => [e.id, e]));
   const conPrecio = await conPromociones(db, disponibles, ahora);
@@ -85,6 +99,9 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
 
   return {
     local,
+    textos,
+    medios,
+    publicaciones: posts,
     categorias,
     sabores,
     favorito,

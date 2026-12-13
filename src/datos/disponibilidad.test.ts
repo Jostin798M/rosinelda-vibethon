@@ -11,12 +11,30 @@ import {
 import { crearInsumo, registrarAjuste } from "./inventario";
 
 describe("calcularPorciones", () => {
-  it("manda el insumo que alcanza para menos", () => {
+  it("manda el básico que alcanza para menos", () => {
     expect(
       calcularPorciones([
-        { nombre: "Helado", cantidad: 80, stock: 800 }, // 10
-        { nombre: "Fresa", cantidad: 60, stock: 250 }, // 4
+        { nombre: "Helado", cantidad: 80, stock: 800, basico: true }, // 10
+        { nombre: "Fresa", cantidad: 60, stock: 250, basico: true }, // 4
         { nombre: "Crema", cantidad: 40, stock: 1000 }, // 25
+      ]),
+    ).toEqual({ porciones: 4, limitante: "Fresa" });
+  });
+
+  it("si falta algo que no es básico, se sigue vendiendo sin eso", () => {
+    expect(
+      calcularPorciones([
+        { nombre: "Helado", cantidad: 80, stock: 800, basico: true }, // 10
+        { nombre: "Barquillos", cantidad: 2, stock: 0 }, // se acabó
+      ]),
+    ).toEqual({ porciones: 10, limitante: "Helado" });
+  });
+
+  it("sin básicos marcados, se vende mientras quede algún ingrediente", () => {
+    expect(
+      calcularPorciones([
+        { nombre: "Fresa", cantidad: 60, stock: 250 }, // 4
+        { nombre: "Crema", cantidad: 40, stock: 0 },
       ]),
     ).toEqual({ porciones: 4, limitante: "Fresa" });
   });
@@ -93,11 +111,12 @@ describe("disponibilidadDeProductos", () => {
       destacado: false,
     };
     await guardarProducto(db, null, { ...base, nombre: "Cono simple" }, [
-      { insumoId: helado, cantidad: 80 },
-      { insumoId: cono, cantidad: 1 },
+      // En un cono simple, el cono es básico: sin él no se vende.
+      { insumoId: helado, cantidad: 80, basico: true },
+      { insumoId: cono, cantidad: 1, basico: true },
     ]);
     await guardarProducto(db, null, { ...base, nombre: "Copa doble" }, [
-      { insumoId: helado, cantidad: 160 },
+      { insumoId: helado, cantidad: 160, basico: true },
     ]);
     const oculto = await guardarProducto(
       db,

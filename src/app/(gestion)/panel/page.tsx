@@ -1,11 +1,10 @@
 import { Escena } from "@/components/movimiento/escena";
 import { NOMBRE_ROL } from "@/components/panel/navegacion";
-import { PERIODOS_PANEL } from "@/datos/resumen";
 import { puede } from "@/lib/permisos";
 import { exigirSesion } from "@/lib/sesion";
-import { PanelAdmin } from "./inicio/panel-admin";
 import { PanelCajero } from "./inicio/panel-cajero";
 import { Refrescar } from "./inicio/refrescar";
+import { TableroAdmin } from "./inicio/tablero-admin";
 
 const fecha = new Intl.DateTimeFormat("es-EC", {
   weekday: "long",
@@ -20,14 +19,8 @@ const fecha = new Intl.DateTimeFormat("es-EC", {
  * del local, ni de otros cajeros, ni stock de bodega). Cada consulta del
  * panel de caja se filtra en el servidor por la persona en sesión.
  */
-export default async function InicioPanel({
-  searchParams,
-}: {
-  searchParams: Promise<{ periodo?: string }>;
-}) {
+export default async function InicioPanel() {
   const { user } = await exigirSesion();
-  const q = await searchParams;
-  const periodo = PERIODOS_PANEL.find((p) => p === q.periodo) ?? "hoy";
   const admin = puede(user.role, "resumen:local");
   const nombre = user.name.split(" ")[0];
   return (
@@ -42,15 +35,11 @@ export default async function InicioPanel({
           </h1>
           <p className="entrada mt-2 text-chocolate-600 [--paso:2]">
             {admin
-              ? "Así va Rosinelda. Las cifras se actualizan solas cada minuto."
+              ? "Así va Rosinelda en este momento. Se actualiza solo cada minuto; el detalle está en Informe."
               : `Entraste como ${NOMBRE_ROL[user.role ?? ""]?.toLowerCase() ?? user.role}. Esto es lo tuyo de hoy.`}
           </p>
         </header>
-        {admin ? (
-          <PanelAdmin periodo={periodo} />
-        ) : (
-          <PanelCajero usuarioId={user.id} />
-        )}
+        {admin ? <TableroAdmin /> : <PanelCajero usuarioId={user.id} />}
         <Refrescar />
       </section>
     </Escena>

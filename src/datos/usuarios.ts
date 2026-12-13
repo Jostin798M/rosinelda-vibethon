@@ -69,6 +69,7 @@ export async function listarUsuarios(db: DbOTx) {
       ),
     )
     .leftJoin(caja, eq(caja.id, turnoCaja.cajaId))
+    .where(isNull(usuario.eliminadoEn))
     .orderBy(asc(usuario.role), asc(usuario.name));
 }
 

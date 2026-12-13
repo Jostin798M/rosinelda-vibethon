@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
 import { CintaSabores } from "@/components/sitio/cinta-sabores";
+import { EnRedes } from "@/components/sitio/en-redes";
 import { AbreFicha } from "@/components/sitio/ficha";
 import { Goteo } from "@/components/sitio/goteo";
 import {
@@ -22,6 +23,10 @@ import { abiertoAhora, datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { MEDIOS_URL, urlMedio } from "@/lib/medios";
+import { URL_SITIO } from "@/lib/sitio-url";
+
+/** La portada es la dirección oficial del sitio. */
+export const metadata = { alternates: { canonical: "/" } };
 
 export default function Inicio() {
   return (
@@ -58,12 +63,29 @@ async function Portada() {
   // Se lee en cada visita: lo que se cambia en el panel se ve al recargar.
   await connection();
   const ahora = new Date();
-  const { local, categorias, sabores, favorito, promociones } =
-    await datosDelSitio(db, ahora);
+  const {
+    local,
+    textos,
+    medios,
+    publicaciones,
+    categorias,
+    sabores,
+    favorito,
+    promociones,
+  } = await datosDelSitio(db, ahora);
   const horario = abiertoAhora(local.horario, ahora);
   const whatsapp = enlaceWhatsapp(local);
   const telefono = enlaceTelefono(local);
-  const anios = ahora.getFullYear() - 1988;
+  // Al punto exacto si hay coordenadas: el texto de la dirección Google lo
+  // entiende mal (con «y» entre calles elige otro lugar).
+  const destino =
+    local.latitud != null && local.longitud != null
+      ? `${local.latitud},${local.longitud}`
+      : local.mapaConsulta
+        ? encodeURIComponent(local.mapaConsulta)
+        : null;
+  const fundacion = Number(textos.fundacion) || 1988;
+  const anios = ahora.getFullYear() - fundacion;
 
   // Primero los destacados en el panel; si faltan, se completa con lo que
   // hoy hay en la vitrina, para llenar filas de cuatro.
@@ -76,15 +98,59 @@ async function Portada() {
     ...todos.filter((p) => !p.destacado && p.estado !== "agotado"),
   ].slice(0, 8);
 
+  // Ficha del local para Google (aparece en búsquedas y en Maps).
+  const fichaGoogle = {
+    "@context": "https://schema.org",
+    "@type": "IceCreamShop",
+    name: local.nombre,
+    slogan: local.eslogan ?? undefined,
+    url: URL_SITIO,
+    image: `${URL_SITIO}/opengraph-image`,
+    logo: urlMedio("sitio/logo-insignia.png"),
+    telephone: local.telefono ?? local.whatsapp ?? undefined,
+    email: local.correo ?? undefined,
+    foundingDate: String(fundacion),
+    servesCuisine: ["Helados", "Frutería", "Cafetería"],
+    priceRange: "$",
+    menu: `${URL_SITIO}/carta`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: local.direccion,
+      addressLocality: local.ciudad,
+      addressCountry: "EC",
+    },
+    geo:
+      local.latitud != null && local.longitud != null
+        ? {
+            "@type": "GeoCoordinates",
+            latitude: local.latitud,
+            longitude: local.longitud,
+          }
+        : undefined,
+    openingHours: horario
+      ? `Mo-Su ${horario.abre}-${horario.cierra}`
+      : undefined,
+    sameAs: [local.facebookUrl, local.instagramUrl, local.tiktokUrl].filter(
+      Boolean,
+    ),
+  };
+
   return (
     <Marco local={local}>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON propio, con < escapado.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(fichaGoogle).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* Portada fucsia que se derrite */}
       <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
         <Frutas />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:gap-12 lg:pt-16">
           <div>
             <p className="palabra font-semibold tracking-[0.2em] text-leche/90 uppercase">
-              Ibarra · desde 1988
+              {local.ciudad} · desde {fundacion}
             </p>
             <h1 className="mt-4 text-[clamp(3.2rem,8.5vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
               <span className="palabra [--i:1]">El</span>{" "}
@@ -96,8 +162,7 @@ async function Portada() {
               </em>
             </h1>
             <p className="palabra mt-8 max-w-md text-xl text-leche/90 [--i:6]">
-              Helados de fruta de verdad, copas que no caben en la foto,
-              frutería y café. En la Bartolomé García y la Teodoro Gómez.
+              {textos["portada.descripcion"]}
             </p>
             <div className="palabra mt-8 flex flex-wrap gap-3 [--i:7]">
               <Link href="/carta" className="boton-crema">
@@ -137,12 +202,17 @@ async function Portada() {
               muted
               loop
               playsInline
-              poster={favorito?.imagenUrl ?? undefined}
+              poster={
+                medios["poster-portada"] ?? favorito?.imagenUrl ?? undefined
+              }
               aria-label="Copas y postres de Rosinelda"
               className="aspect-[4/5] w-full rotate-2 rounded-t-full rounded-b-[3rem] border-[10px] border-leche bg-leche object-cover shadow-[0_40px_60px_-30px_rgb(61_28_12/0.7)]"
             >
               <source
-                src={urlMedio("sitio/todos-los-productos-vertical.mp4")}
+                src={
+                  medios["video-portada"] ??
+                  urlMedio("sitio/todos-los-productos-vertical.mp4")
+                }
                 type="video/mp4"
               />
             </video>
@@ -170,27 +240,37 @@ async function Portada() {
       <Nosotros
         anios={anios}
         productos={categorias.reduce((t, c) => t + c.productos.length, 0)}
+        textos={textos}
         fotos={[favorito, ...todos]
           .filter((p) => p?.imagenUrl)
           .slice(0, 3)
-          .map((p) => ({ src: p?.imagenUrl ?? "", nombre: p?.nombre ?? "" }))}
+          .map((p, i) => {
+            // Si administración eligió una foto para ese lugar, va esa.
+            const propia =
+              medios[
+                `nosotros-${i + 1}` as
+                  | "nosotros-1"
+                  | "nosotros-2"
+                  | "nosotros-3"
+              ];
+            return propia
+              ? { src: propia, nombre: "Rosinelda" }
+              : { src: p?.imagenUrl ?? "", nombre: p?.nombre ?? "" };
+          })}
       />
 
       <div className="mt-6 mb-16">
         <Cinta
-          frases={[
-            "Fruta natural",
-            "Desde 1988",
-            "Copas generosas",
-            "Hecho en Ibarra",
-            "El placer de saborear",
-          ]}
+          frases={textos["cinta.frases"]
+            .split("\n")
+            .map((f) => f.trim())
+            .filter(Boolean)}
         />
       </div>
 
       {/* El más pedido */}
       {favorito && (
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 lg:grid-cols-2">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-20">
           <Sello
             id="sello-favorito"
             texto="El más pedido esta semana · ✦ · "
@@ -233,7 +313,7 @@ async function Portada() {
       )}
 
       {/* Sabores de hoy, en foto */}
-      <div className="mt-4 mb-12">
+      <div className="mt-8 mb-14">
         <CintaSabores sabores={sabores} />
       </div>
 
@@ -335,6 +415,19 @@ async function Portada() {
         className="-mt-px"
       />
 
+      <EnRedes
+        publicaciones={publicaciones}
+        perfiles={(
+          [
+            ["instagram", local.instagramUrl],
+            ["facebook", local.facebookUrl],
+            ["tiktok", local.tiktokUrl],
+          ] as const
+        )
+          .filter(([, url]) => url)
+          .map(([red, url]) => ({ red, url: url ?? "" }))}
+      />
+
       {/* Visítanos */}
       <section
         id="visitanos"
@@ -366,9 +459,9 @@ async function Portada() {
               </dd>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
-              {local.mapaConsulta && (
+              {destino && (
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(local.mapaConsulta)}`}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${destino}`}
                   target="_blank"
                   rel="noopener"
                   className="boton-principal"
@@ -383,11 +476,11 @@ async function Portada() {
               )}
             </div>
           </dl>
-          {local.mapaConsulta && (
+          {destino && (
             <div className="rotate-1 rounded-[2.5rem] bg-papel p-3 shadow-[0_30px_50px_-30px_rgb(61_28_12/0.5)]">
               <iframe
                 title="Mapa de Rosinelda en Ibarra"
-                src={`https://www.google.com/maps?q=${encodeURIComponent(local.mapaConsulta)}&output=embed`}
+                src={`https://www.google.com/maps?q=${destino}&z=17&output=embed`}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 className="aspect-[4/3] w-full rounded-[2rem] bg-crema-200"

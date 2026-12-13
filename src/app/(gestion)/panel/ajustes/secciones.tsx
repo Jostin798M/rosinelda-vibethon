@@ -29,6 +29,26 @@ export const SECCIONES_AJUSTES = [
     titulo: "Impuestos y facturación",
     descripcion: "IVA, razón social, RUC y numeración de facturas.",
   },
+  {
+    slug: "sitio",
+    titulo: "Textos del sitio web",
+    descripcion: "Portada, «Nosotros» y la cinta de frases.",
+  },
+  {
+    slug: "recursos",
+    titulo: "Imágenes y videos",
+    descripcion: "El video de la portada y las fotos del sitio.",
+  },
+  {
+    slug: "publicaciones",
+    titulo: "Publicaciones de redes",
+    descripcion: "Los posts que se muestran en el sitio.",
+  },
+  {
+    slug: "legales",
+    titulo: "Privacidad y términos",
+    descripcion: "Las políticas que se publican en el sitio.",
+  },
 ] as const;
 
 export type SeccionAjustes = (typeof SECCIONES_AJUSTES)[number]["slug"];
@@ -62,6 +82,32 @@ const TRAZOS: Record<SeccionAjustes, React.ReactNode> = {
     <>
       <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8Z" />
       <path d="m9.5 13.5 5-5M9.75 9h.01M14.25 13h.01" />
+    </>
+  ),
+  sitio: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <path d="M3 8.5h18M7 13h6M7 16h10" />
+    </>
+  ),
+  recursos: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.7" />
+      <path d="m21 15.5-5-5-9.5 9" />
+    </>
+  ),
+  publicaciones: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="3.8" />
+      <path d="M16.8 7.2h.01" />
+    </>
+  ),
+  legales: (
+    <>
+      <path d="M12 3.5 5 6v5.5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9V6Z" />
+      <path d="m9 12 2 2 4-4" />
     </>
   ),
 };
