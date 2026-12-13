@@ -81,6 +81,8 @@ export const TIPOS_PUBLICACION = [
 export type TipoPublicacion = (typeof TIPOS_PUBLICACION)[number];
 /** Fotos de una galería, contando la primera. */
 export const MAXIMO_FOTOS_GALERIA = 6;
+/** Cuántas publicaciones (las más recientes activas) salen en el sitio. */
+export const PUBLICACIONES_EN_SITIO = 12;
 export type Red = (typeof REDES)[number];
 
 export const publicacionRed = sqliteTable(

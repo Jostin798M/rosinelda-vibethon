@@ -8,6 +8,7 @@ import { Compartido } from "@/components/movimiento/compartido";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
 import { BotonSalir } from "@/components/panel/boton-salir";
+import { BotonSitio } from "@/components/panel/boton-sitio";
 import { MenuMovil } from "@/components/panel/menu-movil";
 import { MenuPanel } from "@/components/panel/menu-panel";
 import { NOMBRE_ROL, SECCIONES } from "@/components/panel/navegacion";
@@ -39,6 +40,7 @@ async function Usuario() {
       </div>
       <div className="flex items-center gap-2 lg:hidden">
         {/* Celular: modo oscuro y «Menú» arriba a la derecha. */}
+        <BotonSitio oscuro />
         <CampanaAvisos oscura />
         <BotonTema className="relative grid bg-white/10 text-leche" />
         <MenuMovil
@@ -139,6 +141,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
         <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10">
           <AvisoConexion />
           {/* Computador: modo oscuro arriba a la derecha. */}
+          <BotonSitio className="absolute top-6 right-36 z-20 hidden lg:inline-flex print:hidden" />
           <div className="absolute top-6 right-20 z-20 hidden lg:block print:hidden">
             <Suspense>
               <CampanaAvisos />

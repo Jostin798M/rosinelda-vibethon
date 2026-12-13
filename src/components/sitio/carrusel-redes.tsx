@@ -36,7 +36,7 @@ export function CarruselRedes({ children }: { children: React.ReactNode }) {
 
   // Ancho del difuminado: generoso, para que la tarjeta se desvanezca
   // poco a poco en vez de cortarse.
-  const ancho = "clamp(3rem, 14vw, 11rem)";
+  const ancho = "clamp(2.5rem, 12vw, 10rem)";
   const mascara = `linear-gradient(to right, ${bordes.inicio ? "transparent" : "#000"}, #000 ${ancho}, #000 calc(100% - ${ancho}), ${bordes.fin ? "transparent" : "#000"})`;
 
   return (
@@ -45,7 +45,7 @@ export function CarruselRedes({ children }: { children: React.ReactNode }) {
         ref={fila}
         onScroll={medir}
         style={{ maskImage: mascara, WebkitMaskImage: mascara }}
-        className="mx-[calc(50%-50vw)] snap-x snap-mandatory scroll-px-[max(1.25rem,calc(50vw-34.75rem))] overflow-x-auto px-[max(1.25rem,calc(50vw-34.75rem))] py-3 [scrollbar-width:none]"
+        className="mx-[calc(50%-50vw+0.75rem)] snap-x snap-mandatory scroll-px-[max(0.5rem,calc(50vw-35.5rem))] overflow-x-auto px-[max(0.5rem,calc(50vw-35.5rem))] py-3 [scrollbar-width:none]"
       >
         {children}
       </div>
