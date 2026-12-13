@@ -69,19 +69,21 @@ export function esPublicacion(red: Red, url: URL) {
   );
 }
 
+/** Enlace de una historia (Instagram o Facebook). */
+export function esHistoria(url: URL) {
+  return /^\/(s|stories)\//.test(url.pathname.toLowerCase());
+}
+
 /**
  * Qué tipo de publicación dice el enlace. Una galería no se nota en el
  * enlace (es igual a una foto): administración la marca al publicar.
  */
 export function tipoDe(red: Red, url: URL): TipoPublicacion {
   const ruta = url.pathname.toLowerCase();
-  if (red === "instagram") {
-    if (/^\/(s|stories)\//.test(ruta)) return "historia";
+  if (red === "instagram")
     return /^\/(?:[^/]+\/)?(reel|reels|tv)\//.test(ruta) ? "video" : "foto";
-  }
   if (red === "tiktok") return /\/photo\//.test(ruta) ? "galeria" : "video";
   if (url.hostname.toLowerCase() === "fb.watch") return "video";
-  if (/^\/stories\//.test(ruta)) return "historia";
   return /\/(videos|reel|watch)\b|^\/share\/[vr]\//.test(ruta)
     ? "video"
     : "foto";
@@ -100,6 +102,10 @@ export function redDe(enlace: string): { url: URL; red: Red } {
   const host = url.hostname.toLowerCase();
   for (const [red, hosts] of Object.entries(HOSTS_RED) as [Red, string[]][])
     if (deHost(host, hosts)) {
+      if (esHistoria(url))
+        throw new ErrorDeNegocio(
+          "Las historias no se pueden poner en el sitio: piden iniciar sesión y desaparecen a las 24 horas. Usa una publicación o un reel.",
+        );
       if (!esPublicacion(red, url))
         throw new ErrorDeNegocio(
           "Ese es el enlace del perfil, no de una publicación. Abre la publicación, toca «Compartir» › «Copiar enlace» y pégalo aquí.",
@@ -171,18 +177,6 @@ const AGENTE = "RosineldaSitio/1.0 (vista previa de publicaciones propias)";
 export async function leerVistaPrevia(enlace: string): Promise<VistaPrevia> {
   const { url, red } = redDe(enlace);
   const tipo = tipoDe(red, url);
-  // Las historias piden sesión y caducan a las 24 h: no hay vista previa.
-  if (tipo === "historia")
-    return {
-      red,
-      url: url.href,
-      imagenOrigen: null,
-      texto: null,
-      publicadaEn: null,
-      tipo,
-      aviso:
-        "Las historias no tienen vista previa (piden iniciar sesión y caducan). Sube una captura de la historia.",
-    };
   if (red === "tiktok") {
     const r = await fetch(
       `https://www.tiktok.com/oembed?url=${encodeURIComponent(url.href)}`,

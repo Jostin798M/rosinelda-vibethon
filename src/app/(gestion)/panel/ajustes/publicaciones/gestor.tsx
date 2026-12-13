@@ -178,7 +178,7 @@ export function GestorPublicaciones({
               <fieldset className="space-y-1.5">
                 <legend className="text-sm font-semibold">Qué es</legend>
                 <div className="flex flex-wrap gap-2">
-                  {(Object.keys(NOMBRE_TIPO) as TipoPublicacion[]).map((t) => (
+                  {(["foto", "video", "galeria"] as const).map((t) => (
                     <label
                       key={t}
                       className="cursor-pointer rounded-full border-2 border-chocolate/15 px-4 py-2 text-sm font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white has-focus-visible:outline-2"

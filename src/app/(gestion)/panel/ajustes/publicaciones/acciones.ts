@@ -13,7 +13,7 @@ import {
   type VistaPrevia,
 } from "@/datos/publicaciones";
 import { db } from "@/db";
-import { TIPOS_PUBLICACION, type TipoPublicacion } from "@/db/esquema";
+import type { TipoPublicacion } from "@/db/esquema";
 import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
 import { deDiaDeEcuador } from "@/lib/fechas";
 import { idsValidos } from "@/lib/ids";
@@ -77,9 +77,10 @@ export async function publicarAccion(
       };
     const imagen = subida ?? (await descargarImagen(origen));
     const pedido = String(f.get("tipo") ?? "");
-    const tipo = (TIPOS_PUBLICACION as readonly string[]).includes(pedido)
-      ? (pedido as TipoPublicacion)
-      : tipoDe(red, url);
+    // Las historias no se publican (piden sesión y caducan).
+    const tipo =
+      (["foto", "video", "galeria"] as const).find((t) => t === pedido) ??
+      tipoDe(red, url);
     const otras = f
       .getAll("otras")
       .filter((x): x is File => x instanceof File && x.size > 0);
