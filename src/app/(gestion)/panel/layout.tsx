@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CampanaAvisos } from "@/components/avisos/campana-avisos";
+import { AvisoConexion } from "@/components/estados/aviso-conexion";
 import { Compartido } from "@/components/movimiento/compartido";
 import { Escena } from "@/components/movimiento/escena";
 import { paso } from "@/components/movimiento/paso";
@@ -136,6 +137,7 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
           </Suspense>
         </aside>
         <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10">
+          <AvisoConexion />
           {/* Computador: modo oscuro arriba a la derecha. */}
           <div className="absolute top-6 right-20 z-20 hidden lg:block print:hidden">
             <Suspense>
