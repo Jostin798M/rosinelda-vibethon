@@ -5,6 +5,7 @@ import { VOLVER } from "@/components/movimiento/tipos";
 import { BotonTema } from "@/components/tema/boton-tema";
 import type { DatosDelSitio } from "@/datos/sitio";
 import { urlMedio } from "@/lib/medios";
+import { EnlaceInicio } from "./enlace-inicio";
 import { Goteo } from "./goteo";
 import { VolverArriba } from "./volver-arriba";
 
@@ -88,12 +89,9 @@ export function Marco({
               aria-label="Secciones"
               className="ml-auto flex items-center gap-5 font-semibold"
             >
-              <Link
-                href="/"
-                className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
-              >
+              <EnlaceInicio className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden">
                 Inicio
-              </Link>
+              </EnlaceInicio>
               <Link
                 href="/carta"
                 className="underline-offset-[6px] decoration-2 hover:underline"
