@@ -51,7 +51,9 @@ export function Marco({
               height={44}
               className="rounded-full ring-2 ring-leche/80 transition-[rotate] duration-500 group-hover:rotate-[-12deg]"
             />
-            <span className="font-titulo text-2xl">Rosinelda</span>
+            <span className="font-titulo text-2xl max-[430px]:sr-only">
+              Rosinelda
+            </span>
           </Link>
           <nav
             aria-label="Secciones"
@@ -62,6 +64,12 @@ export function Marco({
               className="underline-offset-[6px] decoration-2 hover:underline"
             >
               Carta
+            </Link>
+            <Link
+              href="/#nosotros"
+              className="underline-offset-[6px] decoration-2 hover:underline max-md:hidden"
+            >
+              Nosotros
             </Link>
             <Link
               href="/#promociones"

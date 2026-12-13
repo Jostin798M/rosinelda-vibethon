@@ -10,6 +10,7 @@ import {
   Frutas,
   Marco,
 } from "@/components/sitio/marco";
+import { Nosotros } from "@/components/sitio/nosotros";
 import { Sello } from "@/components/sitio/sello";
 import { SigueRaton } from "@/components/sitio/sigue-raton";
 import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
@@ -158,6 +159,15 @@ async function Portada() {
         variante={1}
         color="var(--color-fucsia-fondo)"
         className="-mt-px"
+      />
+
+      <Nosotros
+        anios={anios}
+        productos={categorias.reduce((t, c) => t + c.productos.length, 0)}
+        fotos={[favorito, ...todos]
+          .filter((p) => p?.imagenUrl)
+          .slice(0, 3)
+          .map((p) => ({ src: p?.imagenUrl ?? "", nombre: p?.nombre ?? "" }))}
       />
 
       <div className="mt-6 mb-16">
