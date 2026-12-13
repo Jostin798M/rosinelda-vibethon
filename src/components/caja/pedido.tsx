@@ -325,7 +325,7 @@ export function CatalogoCaja({
       {/* Las columnas salen del espacio real (no del ancho de pantalla):
           con el menú y el pedido al lado, en una tablet quedan dos
           tarjetas anchas en vez de tres angostas. */}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,calc(50%-0.4rem)),1fr))] gap-3">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,calc(50%-0.4rem)),1fr))] items-start gap-3">
         {verArmar && (
           <li>
             <button
@@ -350,7 +350,7 @@ export function CatalogoCaja({
                   />
                 </span>
               </span>
-              <span className="flex flex-1 items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
+              <span className="flex items-end justify-between gap-2 px-1.5 pt-2.5 pb-1">
                 <span className="min-w-0">
                   <span className="block leading-snug font-semibold">
                     Armar helado
@@ -574,6 +574,13 @@ function TarjetaCaja({
   const aviso = Boolean(
     agotado || incompleto?.length || porciones <= POCAS_PORCIONES,
   );
+  // Todo el estado va en la franja de abajo: así una tarjeta con aviso
+  // solo crece esa franja y las de una fila no quedan con huecos.
+  const estado = agotado
+    ? (motivo ?? "Agotado")
+    : incompleto?.length
+      ? `Sin ${enLista(incompleto)}`
+      : `Quedan ${porciones}`;
   return (
     <li className="@container relative [contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
       {/* Al pie de la tarjeta, debajo del precio (nunca sobre la foto): el
@@ -581,17 +588,14 @@ function TarjetaCaja({
       {aviso && (
         <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-10 flex items-center justify-between gap-2 border-t border-dashed border-chocolate/15 pt-2">
           <span
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${agotado ? "text-fucsia-texto" : "text-chocolate-700"}`}
+            title={estado}
+            className={`inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold ${agotado ? "text-fucsia-texto" : "text-chocolate-700"}`}
           >
             <span
               aria-hidden="true"
-              className={`size-2 rounded-full ${agotado ? "bg-fucsia-700" : incompleto?.length ? "bg-chocolate-600" : "bg-amarillo"}`}
+              className={`size-2 shrink-0 rounded-full ${agotado ? "bg-fucsia-700" : incompleto?.length ? "bg-chocolate-600" : "bg-amarillo"}`}
             />
-            {agotado
-              ? "Agotado"
-              : incompleto?.length
-                ? "Incompleto"
-                : `Quedan ${porciones}`}
+            <span className="truncate">{estado}</span>
           </span>
           {(agotado || porciones <= POCAS_PORCIONES) && (
             <PedirReposicion
@@ -660,16 +664,6 @@ function TarjetaCaja({
             ) : (
               <span className="text-sm text-chocolate-600 tabular-nums">
                 {formatearDolares(p.precioCentavos)}
-              </span>
-            )}
-            {motivo && (
-              <span className="mt-1 block text-xs leading-snug font-semibold text-fucsia-700">
-                {motivo}
-              </span>
-            )}
-            {incompleto && incompleto.length > 0 && (
-              <span className="mt-1 block text-xs leading-snug font-semibold text-chocolate-600">
-                Se vende sin {enLista(incompleto)}
               </span>
             )}
           </span>
