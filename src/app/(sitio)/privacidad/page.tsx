@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { PaginaLegal } from "@/components/sitio/pagina-legal";
+import { metadatosDePagina } from "@/lib/sitio-url";
 
-export const metadata = {
-  title: "Política de privacidad",
-  description:
+export const metadata = metadatosDePagina({
+  ruta: "/privacidad",
+  titulo: "Política de privacidad",
+  descripcion:
     "Qué datos personales recoge Rosinelda, para qué los usa y cómo pedir que los corrijamos o los borremos.",
-  alternates: { canonical: "/privacidad" },
-};
+});
 
 export default function Privacidad() {
   return (

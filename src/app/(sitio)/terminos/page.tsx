@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { PaginaLegal } from "@/components/sitio/pagina-legal";
+import { metadatosDePagina } from "@/lib/sitio-url";
 
-export const metadata = {
-  title: "Términos y condiciones",
-  description:
+export const metadata = metadatosDePagina({
+  ruta: "/terminos",
+  titulo: "Términos y condiciones",
+  descripcion:
     "Cómo funciona el sitio de Rosinelda: precios, promociones, pedidos por WhatsApp y uso del contenido.",
-  alternates: { canonical: "/terminos" },
-};
+});
 
 export default function Terminos() {
   return (

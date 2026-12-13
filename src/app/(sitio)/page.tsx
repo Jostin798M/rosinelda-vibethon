@@ -25,6 +25,9 @@ import { formatearDolares } from "@/lib/dinero";
 import { MEDIOS_URL, urlMedio } from "@/lib/medios";
 import { URL_SITIO } from "@/lib/sitio-url";
 
+/** La portada es la dirección oficial del sitio. */
+export const metadata = { alternates: { canonical: "/" } };
+
 export default function Inicio() {
   return (
     <Escena>

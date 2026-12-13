@@ -7,13 +7,14 @@ import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
 import { datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { MEDIOS_URL } from "@/lib/medios";
+import { metadatosDePagina } from "@/lib/sitio-url";
 
-export const metadata = {
-  title: "Carta",
-  description:
+export const metadata = metadatosDePagina({
+  ruta: "/carta",
+  titulo: "Carta",
+  descripcion:
     "La carta completa de Rosinelda: copas, helados de fruta natural, frutería, bebidas, café, crepes y waffles, con precios del día.",
-  alternates: { canonical: "/carta" },
-};
+});
 
 export default function PaginaCarta() {
   return (

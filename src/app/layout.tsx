@@ -39,7 +39,6 @@ export const metadata: Metadata = {
     "cafetería Ibarra",
     "Rosinelda",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "es_EC",

@@ -15,7 +15,7 @@ import { FormularioIngreso } from "./formulario-ingreso";
 import { LogoVivo } from "./logo-vivo";
 
 export const metadata: Metadata = {
-  title: "Ingreso del personal · Rosinelda",
+  title: "Ingreso del personal",
   robots: { index: false, follow: false },
 };
 
