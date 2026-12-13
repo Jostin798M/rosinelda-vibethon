@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { rechazarPedidoWebAccion } from "@/app/(gestion)/panel/caja/pedidos-web-acciones";
+import {
+  aprobarPedidoWebAccion,
+  rechazarPedidoWebAccion,
+} from "@/app/(gestion)/panel/caja/pedidos-web-acciones";
 import type { PedidoWebPendiente } from "@/datos/pedidos-web";
 import { formatearDolares } from "@/lib/dinero";
 import { ENTREGAS, enlaceWhatsApp, textoDePara } from "@/lib/pedido-web";
@@ -26,16 +28,16 @@ const listaDe = (p: PedidoWebPendiente) =>
     )
     .join(", ");
 
-/** Mensaje de WhatsApp para confirmarle al cliente que su pedido se recibió. */
+/** Mensaje de WhatsApp: el pago se confirmó y el pedido ya se prepara. */
 function textoConfirmacion(p: PedidoWebPendiente) {
   const cuando = p.programadaPara
     ? ` para ${textoDePara(+new Date(p.programadaPara))}`
     : "";
   return [
-    `Hola, ${p.nombre}. Te escribimos de Rosinelda: recibimos tu pedido (${listaDe(p)}).`,
+    `Hola, ${p.nombre}. Te escribimos de Rosinelda: confirmamos tu transferencia y tu pedido (${listaDe(p)}) ya está en preparación.`,
     p.entrega === "retiro"
-      ? `Te esperamos en el local${cuando}; pagas con ${p.metodoPago} al retirarlo.`
-      : `Lo llevamos a ${p.direccion ?? "tu dirección"}${cuando}; pagas con ${p.metodoPago} al recibirlo. Te confirmamos el costo del envío.`,
+      ? `Te esperamos en el local${cuando}.`
+      : `Lo llevamos a ${p.direccion ?? "tu dirección"}${cuando}.`,
     `Puedes ver cómo va aquí: ${location.origin}/pedido/${p.clave}`,
   ].join("\n\n");
 }
@@ -60,9 +62,11 @@ export function BandejaPedidosWeb() {
   const [rechazando, setRechazando] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Recién rechazado: el enlace para avisarle al cliente por WhatsApp.
-  const [avisar, setAvisar] = useState<{ nombre: string; url: string } | null>(
-    null,
-  );
+  const [avisar, setAvisar] = useState<{
+    nombre: string;
+    url: string;
+    aprobado: boolean;
+  } | null>(null);
   const [enCurso, iniciar] = useTransition();
   const dialogo = useRef<HTMLDialogElement>(null);
 
@@ -101,6 +105,21 @@ export function BandejaPedidosWeb() {
       setAvisar({
         nombre: p.nombre,
         url: enlaceWhatsApp(p.telefono, textoRechazo(p, motivo.trim())),
+        aprobado: false,
+      });
+    });
+  }
+
+  function aprobar(p: PedidoWebPendiente) {
+    setError(null);
+    iniciar(async () => {
+      const r = await aprobarPedidoWebAccion(p.id);
+      if (!r.ok) return setError(r.mensaje);
+      setPedidos(r.pedidos);
+      setAvisar({
+        nombre: p.nombre,
+        url: enlaceWhatsApp(p.telefono, textoConfirmacion(p)),
+        aprobado: true,
       });
     });
   }
@@ -138,8 +157,8 @@ export function BandejaPedidosWeb() {
                 Pedidos de la web
               </h2>
               <p className="mt-1 text-sm text-chocolate-600">
-                Cárgalo en la caja y cóbralo como siempre, al retirar o al
-                entregar.
+                Transferencias por revisar. Mira el comprobante: si el monto
+                cuadra, apruébalo y pasa a preparación.
               </p>
             </div>
             <button
@@ -153,7 +172,9 @@ export function BandejaPedidosWeb() {
           {avisar && (
             <output className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amarillo/40 px-4 py-3">
               <p className="font-semibold">
-                Rechazado. Avísale a {avisar.nombre}.
+                {avisar.aprobado
+                  ? `Aprobado: ya está en preparación. Avísale a ${avisar.nombre}.`
+                  : `Rechazado. Avísale a ${avisar.nombre}.`}
               </p>
               <a
                 href={avisar.url}
@@ -162,7 +183,9 @@ export function BandejaPedidosWeb() {
                 onClick={() => setAvisar(null)}
                 className="boton-whatsapp h-11 text-sm"
               >
-                Avisarle por WhatsApp
+                {avisar.aprobado
+                  ? "Confirmarle por WhatsApp"
+                  : "Avisarle por WhatsApp"}
               </a>
             </output>
           )}
@@ -202,13 +225,33 @@ export function BandejaPedidosWeb() {
                     {p.direccion}
                   </p>
                 )}
-                <p className="mt-2 text-sm break-words">
-                  {listaDe(p)}
-                  <span className="text-chocolate-600 tabular-nums">
-                    {" · "}
-                    {formatearDolares(p.totalCentavos)} más IVA
-                  </span>
+                <p className="mt-2 text-sm break-words">{listaDe(p)}</p>
+                <p className="mt-1 text-sm">
+                  Debe transferir{" "}
+                  <strong className="tabular-nums">
+                    {p.aPagarCentavos != null
+                      ? formatearDolares(p.aPagarCentavos)
+                      : `${formatearDolares(p.totalCentavos)} más IVA`}
+                  </strong>
                 </p>
+                {p.comprobanteUrl && (
+                  <a
+                    href={p.comprobanteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 block w-fit"
+                  >
+                    {/* biome-ignore lint/performance/noImgElement: vista previa del comprobante subido, sin optimizar */}
+                    <img
+                      src={p.comprobanteUrl}
+                      alt={`Comprobante de la transferencia de ${p.nombre}`}
+                      className="max-h-64 w-auto rounded-xl bg-white object-contain shadow-[0_0_0_1px_rgb(61_28_12/0.12)]"
+                    />
+                    <span className="mt-1 block text-xs font-semibold text-fucsia-700">
+                      Ver en grande
+                    </span>
+                  </a>
+                )}
                 {rechazando === p.id ? (
                   <form
                     className="mt-3 space-y-2"
@@ -246,21 +289,14 @@ export function BandejaPedidosWeb() {
                   </form>
                 ) : (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Link
-                      href={`/panel/caja?web=${p.clave}`}
-                      onClick={() => dialogo.current?.close()}
-                      className="inline-flex h-11 items-center rounded-full bg-cacao px-4 text-sm font-semibold text-leche"
+                    <button
+                      type="button"
+                      disabled={enCurso}
+                      onClick={() => aprobar(p)}
+                      className="inline-flex h-11 items-center rounded-full bg-cacao px-4 text-sm font-semibold text-leche disabled:opacity-60"
                     >
-                      Cargar en la caja
-                    </Link>
-                    <a
-                      href={enlaceWhatsApp(p.telefono, textoConfirmacion(p))}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="boton-whatsapp h-11 text-sm"
-                    >
-                      Confirmar por WhatsApp
-                    </a>
+                      Aprobar pago
+                    </button>
                     <button
                       type="button"
                       onClick={() => {

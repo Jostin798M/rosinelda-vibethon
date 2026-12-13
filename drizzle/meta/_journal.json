@@ -225,6 +225,13 @@
       "when": 1797197789900,
       "tag": "0031_pedido_web_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797198676452,
+      "tag": "0032_pedido_web_comprobante",
+      "breakpoints": true
     }
   ]
 }

@@ -36,6 +36,10 @@ export type NuevoPedidoWeb = {
   referencia?: string | null;
   ubicacion?: string | null;
   nota?: string | null;
+  /** Foto del comprobante ya subida (transferencia). */
+  comprobanteUrl?: string | null;
+  /** Total con IVA que se cobra (lo calcula quien registra el pago). */
+  aPagarCentavos?: number | null;
 };
 
 const corto = (x: string | null | undefined, max = 200) => {
@@ -150,6 +154,9 @@ export async function crearPedidoWeb(db: DbOTx, p: NuevoPedidoWeb) {
       entrega: p.entrega,
       programadaPara: p.programadaPara ? new Date(p.programadaPara) : null,
       metodoPago: p.metodoPago,
+      comprobanteUrl:
+        p.metodoPago === "transferencia" ? (p.comprobanteUrl ?? null) : null,
+      aPagarCentavos: p.aPagarCentavos ?? null,
       nombre,
       telefono,
       direccion: p.entrega === "domicilio" ? direccion : null,
@@ -169,24 +176,35 @@ export async function crearPedidoWeb(db: DbOTx, p: NuevoPedidoWeb) {
 
 /** Lo que espera en la bandeja de la caja, del más antiguo al más nuevo. */
 export async function pedidosWebPendientes(db: DbOTx) {
-  return db
-    .select({
-      id: pedidoWeb.id,
-      clave: pedidoWeb.clave,
-      entrega: pedidoWeb.entrega,
-      programadaPara: pedidoWeb.programadaPara,
-      metodoPago: pedidoWeb.metodoPago,
-      nombre: pedidoWeb.nombre,
-      telefono: pedidoWeb.telefono,
-      direccion: pedidoWeb.direccion,
-      lineas: pedidoWeb.lineas,
-      totalCentavos: pedidoWeb.totalCentavos,
-      creadoEn: pedidoWeb.creadoEn,
-    })
-    .from(pedidoWeb)
-    .where(eq(pedidoWeb.estado, "recibido"))
-    .orderBy(asc(pedidoWeb.creadoEn))
-    .limit(EN_BANDEJA);
+  return (
+    db
+      .select({
+        id: pedidoWeb.id,
+        clave: pedidoWeb.clave,
+        entrega: pedidoWeb.entrega,
+        programadaPara: pedidoWeb.programadaPara,
+        metodoPago: pedidoWeb.metodoPago,
+        comprobanteUrl: pedidoWeb.comprobanteUrl,
+        aPagarCentavos: pedidoWeb.aPagarCentavos,
+        nombre: pedidoWeb.nombre,
+        telefono: pedidoWeb.telefono,
+        direccion: pedidoWeb.direccion,
+        lineas: pedidoWeb.lineas,
+        totalCentavos: pedidoWeb.totalCentavos,
+        creadoEn: pedidoWeb.creadoEn,
+      })
+      .from(pedidoWeb)
+      // Los pagados con tarjeta ya pasaron a preparación: aquí solo esperan
+      // las transferencias, para revisar el comprobante.
+      .where(
+        and(
+          eq(pedidoWeb.estado, "recibido"),
+          eq(pedidoWeb.metodoPago, "transferencia"),
+        ),
+      )
+      .orderBy(asc(pedidoWeb.creadoEn))
+      .limit(EN_BANDEJA)
+  );
 }
 
 export type PedidoWebPendiente = Awaited<
@@ -284,6 +302,7 @@ export async function seguimientoPedidoWeb(db: DbOTx, clave: string) {
       entrega: pedidoWeb.entrega,
       programadaPara: pedidoWeb.programadaPara,
       metodoPago: pedidoWeb.metodoPago,
+      aPagarCentavos: pedidoWeb.aPagarCentavos,
       nombre: pedidoWeb.nombre,
       lineas: pedidoWeb.lineas,
       totalCentavos: pedidoWeb.totalCentavos,

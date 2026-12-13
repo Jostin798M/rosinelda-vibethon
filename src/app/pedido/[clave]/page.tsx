@@ -127,15 +127,21 @@ async function Pedido({
         </ul>
         <p className="mt-3 flex items-baseline justify-between gap-4 border-t border-chocolate/15 pt-3">
           <span className="font-semibold">
-            {p.cobradoTotal != null ? "Total cobrado" : "Total según la carta"}
-            {p.cobradoTotal == null && (
-              <span className="block text-sm font-normal text-chocolate-600">
-                más IVA, que se suma al cobrar
-              </span>
-            )}
+            {p.cobradoTotal != null
+              ? "Total pagado"
+              : p.aPagarCentavos != null
+                ? "Total a pagar"
+                : "Total según la carta"}
+            <span className="block text-sm font-normal text-chocolate-600">
+              {p.cobradoTotal != null || p.aPagarCentavos != null
+                ? "IVA incluido"
+                : "más IVA"}
+            </span>
           </span>
           <span className="font-titulo text-3xl tabular-nums">
-            {formatearDolares(p.cobradoTotal ?? p.totalCentavos)}
+            {formatearDolares(
+              p.cobradoTotal ?? p.aPagarCentavos ?? p.totalCentavos,
+            )}
           </span>
         </p>
       </section>
@@ -158,7 +164,9 @@ async function Pedido({
 function titulo(p: SeguimientoPedidoWeb) {
   switch (p.paso) {
     case "recibido":
-      return "Recibimos tu pedido";
+      return p.metodoPago === "transferencia"
+        ? "Revisando tu transferencia"
+        : "Recibimos tu pedido";
     case "preparando":
       return "Lo estamos preparando";
     case "listo":
@@ -174,11 +182,13 @@ function bajada(p: SeguimientoPedidoWeb) {
   const numero = p.numero ? ` Es el número ${p.numero}.` : "";
   switch (p.paso) {
     case "recibido":
-      return p.entrega === "retiro"
-        ? "La caja lo tiene. Pagas al retirarlo."
-        : "La caja lo tiene. Pagas al recibirlo; si hace falta, te llamamos.";
+      return p.metodoPago === "transferencia"
+        ? "La caja está mirando tu comprobante. Cuando lo confirme, pasa a preparación y te avisamos por WhatsApp."
+        : "La caja ya lo tiene.";
     case "preparando":
-      return `Ya está cobrado y en preparación.${numero}`;
+      return p.programadaPara && +p.programadaPara > Date.now()
+        ? `Ya está pagado. Lo tendremos listo para ${textoDePara(+p.programadaPara)}.${numero}`
+        : `Ya está pagado y en preparación.${numero}`;
     case "listo":
       return p.entrega === "retiro"
         ? `Pasa por el mostrador.${numero}`
