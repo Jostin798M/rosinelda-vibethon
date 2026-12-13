@@ -41,7 +41,8 @@
   --color-leche: #fff7ec;
   /* Fondo fucsia con letra clara encima: 5,6:1, pasa AA en cualquier tema. */
   --color-fucsia-fondo: #c0145f;
-  --color-celeste-suave: #d6eef8;
+  /* Franja de promociones: vainilla (texto 12,7:1) y en oscuro caramelo (11,8:1). */
+  --color-franja-promo: #fde9ad;
   /* Fucsia para letra chica sobre el fondo de la página (5,6:1 y 6,1:1). */
   --color-fucsia-texto: #c0145f;
   --filo-goteo: rgb(255 255 255 / 0.4);
@@ -76,7 +77,7 @@
     --color-serie-2: #5b9be0;
     --color-serie-3: #c08f00;
     --color-cacao: #0f0703;
-    --color-celeste-suave: #13303c;
+    --color-franja-promo: #33230d;
     --color-fucsia-texto: #ec5f9c;
     /* La portada también se oscurece: así el cambio de tema se ve en ella. */
     --color-fucsia-fondo: #8a1047;
@@ -1249,4 +1250,76 @@ html:has(.sitio-publico)::-webkit-scrollbar {
 }
 .caramelo:active .caramelo-dulce {
   scale: 0.9;
+}
+
+/* La ficha del producto entra con un pequeño rebote. */
+@media (prefers-reduced-motion: no-preference) {
+  .ficha[open] {
+    animation: ficha-entra 450ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .ficha[open]::backdrop {
+    animation: ficha-velo 300ms ease-out;
+  }
+  @keyframes ficha-entra {
+    from {
+      opacity: 0;
+      scale: 0.85;
+      translate: 0 40px;
+    }
+  }
+  @keyframes ficha-velo {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Pantalla de carga inicial del sitio (ver CargaInicial). */
+html[data-carga="saltar"] .carga-sitio,
+html[data-carga="lista"] .carga-sitio {
+  display: none;
+}
+html[data-carga="saliendo"] .carga-sitio {
+  pointer-events: none;
+  translate: 0 calc(-100% - 25vw);
+  transition: translate 900ms cubic-bezier(0.7, 0, 0.3, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .carga-logo {
+    animation: carga-rebota 900ms cubic-bezier(0.3, 1.6, 0.5, 1) infinite
+      alternate;
+  }
+  @keyframes carga-rebota {
+    from {
+      translate: 0 0;
+      rotate: -6deg;
+    }
+    to {
+      translate: 0 -14px;
+      rotate: 6deg;
+    }
+  }
+  .carga-gota {
+    animation: carga-gota 900ms ease-in infinite;
+  }
+  @keyframes carga-gota {
+    0% {
+      translate: 0 -10px;
+      opacity: 0;
+    }
+    40% {
+      opacity: 1;
+    }
+    100% {
+      translate: 0 14px;
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-carga="saliendo"] .carga-sitio {
+    translate: none;
+    opacity: 0;
+    transition: opacity 400ms;
+  }
 }

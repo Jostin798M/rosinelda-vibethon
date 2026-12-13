@@ -135,7 +135,7 @@ export function Nosotros({
       </div>
 
       {/* Lo que nos importa */}
-      <ul className="mt-16 grid gap-6 sm:grid-cols-3">
+      <ul className="mt-16 grid gap-6 lg:grid-cols-3">
         {pilares.map((p) => (
           <li
             key={p.titulo}

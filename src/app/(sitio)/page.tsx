@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
+import { AbreFicha } from "@/components/sitio/ficha";
 import { Goteo } from "@/components/sitio/goteo";
 import {
   enlaceTelefono,
@@ -66,9 +67,10 @@ async function Portada() {
 
   // Primero los destacados en el panel; si faltan, se completa con lo que
   // hoy hay en la vitrina, para llenar filas de cuatro.
-  const todos = categorias
-    .flatMap((c) => c.productos)
-    .filter((p) => p.id !== favorito?.id && p.imagenUrl);
+  const todosLosProductos = categorias.flatMap((c) => c.productos);
+  const todos = todosLosProductos.filter(
+    (p) => p.id !== favorito?.id && p.imagenUrl,
+  );
   const destacados = [
     ...todos.filter((p) => p.destacado),
     ...todos.filter((p) => !p.destacado && p.estado !== "agotado"),
@@ -79,12 +81,12 @@ async function Portada() {
       {/* Portada fucsia que se derrite */}
       <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
         <Frutas />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:gap-12 lg:pt-16">
           <div>
             <p className="palabra font-semibold tracking-[0.2em] text-leche/90 uppercase">
               Ibarra · desde 1988
             </p>
-            <h1 className="mt-4 text-[clamp(3.4rem,9vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
+            <h1 className="mt-4 text-[clamp(3.2rem,8.5vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
               <span className="palabra [--i:1]">El</span>{" "}
               <span className="palabra [--i:2]">placer</span>{" "}
               <span className="palabra [--i:3]">de</span>{" "}
@@ -128,7 +130,7 @@ async function Portada() {
               </p>
             )}
           </div>
-          <div className="profundo relative mx-auto w-full max-w-md [--prof:-0.6]">
+          <div className="profundo relative mx-auto w-full max-w-[16rem] [--prof:-0.6] sm:max-w-xs lg:max-w-md">
             <video
               autoPlay
               muted
@@ -146,10 +148,10 @@ async function Portada() {
             <Sello
               id="sello-portada"
               texto="Fruta natural · Hecho en Ibarra · "
-              className="absolute -bottom-6 -left-8 size-36 rounded-full bg-amarillo text-cacao shadow-lg sm:size-40"
+              className="absolute -bottom-5 -left-3 size-28 rounded-full bg-amarillo text-cacao shadow-lg sm:-left-8 sm:size-32 lg:-bottom-6 lg:size-40"
             >
               <p className="text-center leading-none">
-                <span className="block font-titulo text-5xl font-black">
+                <span className="block font-titulo text-4xl font-black lg:text-5xl">
                   {anios}
                 </span>
                 <span className="text-sm font-bold">años</span>
@@ -244,7 +246,7 @@ async function Portada() {
               Ver toda la carta
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 min-[340px]:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {destacados.map((p) => (
               <TarjetaProducto key={p.id} p={p} mediosUrl={MEDIOS_URL} />
             ))}
@@ -253,11 +255,11 @@ async function Portada() {
       )}
 
       {/* Promociones, en una franja celeste que se derrite */}
-      <section id="promociones" className="mt-10 scroll-mt-16 bg-celeste-suave">
+      <section id="promociones" className="mt-10 scroll-mt-16 bg-franja-promo">
         <Goteo
           variante={2}
           color="var(--color-crema)"
-          hacia="var(--color-celeste-suave)"
+          hacia="var(--color-franja-promo)"
           className="-mt-px"
         />
         <div className="mx-auto max-w-6xl px-5 pt-6 pb-10">
@@ -266,36 +268,52 @@ async function Portada() {
           </h2>
           {promociones.length ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {promociones.map((p, i) => (
-                <div
-                  key={p.id}
-                  className={`factura-sombra ${i % 2 ? "rotate-1" : "-rotate-1"}`}
-                >
-                  <article className="factura-papel bg-papel p-6 pb-10">
-                    {p.etiqueta && (
-                      <p className="inline-block -rotate-2 rounded-full bg-fucsia px-3 py-0.5 text-sm font-bold text-white">
-                        {p.etiqueta}
-                      </p>
-                    )}
-                    <h3 className="mt-3 text-3xl font-black">{p.titulo}</h3>
-                    {p.descripcion && (
-                      <p className="mt-2 text-chocolate-600">{p.descripcion}</p>
-                    )}
-                    {p.tipo === "precio" && p.precioPromoCentavos != null && (
-                      <p className="mt-4 tabular-nums">
-                        {p.productoPrecio != null && (
-                          <s className="mr-2 text-chocolate-600">
-                            {formatearDolares(p.productoPrecio)}
-                          </s>
-                        )}
-                        <span className="font-titulo text-4xl font-black text-fucsia-texto">
-                          {formatearDolares(p.precioPromoCentavos)}
-                        </span>
-                      </p>
-                    )}
-                  </article>
-                </div>
-              ))}
+              {promociones.map((p, i) => {
+                const tarjeta = (
+                  <div
+                    key={p.id}
+                    className={`factura-sombra ${i % 2 ? "rotate-1" : "-rotate-1"}`}
+                  >
+                    <article className="factura-papel bg-papel p-6 pb-10">
+                      {p.etiqueta && (
+                        <p className="inline-block -rotate-2 rounded-full bg-fucsia px-3 py-0.5 text-sm font-bold text-white">
+                          {p.etiqueta}
+                        </p>
+                      )}
+                      <h3 className="mt-3 text-3xl font-black">{p.titulo}</h3>
+                      {p.descripcion && (
+                        <p className="mt-2 text-chocolate-600">
+                          {p.descripcion}
+                        </p>
+                      )}
+                      {p.tipo === "precio" && p.precioPromoCentavos != null && (
+                        <p className="mt-4 tabular-nums">
+                          {p.productoPrecio != null && (
+                            <s className="mr-2 text-chocolate-600">
+                              {formatearDolares(p.productoPrecio)}
+                            </s>
+                          )}
+                          <span className="font-titulo text-4xl font-black text-fucsia-texto">
+                            {formatearDolares(p.precioPromoCentavos)}
+                          </span>
+                        </p>
+                      )}
+                    </article>
+                  </div>
+                );
+                // Si la promoción es de un producto, al tocarla se abre su
+                // ficha con los ingredientes.
+                const prod = todosLosProductos.find(
+                  (x) => x.id === p.productoId,
+                );
+                return prod ? (
+                  <AbreFicha key={p.id} p={prod} mediosUrl={MEDIOS_URL}>
+                    {tarjeta}
+                  </AbreFicha>
+                ) : (
+                  <div key={p.id}>{tarjeta}</div>
+                );
+              })}
             </div>
           ) : (
             <p className="max-w-lg text-xl text-chocolate-700">
@@ -307,7 +325,7 @@ async function Portada() {
       </section>
       <Goteo
         variante={3}
-        color="var(--color-celeste-suave)"
+        color="var(--color-franja-promo)"
         className="-mt-px"
       />
 

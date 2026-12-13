@@ -191,7 +191,7 @@ export function Frutas() {
   const frutas = [
     {
       f: "fresa",
-      c: "top-[8%] left-[2%] w-28 [--vel:1.6] [--giro:-25deg] [--prof:2.2] [--ritmo:5s] max-sm:top-[3%] max-sm:right-2 max-sm:left-auto max-sm:w-16",
+      c: "top-[8%] left-[2%] w-28 [--vel:1.6] [--giro:-25deg] [--prof:2.2] [--ritmo:5s] max-lg:top-[3%] max-lg:right-2 max-lg:left-auto max-lg:w-16",
     },
     {
       f: "kiwi",
