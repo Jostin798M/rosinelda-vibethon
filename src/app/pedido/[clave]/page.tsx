@@ -45,7 +45,7 @@ export default function PaginaPedido({ params }: PageProps<"/pedido/[clave]">) {
             <span className="font-titulo text-2xl">Rosinelda</span>
           </Link>
           <div className="ml-auto">
-            <BotonTema />
+            <BotonTema className="relative grid bg-white/15 text-leche" />
           </div>
         </div>
       </header>
