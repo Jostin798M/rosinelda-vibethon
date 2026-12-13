@@ -7,10 +7,10 @@ import {
   Campo,
   Seccion,
 } from "@/components/ui/formulario";
+import { SelectorMapa } from "@/components/ui/selector-mapa";
 import type { SeccionFormulario } from "@/datos/ajustes";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { guardarAjustesAccion } from "./acciones";
-import { SelectorMapa } from "./selector-mapa";
 
 export type ValoresAjustes = Record<string, string>;
 

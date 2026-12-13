@@ -10,19 +10,28 @@ import {
   type ProductoCaja,
   usePedido,
 } from "@/components/caja/pedido";
+import {
+  AvisoPedidoWeb,
+  type PedidoWeb,
+  usePedidoWeb,
+} from "@/components/caja/pedido-web";
 import { Flotante } from "@/components/ui/flotante";
 import type { CuentaBancaria } from "@/datos/cuentas-bancarias";
 import { calcularTotales, formatearDolares } from "@/lib/dinero";
+import { ENTREGAS } from "@/lib/pedido-web";
 import { cobrarVentaRapida } from "./acciones";
 
 export function VentaRapida({
   productos,
   ivaBp,
   cuentas,
+  pedidoWeb = null,
 }: {
   productos: ProductoCaja[];
   ivaBp: number;
   cuentas: CuentaBancaria[];
+  /** El pedido que llegó por el enlace de WhatsApp, si vino uno. */
+  pedidoWeb?: PedidoWeb | null;
 }) {
   const pedido = usePedido();
   const [cobrando, setCobrando] = useState(false);
@@ -30,6 +39,11 @@ export function VentaRapida({
   // Una referencia por pedido: si se reintenta o se hace doble clic, no se cobra dos veces.
   const [pedidoRef, setPedidoRef] = useState(() => crypto.randomUUID());
   const [nota, setNota] = useState("");
+  const web = usePedidoWeb(pedidoWeb, productos, (lineas, entrega) => {
+    pedido.cargar(lineas);
+    setNota(`Pedido por WhatsApp · ${ENTREGAS[entrega]}`);
+    setPedidoRef(crypto.randomUUID());
+  });
 
   const porId = new Map(productos.map((p) => [p.id, p]));
   const lineas = pedido.lineas.flatMap((l) => {
@@ -124,12 +138,17 @@ export function VentaRapida({
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:pb-0">
-      <CatalogoCaja
-        productos={productos}
-        lineas={pedido.lineas}
-        alAgregar={pedido.agregar}
-        alArmar={pedido.agregarHelado}
-      />
+      <div className="min-w-0">
+        {web.aviso && (
+          <AvisoPedidoWeb aviso={web.aviso} alCerrar={web.cerrarAviso} />
+        )}
+        <CatalogoCaja
+          productos={productos}
+          lineas={pedido.lineas}
+          alAgregar={pedido.agregar}
+          alArmar={pedido.agregarHelado}
+        />
+      </div>
       {/*
         Un solo panel: en computador queda fijo a la derecha; en celular
         sube desde la barra de abajo cuando se toca.

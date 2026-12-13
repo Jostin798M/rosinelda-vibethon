@@ -1,7 +1,20 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { renderSVG } from "uqr";
 import { formatearDolares } from "@/lib/dinero";
+import { ENTREGAS, type Entrega, rutaDePedido } from "@/lib/pedido-web";
+import { CuandoPedido } from "./cuando-pedido";
+
+// El mapa (Leaflet) solo se descarga si eligen domicilio.
+const SelectorMapa = dynamic(
+  () => import("@/components/ui/selector-mapa").then((m) => m.SelectorMapa),
+  {
+    ssr: false,
+    loading: () => <div className="h-56 rounded-2xl bg-white/60" />,
+  },
+);
 
 /**
  * «Arma tu pedido y envíalo por WhatsApp».
@@ -96,14 +109,48 @@ export function cambiarCantidad(
 const totalDe = (items: ItemPedido[]) =>
   items.reduce((s, x) => s + x.precioCentavos * x.cantidad, 0);
 
-/** El texto que se envía por WhatsApp. */
-export function mensajeDePedido(items: ItemPedido[], nota: string) {
+export type DatosEntrega = {
+  entrega: Entrega;
+  nombre: string;
+  direccion: string;
+  referencia: string;
+  ubicacion: string;
+  cuando: string;
+  nota: string;
+};
+
+/** El texto que se envía por WhatsApp, con el enlace para la caja al final. */
+export function mensajeDePedido(
+  items: ItemPedido[],
+  d: DatosEntrega,
+  enlaceCaja: string,
+) {
   const lineas = items.map(
     (x) =>
       `• ${x.cantidad} × ${x.nombre} (${formatearDolares(x.precioCentavos)} c/u)`,
   );
-  const extra = nota.trim() ? `\n\nNota: ${nota.trim()}` : "";
-  return `Hola, Rosinelda. Quisiera pedir:\n${lineas.join("\n")}\n\nTotal según la carta: ${formatearDolares(totalDe(items))}${extra}\n\n¿Me confirman si está disponible?`;
+  const partes = [
+    `Hola, Rosinelda. Quisiera pedir:\n${lineas.join("\n")}`,
+    `Total según la carta: ${formatearDolares(totalDe(items))}`,
+    [
+      `Entrega: ${ENTREGAS[d.entrega]}`,
+      d.cuando && `Para: ${d.cuando}`,
+      d.nombre.trim() && `A nombre de: ${d.nombre.trim()}`,
+      d.entrega === "domicilio" &&
+        d.direccion.trim() &&
+        `Dirección: ${d.direccion.trim()}`,
+      d.entrega === "domicilio" &&
+        d.referencia.trim() &&
+        `Referencia: ${d.referencia.trim()}`,
+      d.entrega === "domicilio" && d.ubicacion && `Ubicación: ${d.ubicacion}`,
+      d.nota.trim() && `Nota: ${d.nota.trim()}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    "¿Me confirman si está disponible?",
+    `Para la caja: ${enlaceCaja}`,
+  ];
+  return partes.join("\n\n");
 }
 
 /** Dentro de la ficha: agregar el producto o cambiar cuántos van. */
@@ -191,18 +238,64 @@ function Contador({
  * El botón flotante «Mi pedido» (abajo a la izquierda, lejos del botón
  * Arriba) y la hoja con el detalle para enviarlo por WhatsApp.
  */
-export function MiPedido({ whatsapp }: { whatsapp: string | null }) {
+export function MiPedido({
+  whatsapp,
+  horario,
+  ciudad,
+}: {
+  whatsapp: string | null;
+  horario: string | null;
+  ciudad: string | null;
+}) {
   const items = usePedido();
   const hoja = useRef<HTMLDialogElement>(null);
-  const nota = useRef<HTMLTextAreaElement>(null);
+  const [entrega, setEntrega] = useState<Entrega>("retiro");
+  const [faltaHora, setFaltaHora] = useState(false);
+  const [direccion, setDireccion] = useState("");
+  const [buscandoCalle, setBuscandoCalle] = useState(false);
+  // Al poner o mover el pin, se escriben las calles de ese punto.
+  const alMoverPin = async (p: { lat: number; lng: number }) => {
+    setBuscandoCalle(true);
+    const calle = await calleDe(p).catch(() => null);
+    setBuscandoCalle(false);
+    if (calle) setDireccion(calle);
+  };
+  const [enviado, setEnviado] = useState<{
+    enlace: string;
+    entrega: Entrega;
+  } | null>(null);
   const cuantos = items.reduce((s, x) => s + x.cantidad, 0);
   const numero = (whatsapp ?? "").replace(/\D/g, "");
   if (!numero) return null;
 
-  const enviar = () => {
-    const texto = mensajeDePedido(items, nota.current?.value ?? "");
+  const enviar = (form: FormData) => {
+    const texto = (k: string) => String(form.get(k) ?? "").slice(0, 200);
+    if (!texto("cuando")) return setFaltaHora(true);
+    setFaltaHora(false);
+    const lat = texto("latitud");
+    const lng = texto("longitud");
+    const enlace =
+      location.origin +
+      rutaDePedido(
+        items.map((x) => ({ productoId: x.id, cantidad: x.cantidad })),
+        entrega,
+      );
+    const mensaje = mensajeDePedido(
+      items,
+      {
+        entrega,
+        nombre: texto("nombre"),
+        direccion: texto("direccion"),
+        referencia: texto("referencia"),
+        ubicacion: lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "",
+        cuando: texto("cuando"),
+        nota: texto("nota"),
+      },
+      enlace,
+    );
+    setEnviado({ enlace, entrega });
     window.open(
-      `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`,
+      `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`,
       "_blank",
       "noopener",
     );
@@ -212,7 +305,10 @@ export function MiPedido({ whatsapp }: { whatsapp: string | null }) {
     <>
       <button
         type="button"
-        onClick={() => hoja.current?.showModal()}
+        onClick={() => {
+          setEnviado(null);
+          hoja.current?.showModal();
+        }}
         aria-haspopup="dialog"
         className={`fixed bottom-5 left-4 z-50 flex items-center gap-2.5 rounded-full bg-cacao py-2 pr-5 pl-2 font-bold text-leche shadow-[0_14px_30px_-12px_rgb(0_0_0/0.6)] transition-[opacity,translate] duration-300 sm:bottom-6 sm:left-6 ${cuantos ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
         tabIndex={cuantos ? 0 : -1}
@@ -268,7 +364,15 @@ export function MiPedido({ whatsapp }: { whatsapp: string | null }) {
             </button>
           </div>
 
-          {items.length === 0 ? (
+          {enviado ? (
+            <Enviado
+              {...enviado}
+              alTerminar={() => {
+                guardar([]);
+                hoja.current?.close();
+              }}
+            />
+          ) : items.length === 0 ? (
             <p className="mt-6 rounded-2xl bg-white/70 px-4 py-3">
               Aún no hay nada. Abre un producto de la carta y toca «Agregar a mi
               pedido».
@@ -302,23 +406,88 @@ export function MiPedido({ whatsapp }: { whatsapp: string | null }) {
                   {formatearDolares(totalDe(items))}
                 </span>
               </p>
-              <label className="mt-4 block px-1">
-                <span className="font-semibold">Nota (opcional)</span>
-                <textarea
-                  ref={nota}
-                  rows={2}
-                  maxLength={200}
-                  placeholder="Por ejemplo: para llevar, paso a las 5"
-                  className="mt-1.5 block w-full resize-none rounded-2xl border border-cacao/15 bg-white px-4 py-2.5"
+              <form action={enviar} className="mt-5 space-y-4 px-1">
+                <fieldset>
+                  <legend className="font-semibold">Entrega</legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(Object.keys(ENTREGAS) as Entrega[]).map((e) => (
+                      <label
+                        key={e}
+                        className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-cacao/15 bg-white px-3 py-2.5 text-center font-semibold has-checked:border-cacao has-checked:bg-cacao has-checked:text-leche"
+                      >
+                        <input
+                          type="radio"
+                          name="entrega"
+                          value={e}
+                          checked={entrega === e}
+                          onChange={() => setEntrega(e)}
+                          className="sr-only"
+                        />
+                        {ENTREGAS[e]}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <CuandoPedido horario={horario} entrega={entrega} />
+                {faltaHora && (
+                  <p className="-mt-2 font-semibold text-fucsia-700">
+                    Falta elegir la hora.
+                  </p>
+                )}
+                <Campo nombre="nombre" etiqueta="A nombre de (opcional)" />
+                {entrega === "domicilio" && (
+                  <>
+                    <div>
+                      <p className="font-semibold">¿Dónde lo entregamos?</p>
+                      <SelectorMapa
+                        ciudad={ciudad || "Ibarra"}
+                        alCambiar={alMoverPin}
+                        className="mt-1.5"
+                        alto="h-56"
+                        textos={{
+                          buscar: "Buscar tu dirección en el mapa",
+                          sinPunto:
+                            "Toca el mapa donde quieres recibirlo o busca tu dirección.",
+                        }}
+                      />
+                    </div>
+                    <Campo
+                      nombre="direccion"
+                      etiqueta={
+                        buscandoCalle ? "Dirección (buscando…)" : "Dirección"
+                      }
+                      placeholder="Pon el pin en el mapa o escríbela"
+                      valor={direccion}
+                      alCambiar={setDireccion}
+                      requerido
+                    />
+                    <Campo
+                      nombre="referencia"
+                      etiqueta="Referencia (opcional)"
+                      placeholder="Casa esquinera, portón verde"
+                    />
+                    <p className="text-sm text-chocolate-700">
+                      El local te confirma por WhatsApp si llega a tu zona y el
+                      costo del envío.
+                    </p>
+                  </>
+                )}
+                <Campo
+                  nombre="nota"
+                  etiqueta="Nota (opcional)"
+                  placeholder={
+                    entrega === "retiro"
+                      ? "Por ejemplo: paso a las 5"
+                      : "Por ejemplo: sin cebolla, timbre dañado"
+                  }
                 />
-              </label>
-              <button
-                type="button"
-                onClick={enviar}
-                className="boton-whatsapp mt-5 w-full justify-center py-3.5 text-lg"
-              >
-                Enviar por WhatsApp
-              </button>
+                <button
+                  type="submit"
+                  className="boton-whatsapp w-full justify-center py-3.5 text-lg"
+                >
+                  Enviar por WhatsApp
+                </button>
+              </form>
               <button
                 type="button"
                 onClick={() => guardar([])}
@@ -331,5 +500,109 @@ export function MiPedido({ whatsapp }: { whatsapp: string | null }) {
         </div>
       </dialog>
     </>
+  );
+}
+
+/**
+ * Las calles de un punto del mapa («Bolívar 5-42 y Oviedo, El Sagrario»),
+ * con el buscador abierto de OpenStreetMap. null si no hay calle cerca.
+ */
+async function calleDe({ lat, lng }: { lat: number; lng: number }) {
+  const q = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lng),
+    format: "json",
+    zoom: "18",
+    addressdetails: "1",
+  });
+  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?${q}`, {
+    headers: { "Accept-Language": "es" },
+  });
+  const { address: a } = (await r.json()) as {
+    address?: Record<string, string>;
+  };
+  if (!a) return null;
+  const calle = [a.road ?? a.pedestrian ?? a.footway, a.house_number]
+    .filter(Boolean)
+    .join(" ");
+  const barrio = a.neighbourhood ?? a.suburb ?? a.quarter ?? a.city_district;
+  return [calle, barrio].filter(Boolean).join(", ") || null;
+}
+
+function Campo({
+  nombre,
+  etiqueta,
+  placeholder,
+  requerido = false,
+  valor,
+  alCambiar,
+}: {
+  nombre: string;
+  etiqueta: string;
+  placeholder?: string;
+  requerido?: boolean;
+  /** Controlado (la dirección, que también llena el mapa). */
+  valor?: string;
+  alCambiar?: (v: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="font-semibold">{etiqueta}</span>
+      <input
+        name={nombre}
+        required={requerido}
+        {...(alCambiar
+          ? { value: valor ?? "", onChange: (e) => alCambiar(e.target.value) }
+          : {})}
+        maxLength={200}
+        placeholder={placeholder}
+        autoComplete="off"
+        className="mt-1.5 block w-full rounded-2xl border border-cacao/15 bg-white px-4 py-2.5"
+      />
+    </label>
+  );
+}
+
+/**
+ * Después de enviar: el QR con el enlace para la caja. Al retirar en el
+ * local se muestra en el mostrador; el cajero lo escanea y el pedido entra
+ * a su caja. Para domicilio el enlace ya va en el mensaje.
+ */
+function Enviado({
+  enlace,
+  entrega,
+  alTerminar,
+}: {
+  enlace: string;
+  entrega: Entrega;
+  alTerminar: () => void;
+}) {
+  // SVG generado aquí mismo a partir del enlace (sin servicios externos).
+  const qr = renderSVG(enlace, { border: 2 });
+  return (
+    <div className="mt-6 text-center">
+      <p className="text-lg font-semibold">
+        {entrega === "retiro"
+          ? "Al llegar, muestra este código en caja."
+          : "Listo. Te confirmamos por WhatsApp."}
+      </p>
+      <div
+        role="img"
+        aria-label="Código QR del pedido para la caja"
+        className="mx-auto mt-4 w-56 overflow-hidden rounded-2xl bg-white p-2 shadow-[0_0_0_1px_rgb(61_28_12/0.1)] [&>svg]:block [&>svg]:size-full"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG propio de uqr, sin texto del usuario
+        dangerouslySetInnerHTML={{ __html: qr }}
+      />
+      <p className="mt-3 text-sm text-chocolate-700">
+        Si WhatsApp no se abrió, escríbenos y muestra este código al retirar.
+      </p>
+      <button
+        type="button"
+        onClick={alTerminar}
+        className="mt-5 w-full rounded-full bg-cacao py-3 font-bold text-leche"
+      >
+        Listo, vaciar mi pedido
+      </button>
+    </div>
   );
 }

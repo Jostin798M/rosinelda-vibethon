@@ -33,20 +33,34 @@ export function puntoDeTexto(texto: string): Punto | null {
   return null;
 }
 
+const TEXTOS_LOCAL = {
+  buscar: "Buscar la dirección del local",
+  sinPunto: "Toca el mapa en la puerta del local para poner el pin.",
+  comoLlegar: "Probar «Cómo llegar» con este punto",
+};
+
 /**
- * Elegir dónde está el local tocando el mapa (o arrastrando el pin), o
- * buscando la dirección. Lo elegido va en los campos latitud y longitud
- * del formulario, y con eso el botón «Cómo llegar» del sitio lleva al
- * punto exacto.
+ * Elegir un punto tocando el mapa (o arrastrando el pin), o buscando la
+ * dirección. Lo elegido va en los campos latitud y longitud del
+ * formulario. En Ajustes es la puerta del local («Cómo llegar» del sitio);
+ * en el pedido a domicilio, dónde entregar.
  */
 export function SelectorMapa({
-  latitud,
-  longitud,
+  latitud = "",
+  longitud = "",
   ciudad,
+  textos = TEXTOS_LOCAL,
+  alCambiar,
+  className = "sm:col-span-2",
+  alto = "h-80",
 }: {
-  latitud: string;
-  longitud: string;
+  latitud?: string;
+  longitud?: string;
   ciudad: string;
+  textos?: { buscar: string; sinPunto: string; comoLlegar?: string };
+  alCambiar?: (p: Punto) => void;
+  className?: string;
+  alto?: string;
 }) {
   const inicial =
     latitud && longitud
@@ -87,6 +101,7 @@ export function SelectorMapa({
       poner.current = (p, centrar = false) => {
         const q = { lat: redondear(p.lat), lng: redondear(p.lng) };
         setPunto(q);
+        alCambiar?.(q);
         if (pin.current) pin.current.setLatLng(q);
         else {
           pin.current = L.marker(q, { icon: icono, draggable: true }).addTo(m);
@@ -147,7 +162,7 @@ export function SelectorMapa({
   };
 
   return (
-    <div className="space-y-3 sm:col-span-2">
+    <div className={`space-y-3 ${className}`}>
       <div className="flex flex-wrap gap-2">
         <input
           type="search"
@@ -160,7 +175,7 @@ export function SelectorMapa({
             }
           }}
           placeholder="Busca la dirección o pega el enlace de Google Maps"
-          aria-label="Buscar la dirección del local"
+          aria-label={textos.buscar}
           className="h-12 min-w-0 flex-1 rounded-2xl border border-chocolate/15 bg-papel px-4"
         />
         <button
@@ -174,22 +189,22 @@ export function SelectorMapa({
       </div>
       <div
         ref={caja}
-        className="relative z-0 h-80 overflow-hidden rounded-2xl bg-crema-200 shadow-[0_0_0_1px_rgb(61_28_12/0.1)]"
+        className={`relative z-0 ${alto} overflow-hidden rounded-2xl bg-crema-200 shadow-[0_0_0_1px_rgb(61_28_12/0.1)]`}
       />
       <p className="text-sm text-chocolate-600">
         {aviso ??
           (punto
             ? "Toca el mapa o arrastra el pin para moverlo."
-            : "Toca el mapa en la puerta del local para poner el pin.")}
+            : textos.sinPunto)}
       </p>
-      {punto && (
+      {punto && textos.comoLlegar && (
         <a
           href={`https://www.google.com/maps/dir/?api=1&destination=${punto.lat},${punto.lng}`}
           target="_blank"
           rel="noopener"
           className="inline-block text-sm font-semibold text-fucsia-700 underline-offset-4 hover:underline"
         >
-          Probar «Cómo llegar» con este punto
+          {textos.comoLlegar}
         </a>
       )}
       <input type="hidden" name="latitud" value={punto?.lat ?? ""} />

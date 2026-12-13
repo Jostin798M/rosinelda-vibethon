@@ -181,8 +181,13 @@ export function usePedido() {
       return ls.map((l, i) => (i === primera ? { ...l, nota } : l));
     });
   const vaciar = () => setLineas([]);
+  /** Reemplaza el carrito por un pedido que llegó de la web. */
+  const cargar = (
+    nuevas: readonly { productoId: number; cantidad: number }[],
+  ) => setLineas(nuevas.map((l) => ({ ...l, nota: "" })));
   return {
     lineas,
+    cargar,
     agregar,
     agregarHelado,
     cambiar,
