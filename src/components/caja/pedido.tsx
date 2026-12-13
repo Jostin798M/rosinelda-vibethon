@@ -435,7 +435,7 @@ function PedirReposicion({
             ? `Ya se pidió reponer ${nombre}`
             : `Pedir que repongan ${nombre}`
         }
-        className={`pointer-events-auto inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-white" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
+        className={`pointer-events-auto inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-crema" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
       >
         {pedido ? "Pedido" : "Pedir más"}
       </button>

@@ -285,7 +285,7 @@ export function SeleccionBodega({
           <p
             key={aviso.vez}
             className={`pointer-events-auto max-w-md rounded-2xl px-5 py-3 text-sm font-semibold shadow-[0_16px_40px_-16px_rgb(0_0_0/0.5)] animate-[aparecer_0.2s_var(--ease-suave)] ${
-              aviso.ok ? "bg-verde text-white" : "bg-rojo text-white"
+              aviso.ok ? "bg-verde text-crema" : "bg-rojo text-white"
             }`}
           >
             {aviso.mensaje}

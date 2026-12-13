@@ -84,7 +84,7 @@ function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
             </span>
           )}
           {estadoDe(i) === "pronto" && (
-            <span className="absolute top-2 left-2 rounded-full bg-amarillo px-3 py-1 text-xs font-semibold text-chocolate">
+            <span className="absolute top-2 left-2 rounded-full bg-amarillo px-3 py-1 text-xs font-semibold text-cacao">
               Reponer pronto
             </span>
           )}

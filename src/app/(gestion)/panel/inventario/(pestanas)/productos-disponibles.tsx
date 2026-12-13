@@ -49,7 +49,7 @@ function Insignia({ p }: { p: ProductoDisponible }) {
   }
   if (p.estado === "pocas") {
     return (
-      <span className="rounded-full bg-amarillo px-3 py-1 text-xs font-semibold text-chocolate">
+      <span className="rounded-full bg-amarillo px-3 py-1 text-xs font-semibold text-cacao">
         Por agotarse · {p.porciones === 1 ? "queda 1" : `quedan ${p.porciones}`}
       </span>
     );

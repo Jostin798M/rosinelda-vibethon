@@ -23,7 +23,7 @@ export const metadata = { title: "Producto" };
 
 const ESTADO = {
   agotado: { texto: "No disponible", clase: "bg-chocolate text-crema" },
-  pocas: { texto: "Por agotarse", clase: "bg-amarillo text-chocolate" },
+  pocas: { texto: "Por agotarse", clase: "bg-amarillo text-cacao" },
   disponible: { texto: "Disponible", clase: "bg-verde/10 text-verde" },
 };
 

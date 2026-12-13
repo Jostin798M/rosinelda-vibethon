@@ -86,7 +86,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
               {NOMBRE_TIPO[insumo.tipo]}
             </p>
             <h1 className="text-3xl sm:text-4xl">{insumo.nombre}</h1>
-            <p className="mt-3 font-titulo text-4xl tabular-nums sm:text-5xl">
+            <p className="mt-3 font-titulo text-3xl tabular-nums sm:text-5xl">
               {formatearCantidad(insumo.stockActual, insumo.unidad)}
               {insumo.capacidad && (
                 <span className="font-sans text-lg text-chocolate-600">
