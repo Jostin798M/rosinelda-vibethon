@@ -13,8 +13,12 @@ import {
   eq,
   gt,
   gte,
+  inArray,
   isNotNull,
   isNull,
+  like,
+  ne,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import type { DbOTx, Tx } from "@/db/conexion";
@@ -551,6 +555,92 @@ export async function historialDeInsumo(
     .where(eq(movimientoInventario.insumoId, insumoId))
     .orderBy(desc(movimientoInventario.creadoEn), desc(movimientoInventario.id))
     .limit(limite);
+}
+
+/** Grupos del historial de bodega: lo que entra, lo que sale y por qué. */
+export const CLASES_MOVIMIENTO = [
+  "ingresos",
+  "ventas",
+  "mermas",
+  "conteos",
+] as const;
+export type ClaseMovimiento = (typeof CLASES_MOVIMIENTO)[number];
+
+const ES_AJUSTE = eq(movimientoInventario.tipo, "ajuste");
+const CONDICION_CLASE: Record<ClaseMovimiento, SQL | undefined> = {
+  ingresos: eq(movimientoInventario.tipo, "ingreso"),
+  // Una anulación devuelve lo que salió por venta: van juntas.
+  ventas: inArray(movimientoInventario.tipo, ["venta", "anulacion"]),
+  mermas: and(ES_AJUSTE, ne(movimientoInventario.motivo, "conteo")),
+  conteos: and(ES_AJUSTE, eq(movimientoInventario.motivo, "conteo")),
+};
+
+export const MOVIMIENTOS_POR_PAGINA = 40;
+
+/**
+ * Todos los movimientos de la bodega, del más nuevo al más viejo, con el
+ * insumo y quién lo hizo. Se filtra por clase, por nombre del insumo y
+ * desde una fecha; trae uno de más para saber si hay otra página.
+ */
+export async function historialDeBodega(
+  db: DbOTx,
+  f: {
+    clase?: ClaseMovimiento;
+    texto?: string;
+    desde?: Date | null;
+    pagina?: number;
+  } = {},
+) {
+  const pagina = Math.max(1, f.pagina ?? 1);
+  const filtro = and(
+    f.texto ? like(insumo.nombre, `%${f.texto}%`) : undefined,
+    f.desde ? gte(movimientoInventario.creadoEn, f.desde) : undefined,
+  );
+  const [filas, cuenta] = await Promise.all([
+    db
+      .select({
+        id: movimientoInventario.id,
+        tipo: movimientoInventario.tipo,
+        cantidad: movimientoInventario.cantidad,
+        stockResultante: movimientoInventario.stockResultante,
+        motivo: movimientoInventario.motivo,
+        nota: movimientoInventario.nota,
+        ventaId: movimientoInventario.ventaId,
+        creadoEn: movimientoInventario.creadoEn,
+        usuario: usuario.name,
+        insumoId: insumo.id,
+        insumo: insumo.nombre,
+        unidad: insumo.unidad,
+        imagenUrl: insumo.imagenUrl,
+        eliminado: isNotNull(insumo.eliminadoEn),
+      })
+      .from(movimientoInventario)
+      .innerJoin(insumo, eq(insumo.id, movimientoInventario.insumoId))
+      .leftJoin(usuario, eq(usuario.id, movimientoInventario.usuarioId))
+      .where(and(filtro, f.clase ? CONDICION_CLASE[f.clase] : undefined))
+      .orderBy(
+        desc(movimientoInventario.creadoEn),
+        desc(movimientoInventario.id),
+      )
+      .limit(MOVIMIENTOS_POR_PAGINA + 1)
+      .offset((pagina - 1) * MOVIMIENTOS_POR_PAGINA),
+    // Cuántos hay de cada clase con los demás filtros: para las pestañas.
+    db
+      .select({
+        ingresos: sql<number>`count(*) filter (where ${CONDICION_CLASE.ingresos})`,
+        ventas: sql<number>`count(*) filter (where ${CONDICION_CLASE.ventas})`,
+        mermas: sql<number>`count(*) filter (where ${CONDICION_CLASE.mermas})`,
+        conteos: sql<number>`count(*) filter (where ${CONDICION_CLASE.conteos})`,
+      })
+      .from(movimientoInventario)
+      .innerJoin(insumo, eq(insumo.id, movimientoInventario.insumoId))
+      .where(filtro),
+  ]);
+  return {
+    filas: filas.slice(0, MOVIMIENTOS_POR_PAGINA),
+    hayMas: filas.length > MOVIMIENTOS_POR_PAGINA,
+    cuenta: cuenta[0] ?? { ingresos: 0, ventas: 0, mermas: 0, conteos: 0 },
+  };
 }
 
 /**
