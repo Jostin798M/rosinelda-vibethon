@@ -10,6 +10,7 @@ import {
   enlaceTelefono,
   enlaceWhatsapp,
   Frutas,
+  IconoWhatsapp,
   Marco,
 } from "@/components/sitio/marco";
 import { Nosotros } from "@/components/sitio/nosotros";
@@ -108,8 +109,9 @@ async function Portada() {
                   href={whatsapp}
                   target="_blank"
                   rel="noopener"
-                  className="boton-borde-crema"
+                  className="boton-borde-menta"
                 >
+                  <IconoWhatsapp />
                   Pedir por WhatsApp
                 </a>
               )}
