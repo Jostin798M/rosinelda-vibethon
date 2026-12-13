@@ -22,6 +22,7 @@ import {
   textos,
 } from "@/lib/acciones";
 import { aCentavos } from "@/lib/dinero";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso, exigirSesion } from "@/lib/sesion";
 
 /** Una fila del editor de receta, tal como llega del formulario. */
@@ -104,6 +105,7 @@ export async function guardarProductoAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("catalogo:editar");
   const valores = textos(formData);
   const r = esquema.safeParse(valores);
@@ -198,6 +200,7 @@ export async function eliminarProductoAccion(
   _p: EstadoAccion,
   _f: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("catalogo:editar");
   const { user } = await exigirSesion();
   try {

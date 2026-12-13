@@ -11,6 +11,7 @@ import {
 } from "@/datos/mesas";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 function datosMesa(formData: FormData) {
@@ -40,6 +41,7 @@ export async function operarMesaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(id);
   await exigirPermiso("mesas:gestionar");
   const operacion = String(formData.get("operacion"));
   let mensaje: string;

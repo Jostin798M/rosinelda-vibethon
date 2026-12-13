@@ -28,6 +28,7 @@ import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
 import { exigirTurnoActual } from "@/lib/caja-actual";
 import { aCentavos } from "@/lib/dinero";
+import { idsValidos } from "@/lib/ids";
 import { RESULTADOS_DATAFONO } from "@/lib/pago-simulado";
 import { exigirPermiso } from "@/lib/sesion";
 
@@ -181,6 +182,7 @@ export async function cobrarMesaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(pedidoId);
   const { user } = await exigirPermiso("venta:crear");
   const valores = textos(formData);
   const { errores, pago, cliente } = await leerCobro(formData);
@@ -219,6 +221,7 @@ export async function enviarRondaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(mesaId);
   const { user } = await exigirPermiso("venta:crear");
   try {
     const lineasRonda = leerLineas(formData);
@@ -232,12 +235,14 @@ export async function enviarRondaAccion(
 }
 
 export async function quitarDeCuentaAccion(itemId: number) {
+  idsValidos(itemId);
   await exigirPermiso("venta:crear");
   await quitarDeCuenta(db, itemId);
   revalidatePath("/panel/caja", "layout");
 }
 
 export async function cerrarCuentaAccion(pedidoId: number) {
+  idsValidos(pedidoId);
   await exigirPermiso("venta:crear");
   await cerrarCuentaVacia(db, pedidoId);
   revalidatePath("/panel/caja", "layout");
@@ -250,6 +255,7 @@ export async function cambiarMesaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(pedidoId);
   await exigirPermiso("venta:crear");
   let mesaId: number;
   try {
@@ -267,6 +273,7 @@ export async function cambiarMesaAccion(
 
 /** Quita de la cuenta un helado armado completo (todas sus partes). */
 export async function quitarGrupoAccion(pedidoId: number, grupo: string) {
+  idsValidos(pedidoId);
   await exigirPermiso("venta:crear");
   await quitarGrupoDeCuenta(db, pedidoId, grupo);
   revalidatePath("/panel/caja", "layout");

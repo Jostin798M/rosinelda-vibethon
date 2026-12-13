@@ -27,6 +27,7 @@ import {
 import { exigirTurnoActual } from "@/lib/caja-actual";
 import { DENOMINACIONES } from "@/lib/cajas";
 import { aCentavos } from "@/lib/dinero";
+import { idsValidos } from "@/lib/ids";
 import { exigirPermiso } from "@/lib/sesion";
 
 function monto(texto: string, campo: string, valores: Record<string, string>) {
@@ -47,6 +48,7 @@ function monto(texto: string, campo: string, valores: Record<string, string>) {
 
 /** Entrar a una caja que quedó abierta sin nadie (para seguir o cerrarla). */
 export async function elegirCajaAccion(cajaId: number): Promise<EstadoAccion> {
+  idsValidos(cajaId);
   const { user } = await exigirPermiso("venta:crear");
   try {
     const t = await turnoAbierto(db, cajaId);
@@ -65,6 +67,7 @@ export async function abrirCajaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(cajaId);
   const { user } = await exigirPermiso("venta:crear");
   const valores = textos(formData);
   const m = monto(valores.fondo ?? "", "fondo", valores);
@@ -139,6 +142,7 @@ export async function cerrarCajaAccion(
   _p: EstadoAccion,
   formData: FormData,
 ): Promise<EstadoAccion> {
+  idsValidos(turnoId);
   const { user } = await exigirPermiso("venta:crear");
   const valores = textos(formData);
   const conteo: Record<string, unknown> = {};
@@ -174,6 +178,7 @@ export async function cambiarmeDeCajaAccion(
   haciaCajaId: number,
   _p: EstadoAccion,
 ): Promise<EstadoAccion> {
+  idsValidos(haciaCajaId);
   const { user } = await exigirPermiso("venta:crear");
   try {
     const t = await turnoAbierto(db, haciaCajaId);
