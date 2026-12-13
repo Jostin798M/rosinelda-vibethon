@@ -11,6 +11,7 @@ import { formatearCantidad, NOMBRE_TIPO } from "@/lib/cantidades";
 import { coincideBusqueda } from "@/lib/texto";
 import { estadoStock, Nivel } from "../../nivel";
 import { Retrato, type Tono } from "../../retrato";
+import { CasillaSeleccion } from "../../seleccion";
 import { BuscarEnOtra, type OtraSeccion } from "../buscar-en-otra";
 import { FiltroEstado } from "../filtro-estado";
 
@@ -57,8 +58,9 @@ function Tarjeta({ i, n }: { i: InsumoTarjeta; n: number }) {
   return (
     <li
       style={paso(n + 1)}
-      className="entrada [contain-intrinsic-size:auto_16rem] [content-visibility:auto]"
+      className="entrada relative [contain-intrinsic-size:auto_16rem] [content-visibility:auto]"
     >
+      <CasillaSeleccion clave={`i:${i.id}`} nombre={i.nombre} />
       <Link
         href={`/panel/inventario/${i.id}`}
         transitionTypes={AVANZAR}
