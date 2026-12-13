@@ -22,6 +22,41 @@ Una sola aplicación con dos caras:
 
 Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nada de verdad.
 
+## Cómo se ve
+
+**Sitio público**, en modo claro y oscuro:
+
+<table>
+<tr>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/sitio-portada-claro.webp" alt="Portada del sitio en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/sitio-portada-oscuro.webp" alt="Portada del sitio en modo oscuro" width="100%"></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="60%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/sitio-redes-claro.webp" alt="Sección En nuestras redes con videos y publicaciones" width="100%"></td>
+<td width="20%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/movil-menu-claro.webp" alt="Menú del sitio en el teléfono" width="100%"></td>
+<td width="20%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/movil-carta-claro.webp" alt="Carta en el teléfono" width="100%"></td>
+</tr>
+</table>
+
+**Gestión**: inicio de administración (claro y oscuro), caja, preparación y bodega:
+
+<table>
+<tr>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-inicio-claro.webp" alt="Inicio de administración en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-inicio-oscuro.webp" alt="Inicio de administración en modo oscuro" width="100%"></td>
+</tr>
+<tr>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-caja.webp" alt="Caja con un pedido en curso" width="100%"></td>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-preparacion.webp" alt="Pantalla de preparación con órdenes programadas" width="100%"></td>
+</tr>
+<tr>
+<td colspan="2"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-bodega.webp" alt="Bodega con los productos y sus porciones" width="100%"></td>
+</tr>
+</table>
+
 ## Evalúa en 3 minutos
 
 1. **Sitio público.** Abre la portada y la [carta](https://rosinelda-vibethon.vercel.app/carta). Prueba el modo oscuro (botón del sol o la luna), abre un producto y agrégalo a «Mi pedido».
