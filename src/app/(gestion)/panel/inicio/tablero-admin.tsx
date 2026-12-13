@@ -227,8 +227,8 @@ function Icono({ tipo }: { tipo: "urgente" | "atencion" | "ok" }) {
     tipo === "urgente"
       ? "bg-rojo text-white"
       : tipo === "atencion"
-        ? "bg-amarillo text-chocolate"
-        : "bg-verde text-white";
+        ? "bg-amarillo text-cacao"
+        : "bg-verde text-crema";
   return (
     <span
       aria-hidden="true"

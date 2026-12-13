@@ -186,7 +186,7 @@ export default async function Cierres({
                             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                               t.revision
                                 ? "bg-crema-200 text-chocolate-600"
-                                : "bg-amarillo text-chocolate"
+                                : "bg-amarillo text-cacao"
                             }`}
                           >
                             {t.revision ? "Revisado" : "Por revisar"}

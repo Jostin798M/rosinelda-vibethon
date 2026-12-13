@@ -9,7 +9,7 @@ const ESTILO: Record<EstadoIcono, string> = {
   cuadro: "bg-crema-300 text-chocolate-600",
   sobro: "bg-amarillo/30 text-chocolate",
   falto: "bg-fucsia-50 text-fucsia-700",
-  revisar: "bg-amarillo text-chocolate",
+  revisar: "bg-amarillo text-cacao",
 };
 
 const TRAZOS: Record<EstadoIcono, React.ReactNode> = {

@@ -23,7 +23,7 @@ export function MenuAjustes() {
                     ? "page"
                     : undefined
                 }
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-chocolate-600 transition-colors hover:bg-crema-300/50 hover:text-chocolate aria-[current=page]:bg-fucsia-50 aria-[current=page]:text-fucsia-700"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-chocolate-600 transition-colors hover:bg-crema-300/50 hover:text-chocolate aria-[current=page]:bg-fucsia-50 aria-[current=page]:text-fucsia-texto"
               >
                 <IconoAjuste seccion={s.slug} />
                 {s.titulo}

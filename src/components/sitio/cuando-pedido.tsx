@@ -101,7 +101,7 @@ export function CuandoPedido({
         ].map(([valor, texto]) => (
           <label
             key={String(valor)}
-            className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-cacao/15 bg-white px-3 py-2.5 text-center font-semibold has-checked:border-cacao has-checked:bg-cacao has-checked:text-leche"
+            className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-chocolate/15 bg-papel px-3 py-2.5 text-center font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white"
           >
             <input
               type="radio"

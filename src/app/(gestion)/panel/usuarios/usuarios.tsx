@@ -132,7 +132,7 @@ function TarjetaUsuario({
             className="size-16 text-xl shadow-[0_10px_24px_-14px_rgb(61_28_12/0.6)] sm:size-24 sm:text-3xl"
           />
           {u.caja && u.activo && (
-            <span className="absolute -right-2 -bottom-1 rounded-full bg-verde px-2 py-0.5 text-xs font-semibold text-white ring-2 ring-papel">
+            <span className="absolute -right-2 -bottom-1 rounded-full bg-verde px-2 py-0.5 text-xs font-semibold text-crema ring-2 ring-papel">
               {u.caja}
             </span>
           )}

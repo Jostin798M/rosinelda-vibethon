@@ -12,7 +12,7 @@ const SelectorMapa = dynamic(
   () => import("@/components/ui/selector-mapa").then((m) => m.SelectorMapa),
   {
     ssr: false,
-    loading: () => <div className="h-56 rounded-2xl bg-white/60" />,
+    loading: () => <div className="h-56 rounded-2xl bg-papel" />,
   },
 );
 
@@ -331,7 +331,7 @@ export function MiPedido({
         onClick={(e) => {
           if (e.target === e.currentTarget) hoja.current?.close();
         }}
-        className="ficha m-auto w-[min(30rem,calc(100vw-1.5rem))] rounded-[2rem] bg-crema p-0 text-cacao shadow-[0_40px_80px_-30px_rgb(0_0_0/0.6)] backdrop:bg-cacao/55 backdrop:backdrop-blur-sm"
+        className="ficha m-auto w-[min(30rem,calc(100vw-1.5rem))] rounded-[2rem] bg-crema p-0 text-chocolate shadow-[0_40px_80px_-30px_rgb(0_0_0/0.6)] backdrop:bg-cacao/55 backdrop:backdrop-blur-sm"
       >
         <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:p-7">
           <div className="flex items-start justify-between gap-4">
@@ -351,7 +351,7 @@ export function MiPedido({
               type="button"
               onClick={() => hoja.current?.close()}
               aria-label="Cerrar"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-white shadow-md"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-papel shadow-md"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4">
                 <path
@@ -373,13 +373,13 @@ export function MiPedido({
               }}
             />
           ) : items.length === 0 ? (
-            <p className="mt-6 rounded-2xl bg-white/70 px-4 py-3">
+            <p className="mt-6 rounded-2xl bg-papel px-4 py-3">
               Aún no hay nada. Abre un producto de la carta y toca «Agregar a mi
               pedido».
             </p>
           ) : (
             <>
-              <ul className="mt-6 divide-y divide-cacao/10 rounded-2xl bg-white/80 px-4">
+              <ul className="mt-6 divide-y divide-chocolate/10 rounded-2xl bg-papel px-4">
                 {items.map((x) => (
                   <li
                     key={x.id}
@@ -413,7 +413,7 @@ export function MiPedido({
                     {(Object.keys(ENTREGAS) as Entrega[]).map((e) => (
                       <label
                         key={e}
-                        className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-cacao/15 bg-white px-3 py-2.5 text-center font-semibold has-checked:border-cacao has-checked:bg-cacao has-checked:text-leche"
+                        className="flex cursor-pointer items-center justify-center rounded-2xl border-2 border-chocolate/15 bg-papel px-3 py-2.5 text-center font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white"
                       >
                         <input
                           type="radio"
@@ -557,7 +557,7 @@ function Campo({
         maxLength={200}
         placeholder={placeholder}
         autoComplete="off"
-        className="mt-1.5 block w-full rounded-2xl border border-cacao/15 bg-white px-4 py-2.5"
+        className="mt-1.5 block w-full rounded-2xl border border-chocolate/15 bg-papel px-4 py-2.5"
       />
     </label>
   );
@@ -599,7 +599,7 @@ function Enviado({
       <button
         type="button"
         onClick={alTerminar}
-        className="mt-5 w-full rounded-full bg-cacao py-3 font-bold text-leche"
+        className="mt-5 w-full rounded-full bg-chocolate py-3 font-bold text-crema"
       >
         Listo, vaciar mi pedido
       </button>
