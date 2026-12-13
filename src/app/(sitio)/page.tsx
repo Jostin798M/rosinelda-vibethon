@@ -241,7 +241,7 @@ async function Portada() {
 
       {/* El más pedido */}
       {favorito && (
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 lg:grid-cols-2">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-20">
           <Sello
             id="sello-favorito"
             texto="El más pedido esta semana · ✦ · "
@@ -284,7 +284,7 @@ async function Portada() {
       )}
 
       {/* Sabores de hoy, en foto */}
-      <div className="mt-4 mb-12">
+      <div className="mt-8 mb-14">
         <CintaSabores sabores={sabores} />
       </div>
 

@@ -1130,11 +1130,16 @@ html.sesion-cambiando {
 
   /* Cinta que corre. */
   .cinta-tira {
-    animation: cinta-corre 28s linear infinite;
+    animation: cinta-corre 42s linear infinite;
   }
+  /* La de sabores va más lenta y se detiene al pasar el mouse, para no
+     competir con la de frases (menos cosas moviéndose a la vez). */
   .cinta-reversa {
     animation-direction: reverse;
-    animation-duration: 40s;
+    animation-duration: 80s;
+  }
+  .cinta-sabores:hover .cinta-reversa {
+    animation-play-state: paused;
   }
   @keyframes cinta-corre {
     to {
@@ -1143,8 +1148,13 @@ html.sesion-cambiando {
   }
 
   /* Sello que gira. */
+  /* El anillo de texto queda quieto y gira solo al pasar el mouse. */
   .sello-gira {
     animation: sello-gira 18s linear infinite;
+    animation-play-state: paused;
+  }
+  .sello:hover .sello-gira {
+    animation-play-state: running;
   }
   @keyframes sello-gira {
     to {

@@ -46,7 +46,7 @@ export function CintaSabores({
     </ul>
   );
   return (
-    <div className="relative z-10 rotate-1 overflow-hidden bg-fucsia-fondo py-4 shadow-[0_12px_30px_-14px_rgb(61_28_12/0.6)]">
+    <div className="cinta-sabores relative z-10 rotate-1 overflow-hidden bg-fucsia-fondo py-4 shadow-[0_12px_30px_-14px_rgb(61_28_12/0.6)]">
       <h2 className="sr-only">Sabores de hoy</h2>
       <div className="flex w-max">
         {tira(false)}
