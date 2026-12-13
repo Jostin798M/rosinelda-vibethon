@@ -79,7 +79,7 @@ export function EnRedes({
         )}
       </div>
       <CarruselRedes>
-        <ul className="flex w-max gap-5">
+        <ul className="mx-auto flex w-max gap-5">
           {publicaciones.map((p) => {
             const alt = p.texto
               ? p.texto.slice(0, 120)

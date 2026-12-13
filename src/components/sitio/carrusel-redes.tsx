@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Fila deslizable de publicaciones. Los bordes se difuminan con una
+ * Fila deslizable de publicaciones, casi de borde a borde de la pantalla.
+ * Si caben todas, van centradas y quietas. Si no, los bordes se difuminan con una
  * máscara, como si las tarjetas salieran del fondo: el izquierdo solo
  * cuando ya se avanzó y el derecho solo si queda algo por ver.
  */
@@ -36,7 +37,7 @@ export function CarruselRedes({ children }: { children: React.ReactNode }) {
 
   // Ancho del difuminado: generoso, para que la tarjeta se desvanezca
   // poco a poco en vez de cortarse.
-  const ancho = "clamp(2.5rem, 12vw, 10rem)";
+  const ancho = "clamp(2.5rem, 9vw, 8rem)";
   const mascara = `linear-gradient(to right, ${bordes.inicio ? "transparent" : "#000"}, #000 ${ancho}, #000 calc(100% - ${ancho}), ${bordes.fin ? "transparent" : "#000"})`;
 
   return (
@@ -45,7 +46,7 @@ export function CarruselRedes({ children }: { children: React.ReactNode }) {
         ref={fila}
         onScroll={medir}
         style={{ maskImage: mascara, WebkitMaskImage: mascara }}
-        className="mx-[calc(50%-50vw+0.75rem)] snap-x snap-mandatory scroll-px-[max(0.5rem,calc(50vw-35.5rem))] overflow-x-auto px-[max(0.5rem,calc(50vw-35.5rem))] py-3 [scrollbar-width:none]"
+        className="mx-[calc(50%-50vw+1rem)] snap-x snap-mandatory scroll-px-3 overflow-x-auto px-3 py-3 [scrollbar-width:none] sm:mx-[calc(50%-50vw+clamp(1.5rem,4vw,4rem))]"
       >
         {children}
       </div>
