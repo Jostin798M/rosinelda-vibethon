@@ -9,16 +9,15 @@ export const alt = "Rosinelda · Heladería, frutería y cafetería en Ibarra";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** Fraunces negra, la letra de los títulos. Sin red, se usa la por defecto. */
+/**
+ * Fraunces negra, la letra de los títulos: un recorte con solo las letras
+ * de esta imagen (7 KB, licencia OFL) en Vercel Blob, junto al logo. Si no
+ * carga, se usa la letra por defecto.
+ */
 async function fraunces() {
   try {
-    const css = await fetch(
-      "https://fonts.googleapis.com/css2?family=Fraunces:wght@900&text=RosineldaElpacrdbgIBARDESO%C2%B7%201988",
-      { headers: { "User-Agent": "Mozilla/4.0" } },
-    ).then((r) => r.text());
-    const url = css.match(/src: url\((.+?)\)/)?.[1];
-    if (!url) return null;
-    return await fetch(url).then((r) => r.arrayBuffer());
+    const r = await fetch(urlMedio("sitio/fraunces-900-og.ttf"));
+    return r.ok ? await r.arrayBuffer() : null;
   } catch {
     return null;
   }
