@@ -325,7 +325,7 @@ export function CatalogoCaja({
       {/* Las columnas salen del espacio real (no del ancho de pantalla):
           con el menú y el pedido al lado, en una tablet quedan dos
           tarjetas anchas en vez de tres angostas. */}
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,calc(50%-0.4rem)),1fr))] gap-2.5">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,calc(50%-0.4rem)),1fr))] gap-3">
         {verArmar && (
           <li>
             <button
@@ -435,7 +435,7 @@ function PedirReposicion({
             ? `Ya se pidió reponer ${nombre}`
             : `Pedir que repongan ${nombre}`
         }
-        className={`pointer-events-auto inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold shadow-sm transition-colors ${pedido ? "bg-verde text-crema" : "bg-chocolate text-crema hover:bg-fucsia-700"}`}
+        className={`pointer-events-auto inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-xs font-bold transition-colors ${pedido ? "bg-verde text-crema" : "bg-chocolate/10 text-chocolate hover:bg-chocolate hover:text-crema"}`}
       >
         {pedido ? "Pedido" : "Pedir más"}
       </button>
@@ -571,14 +571,22 @@ function TarjetaCaja({
     : faltanNombres[0]
       ? `${n > 0 ? "No alcanza más" : "Falta"} ${faltanNombres[0].toLowerCase()}`
       : "Sin receta";
+  const aviso = Boolean(
+    agotado || incompleto?.length || porciones <= POCAS_PORCIONES,
+  );
   return (
     <li className="@container relative [contain-intrinsic-size:auto_15rem] [content-visibility:auto]">
-      {/* Al pie de la foto, en una fila: el estado a la izquierda y
-          «Pedir más» a la derecha. Si la tarjeta es angosta (tablet),
-          «Pedir más» sube una línea en vez de taparlo. */}
-      {(agotado || incompleto?.length || porciones <= POCAS_PORCIONES) && (
-        <div className="pointer-events-none absolute top-[calc(0.375rem+(100cqw-0.75rem)*0.75)] right-3.5 left-3.5 z-10 flex -translate-y-[calc(100%+0.5rem)] flex-wrap-reverse items-center justify-between gap-1.5">
-          <span className="whitespace-nowrap rounded-full bg-papel px-2.5 py-0.5 text-xs font-semibold text-chocolate">
+      {/* Al pie de la tarjeta, debajo del precio (nunca sobre la foto): el
+          estado a la izquierda y «Pedir más» a la derecha. */}
+      {aviso && (
+        <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-10 flex items-center justify-between gap-2 border-t border-dashed border-chocolate/15 pt-2">
+          <span
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${agotado ? "text-fucsia-texto" : "text-chocolate-700"}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${agotado ? "bg-fucsia-700" : incompleto?.length ? "bg-chocolate-600" : "bg-amarillo"}`}
+            />
             {agotado
               ? "Agotado"
               : incompleto?.length
@@ -608,7 +616,7 @@ function TarjetaCaja({
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
         aria-label={`Agregar ${p.nombre}${p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}${motivo ? ` (${motivo})` : ""}${incompleto?.length ? ` (se vende sin ${enLista(incompleto)})` : ""}`}
-        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed`}
+        className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed ${aviso ? "pb-11" : ""}`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
           {p.imagenUrl && (
