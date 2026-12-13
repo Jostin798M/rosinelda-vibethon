@@ -94,9 +94,24 @@ export function Marco({
               </EnlaceInicio>
               <Link
                 href="/carta"
-                className="underline-offset-[6px] decoration-2 hover:underline"
+                aria-label="Carta"
+                className="underline-offset-[6px] decoration-2 hover:underline max-sm:grid max-sm:size-10 max-sm:place-items-center max-sm:rounded-full max-sm:bg-white/15 max-sm:hover:no-underline"
               >
-                Carta
+                {/* En el teléfono, un ícono de carta (menú abierto) */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-5 sm:hidden"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z" />
+                  <path d="M12 6.5v13M6.5 9h2.5M6.5 12h2.5M15 9h2.5M15 12h2.5" />
+                </svg>
+                <span className="max-sm:hidden">Carta</span>
               </Link>
               <Link
                 href="/#nosotros"
