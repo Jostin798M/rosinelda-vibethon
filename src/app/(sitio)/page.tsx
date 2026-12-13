@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
+import { CintaSabores } from "@/components/sitio/cinta-sabores";
 import { AbreFicha } from "@/components/sitio/ficha";
 import { Goteo } from "@/components/sitio/goteo";
 import {
@@ -57,10 +58,8 @@ async function Portada() {
   // Se lee en cada visita: lo que se cambia en el panel se ve al recargar.
   await connection();
   const ahora = new Date();
-  const { local, categorias, favorito, promociones } = await datosDelSitio(
-    db,
-    ahora,
-  );
+  const { local, categorias, sabores, favorito, promociones } =
+    await datosDelSitio(db, ahora);
   const horario = abiertoAhora(local.horario, ahora);
   const whatsapp = enlaceWhatsapp(local);
   const telefono = enlaceTelefono(local);
@@ -232,6 +231,11 @@ async function Portada() {
           </div>
         </section>
       )}
+
+      {/* Sabores de hoy, en foto */}
+      <div className="mt-4 mb-12">
+        <CintaSabores sabores={sabores} />
+      </div>
 
       {/* De la vitrina */}
       {destacados.length > 0 && (

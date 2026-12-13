@@ -69,9 +69,24 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
       .map((f) => productos.find((p) => p.id === f.productoId))
       .find((p) => p && p.estado !== "agotado") ?? null;
 
+  // Los sabores de bola que hoy se pueden servir, con su foto.
+  const sabores = productos
+    .filter(
+      (p) =>
+        p.categoriaSlug === "sabores" && p.estado !== "agotado" && p.imagenUrl,
+    )
+    .map((p) => ({
+      id: p.id,
+      nombre: p.nombre
+        .replace(/^Bola de /i, "")
+        .replace(/^./, (l) => l.toUpperCase()),
+      imagenUrl: p.imagenUrl ?? "",
+    }));
+
   return {
     local,
     categorias,
+    sabores,
     favorito,
     promociones: promociones.filter(
       (p) => estadoDePromocion(p, ahora) === "vigente",
