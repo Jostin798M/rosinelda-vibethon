@@ -4,7 +4,54 @@ import type { NextConfig } from "next";
 // optimiza imágenes de dominios declarados aquí.
 const medios = process.env.MEDIOS_URL ? new URL(process.env.MEDIOS_URL) : null;
 
+const blob = "https://*.public.blob.vercel-storage.com";
+const desarrollo = process.env.NODE_ENV !== "production";
+
+/**
+ * Política de contenido: de dónde puede cargar cosas la página. Solo lo
+ * que la app usa de verdad: Vercel Blob (fotos y videos), los mapas de
+ * OpenStreetMap y Google Maps (el mapa del local) y la barra de Vercel en
+ * las vistas previas. Ninguna página se puede meter en un iframe ajeno.
+ * Los scripts propios (tema y carga) van en línea: con componentes en
+ * caché no se puede usar un nonce por petición.
+ */
+const politica = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://vercel.live${desarrollo ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${blob} https://tile.openstreetmap.org https://vercel.com https://vercel.live`,
+  `media-src 'self' blob: ${blob}`,
+  "font-src 'self' data: https://vercel.live",
+  `connect-src 'self' ${blob} https://blob.vercel-storage.com https://vercel.com https://nominatim.openstreetmap.org https://vercel.live wss://ws-us3.pusher.com`,
+  "frame-src https://www.google.com https://vercel.live",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(desarrollo ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const cabeceras = [
+  { key: "Content-Security-Policy", value: politica },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains",
+  },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: cabeceras }];
+  },
   cacheComponents: true,
   // Dirección de Blob también para el navegador (recortes del armador).
   env: { NEXT_PUBLIC_MEDIOS_URL: process.env.MEDIOS_URL ?? "" },
