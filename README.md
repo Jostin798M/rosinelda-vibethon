@@ -12,7 +12,21 @@ Una sola aplicación con dos caras:
 | | |
 |---|---|
 | Producción | https://rosinelda-vibethon.vercel.app |
+| Ingreso del personal | https://rosinelda-vibethon.vercel.app/ingresar |
+| Administración | `admin@rosinelda.test` · `Admin-Rosinelda-2026` |
+| Caja 1 (Mayra Andrade) | `caja@rosinelda.test` · `Caja-Rosinelda-2026` |
+| Caja 2 (Luis Cevallos) | `caja2@rosinelda.test` · `Caja2-Rosinelda-2026` |
 | Video del pitch | _pendiente_ |
+
+Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nada de verdad.
+
+## Evalúa en 3 minutos
+
+1. **Sitio público.** Abre la portada y la [carta](https://rosinelda-vibethon.vercel.app/carta). Prueba el modo oscuro (botón del sol o la luna), abre un producto y agrégalo a «Mi pedido».
+2. **Una venta completa.** Ingresa como Caja 1 y entra a **Caja**. Si la caja está cerrada, ábrela contando el fondo. Agrega una **Copa Rosinelda** ($5,25) y cobra con **Tarjeta**. El datáfono es simulado: elige **«Aprobada»** y se cobran **$6,04** ($5,25 + IVA 15 % $0,79).
+3. **Lo que deja la venta.** Sale la factura con su número, su QR de consulta para el cliente y el **número de orden**. En **Preparación** está la orden con su tiempo estimado; dos toques la marcan lista.
+4. **Un pago rechazado.** Repite y elige **«Fondos insuficientes»**: el intento queda registrado y el pedido sigue abierto para cobrarlo de otra forma.
+5. **Administración.** Ingresa como administración. En **Bodega → Historial** está el descuento de stock de esa venta. En **Facturas**, anúlala con un motivo y el stock vuelve. En **Informe**, descarga el PDF del día.
 
 ---
 
@@ -238,6 +252,8 @@ pnpm test:e2e    # recorridos reales en el navegador, en celular (Pixel 7) y com
 Las pruebas de navegador usan el servidor de `pnpm dev` y la base local con la semilla cargada. La primera vez hay que instalar el navegador con `pnpm exec playwright install chromium`.
 
 ## Credenciales de demostración
+
+Están también al inicio, junto al enlace de producción.
 
 | Rol | Correo | Contraseña |
 |---|---|---|
