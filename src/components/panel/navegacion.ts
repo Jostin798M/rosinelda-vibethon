@@ -22,6 +22,12 @@ export const SECCIONES: {
     icono: "caja",
   },
   {
+    href: "/panel/preparacion",
+    titulo: "Preparación",
+    permiso: "preparacion:ver",
+    icono: "preparacion",
+  },
+  {
     href: "/panel/facturas",
     titulo: "Facturas",
     permiso: "factura:consultar",

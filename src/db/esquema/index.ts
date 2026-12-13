@@ -20,6 +20,7 @@ export * from "./cambios";
 export * from "./catalogo";
 export * from "./inventario";
 export * from "./mesas";
+export * from "./preparacion";
 export * from "./sitio";
 export * from "./ventas";
 

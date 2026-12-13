@@ -168,3 +168,11 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Decisión:** el armador de la caja usa fotos recortadas (base, 20 sabores, salsas y toppings) en capas, no dibujos SVG. Se generaron con IA (Canva), se recortaron con OpenCV y se sirven desde Vercel Blob en WebP.
 - **Por qué:** no existían fotos de estudio de cada sabor por separado. Las fotos de los productos de la carta siguen siendo reales del local.
 
+
+### D30 · Preparación en pantalla, sin comanda de papel
+
+- **Nombre:** se llama «Preparación», no «Cocina»: en Rosinelda casi todo se arma en la barra (copas, conos, jugos, café) y «Producción» se confundiría con la fabricación del helado. En la industria es un KDS (pantalla de cocina).
+- **Decisión:** cada venta rápida crea una orden al cobrarse y cada ronda de mesa al pedirse (`orden_preparacion`), con número del día y tiempo estimado. La pantalla las muestra en orden de llegada y se actualiza sola cada 5 segundos.
+- **Estados:** «A tiempo», «Casi listo» (desde el 70 % del estimado) y «Atrasado» cambian solos con el reloj. Quien prepara solo marca «Listo», con dos toques seguidos para que un toque sin querer no saque una orden; se puede deshacer durante 15 minutos.
+- **Tiempo estimado:** segundos base por categoría (una copa 4 min, un café 2, un crepe 6; un helado armado suma sus partes). La orden toma el plato más largo completo y la mitad de los demás, y le suma lo que les falta a las órdenes pendientes repartido entre 2 personas. Entre 1,5 y 45 minutos.
+- **Por qué:** ahorra papel y se ve de lejos qué va tarde. Caja le dice al cliente su número de orden al cobrar. Si se anula la venta, su orden pendiente sale de la pantalla.

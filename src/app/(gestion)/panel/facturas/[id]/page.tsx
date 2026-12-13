@@ -5,6 +5,7 @@ import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
 import { Flecha } from "@/components/ui/flecha";
 import { puestoDe } from "@/datos/cajas";
+import { ordenDeVenta } from "@/datos/preparacion";
 import { facturaCompleta } from "@/datos/ventas";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
@@ -37,6 +38,7 @@ export default async function PaginaFactura({
   const vuelto = Number(q.vuelto);
   const anulada = f.estado === "anulada";
   const qr = qrDeFactura(f.id);
+  const orden = recienCobrada ? await ordenDeVenta(db, f.ventaId) : null;
   return (
     <Escena>
       <div className="max-w-3xl space-y-6">
@@ -54,6 +56,15 @@ export default async function PaginaFactura({
           <output className="entrada flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-verde/10 p-5 print:hidden">
             <div>
               <p className="text-lg font-semibold text-verde">Cobrado</p>
+              {orden && (
+                <p className="font-titulo text-3xl tabular-nums">
+                  Orden #{orden.numero}
+                  <span className="ml-2 font-sans text-base text-chocolate-600">
+                    lista en unos{" "}
+                    {Math.max(1, Math.round(orden.estimadoSeg / 60))} min
+                  </span>
+                </p>
+              )}
               {Number.isSafeInteger(vuelto) && vuelto > 0 && (
                 <p className="font-titulo text-3xl tabular-nums">
                   Vuelto: {formatearDolares(vuelto)}
