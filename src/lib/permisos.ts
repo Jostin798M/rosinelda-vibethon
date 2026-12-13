@@ -12,6 +12,8 @@ export const PERMISOS = {
   "panel:ver": ["admin", "cajero"],
   "venta:crear": ["admin", "cajero"],
   "venta:consultar": ["admin", "cajero"],
+  /** Pantalla de preparación: ver las órdenes y marcarlas listas. */
+  "preparacion:ver": ["admin", "cajero"],
   /** El cajero ve solo las facturas de su turno abierto, sin totales. */
   "factura:consultar": ["admin", "cajero"],
   "factura:anular": ["admin"],

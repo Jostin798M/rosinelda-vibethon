@@ -4,6 +4,7 @@ export type NombreIcono =
   | "informe"
   | "caja"
   | "facturas"
+  | "preparacion"
   | "inventario"
   | "cierres"
   | "promociones"
@@ -27,6 +28,12 @@ const TRAZOS: Record<NombreIcono, React.ReactNode> = {
       <path d="M4.5 11h15l-1 8.2a1 1 0 0 1-1 .8h-11a1 1 0 0 1-1-.8Z" />
       <path d="M7 11V6.5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1V11" />
       <path d="M9.5 8.5h5M9 15.5h6" />
+    </>
+  ),
+  preparacion: (
+    <>
+      <path d="M4 17.5h16M5.5 17.5a6.5 6.5 0 0 1 13 0" />
+      <path d="M12 8.5V7M10.5 7h3M8 20.5h8" />
     </>
   ),
   facturas: (
