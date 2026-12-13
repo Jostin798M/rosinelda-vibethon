@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useActionState, useState, useTransition } from "react";
 import { CampoImagen, reducir } from "@/components/ui/campo-imagen";
-import { Aviso, claseCampo } from "@/components/ui/formulario";
+import { Aviso, CampoFecha, claseCampo } from "@/components/ui/formulario";
 import {
   MAXIMO_FOTOS_GALERIA,
   PUBLICACIONES_EN_SITIO,
@@ -240,22 +240,13 @@ export function GestorPublicaciones({
                   className={`${claseCampo} h-auto py-3 leading-relaxed`}
                 />
               </div>
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="fecha-pub"
-                  className="block text-sm font-semibold"
-                >
-                  Fecha
-                </label>
-                <input
-                  id="fecha-pub"
-                  name="fecha"
-                  type="date"
-                  value={vista.fecha}
-                  onChange={(e) =>
-                    setVista({ ...vista, fecha: e.target.value })
-                  }
-                  className={`${claseCampo} sm:w-56`}
+              <div className="sm:w-64">
+                <CampoFecha
+                  etiqueta="Fecha"
+                  nombre="fecha"
+                  valor={vista.fecha}
+                  alCambiar={(fecha) => setVista({ ...vista, fecha })}
+                  max={diaDeEcuador(Date.now())}
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
