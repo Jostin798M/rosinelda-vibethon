@@ -29,6 +29,9 @@ export function TarjetaProducto({
   const [sinVideo, setSinVideo] = useState(false);
   const [jugando, setJugando] = useState(false);
   const agotado = p.estado === "agotado";
+  // Le falta algo que no es básico: se vende igual, sin eso.
+  const incompleto =
+    !agotado && p.receta.some((r) => !r.basico && r.stock < r.cantidad);
   const enPromo = p.precioNormalCentavos > p.precioCentavos;
   const [fondo, chorro] = coloresDe(p);
 
@@ -102,6 +105,11 @@ export function TarjetaProducto({
           {agotado && (
             <span className="absolute bottom-2 left-2 -rotate-3 rounded-full bg-cacao px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-leche sm:bottom-3 sm:left-3 sm:px-3 sm:py-1 sm:text-sm">
               Por ahora no hay
+            </span>
+          )}
+          {incompleto && (
+            <span className="absolute bottom-2 left-2 -rotate-3 rounded-full bg-amarillo px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-cacao sm:bottom-3 sm:left-3 sm:px-3 sm:py-1 sm:text-sm">
+              Incompleto
             </span>
           )}
           {enPromo && !agotado && (
