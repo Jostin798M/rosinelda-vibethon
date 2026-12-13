@@ -41,7 +41,8 @@
   --color-leche: #fff7ec;
   /* Fondo fucsia con letra clara encima: 5,6:1, pasa AA en cualquier tema. */
   --color-fucsia-fondo: #c0145f;
-  --color-celeste-suave: #d6eef8;
+  /* Franja de promociones: vainilla (texto 12,7:1) y en oscuro caramelo (11,8:1). */
+  --color-franja-promo: #fde9ad;
   /* Fucsia para letra chica sobre el fondo de la página (5,6:1 y 6,1:1). */
   --color-fucsia-texto: #c0145f;
   --filo-goteo: rgb(255 255 255 / 0.4);
@@ -76,7 +77,7 @@
     --color-serie-2: #5b9be0;
     --color-serie-3: #c08f00;
     --color-cacao: #0f0703;
-    --color-celeste-suave: #13303c;
+    --color-franja-promo: #33230d;
     --color-fucsia-texto: #ec5f9c;
     /* La portada también se oscurece: así el cambio de tema se ve en ella. */
     --color-fucsia-fondo: #8a1047;

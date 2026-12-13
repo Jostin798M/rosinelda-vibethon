@@ -67,7 +67,7 @@ export function TarjetaProducto({
           ancho={480}
           className="absolute inset-x-0 top-0"
         />
-        <div className="relative mx-4 mt-[24%] aspect-square -rotate-2 overflow-hidden rounded-[1.5rem] bg-white/40 shadow-[0_14px_24px_-14px_rgb(61_28_12/0.55)] transition-[rotate,scale] duration-300 group-hover:rotate-0 group-hover:scale-[1.03]">
+        <div className="relative mx-3 mt-[24%] aspect-square sm:mx-4 -rotate-2 overflow-hidden rounded-[1.5rem] bg-white/40 shadow-[0_14px_24px_-14px_rgb(61_28_12/0.55)] transition-[rotate,scale] duration-300 group-hover:rotate-0 group-hover:scale-[1.03]">
           {p.imagenUrl ? (
             <Image
               src={p.imagenUrl}
@@ -95,22 +95,22 @@ export function TarjetaProducto({
             />
           )}
           {agotado && (
-            <span className="absolute bottom-3 left-3 -rotate-3 rounded-full bg-cacao px-3 py-1 text-sm font-bold text-leche">
+            <span className="absolute bottom-2 left-2 -rotate-3 rounded-full bg-cacao px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-leche sm:bottom-3 sm:left-3 sm:px-3 sm:py-1 sm:text-sm">
               Hoy no hay
             </span>
           )}
           {enPromo && !agotado && (
-            <span className="absolute top-3 right-3 rotate-3 rounded-full bg-fucsia-700 px-3 py-1 text-sm font-bold text-white">
+            <span className="absolute top-2 right-2 rotate-3 rounded-full bg-fucsia-700 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white sm:top-3 sm:right-3 sm:px-3 sm:py-1 sm:text-sm">
               {p.promocion?.etiqueta || "Promo"}
             </span>
           )}
         </div>
-        <div className="mt-4 flex flex-1 flex-col gap-2 px-5">
-          <h3 className="text-xl leading-tight font-semibold sm:text-2xl">
+        <div className="mt-3 flex flex-1 flex-col gap-2 px-3.5 sm:mt-4 sm:px-5">
+          <h3 className="text-lg leading-tight font-semibold [overflow-wrap:anywhere] sm:text-2xl">
             {p.nombre}
           </h3>
           <p className="mt-auto flex items-baseline gap-2 tabular-nums">
-            <span className="rounded-full bg-white/80 px-3 py-0.5 text-lg font-bold">
+            <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-base font-bold sm:px-3 sm:text-lg">
               {formatearDolares(p.precioCentavos)}
             </span>
             {enPromo && (

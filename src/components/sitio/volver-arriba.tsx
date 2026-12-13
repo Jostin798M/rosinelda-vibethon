@@ -34,12 +34,12 @@ export function VolverArriba() {
         const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
         window.scrollTo({ top: 0, behavior: quieto ? "auto" : "smooth" });
       }}
-      className={`caramelo fixed right-4 bottom-5 z-50 grid size-20 place-items-center rounded-full bg-crema/90 shadow-[0_14px_30px_-12px_rgb(61_28_12/0.55),0_0_0_1px_rgb(61_28_12/0.08)] backdrop-blur-sm transition-[opacity,scale,translate] duration-500 ease-[cubic-bezier(0.3,1.5,0.5,1)] sm:right-6 sm:bottom-6 ${visible ? "scale-100 opacity-100" : "pointer-events-none translate-y-6 scale-50 opacity-0"}`}
+      className={`caramelo fixed right-4 bottom-5 z-50 grid size-16 place-items-center rounded-full sm:size-20 bg-crema/90 shadow-[0_14px_30px_-12px_rgb(61_28_12/0.55),0_0_0_1px_rgb(61_28_12/0.08)] backdrop-blur-sm transition-[opacity,scale,translate] duration-500 ease-[cubic-bezier(0.3,1.5,0.5,1)] sm:right-6 sm:bottom-6 ${visible ? "scale-100 opacity-100" : "pointer-events-none translate-y-6 scale-50 opacity-0"}`}
     >
       <svg
         aria-hidden="true"
         viewBox="0 0 120 70"
-        className="caramelo-dulce w-16 -rotate-[24deg]"
+        className="caramelo-dulce w-12 -rotate-[24deg] sm:w-16"
       >
         {/* Puntas torcidas del envoltorio */}
         <path

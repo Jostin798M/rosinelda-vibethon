@@ -64,7 +64,7 @@ async function Carta() {
             <h2 className="mb-6 text-4xl font-black [font-variation-settings:'SOFT'_100] sm:text-5xl">
               {c.nombre}
             </h2>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 min-[340px]:grid-cols-2 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
               {c.productos.map((p) => (
                 <TarjetaProducto key={p.id} p={p} mediosUrl={MEDIOS_URL} />
               ))}

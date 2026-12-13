@@ -246,7 +246,7 @@ async function Portada() {
               Ver toda la carta
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 min-[340px]:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {destacados.map((p) => (
               <TarjetaProducto key={p.id} p={p} mediosUrl={MEDIOS_URL} />
             ))}
@@ -255,11 +255,11 @@ async function Portada() {
       )}
 
       {/* Promociones, en una franja celeste que se derrite */}
-      <section id="promociones" className="mt-10 scroll-mt-16 bg-celeste-suave">
+      <section id="promociones" className="mt-10 scroll-mt-16 bg-franja-promo">
         <Goteo
           variante={2}
           color="var(--color-crema)"
-          hacia="var(--color-celeste-suave)"
+          hacia="var(--color-franja-promo)"
           className="-mt-px"
         />
         <div className="mx-auto max-w-6xl px-5 pt-6 pb-10">
@@ -325,7 +325,7 @@ async function Portada() {
       </section>
       <Goteo
         variante={3}
-        color="var(--color-celeste-suave)"
+        color="var(--color-franja-promo)"
         className="-mt-px"
       />
 
