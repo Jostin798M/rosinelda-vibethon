@@ -23,7 +23,6 @@ import {
   INSUMOS,
   MESAS,
   PROMOCIONES,
-  PUBLICACIONES,
   USUARIOS,
 } from "./datos";
 import { fotoLibre } from "./fotos-libres";
@@ -72,7 +71,6 @@ export type ResumenSemilla = {
   recetas: number;
   usuarios: number;
   promociones: number;
-  publicaciones: number;
   productosConFoto: number;
   mesas: number;
 };
@@ -298,21 +296,6 @@ export async function cargarSemilla(
       });
     }
 
-    let publicaciones = 0;
-    for (const [orden, pub] of PUBLICACIONES.entries()) {
-      const imagenUrl = medios.arteRedes(pub.medio);
-      if (!imagenUrl) continue; // sin imagen no se publica
-      await tx.insert(t.publicacionRed).values({
-        red: "facebook",
-        url: AJUSTES.facebookUrl,
-        imagenUrl,
-        texto: pub.texto,
-        publicadaEn: new Date(hoy.getTime() - orden * 3 * 86_400_000),
-        orden,
-      });
-      publicaciones++;
-    }
-
     return {
       categorias: CATEGORIAS.length,
       productos,
@@ -320,7 +303,6 @@ export async function cargarSemilla(
       recetas,
       usuarios: usuarios.length,
       promociones: PROMOCIONES.length,
-      publicaciones,
       productosConFoto,
       mesas: MESAS.length,
     };

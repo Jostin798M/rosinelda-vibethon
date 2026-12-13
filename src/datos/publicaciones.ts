@@ -1,7 +1,12 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
-import { publicacionRed, type Red } from "@/db/esquema";
+import {
+  MAXIMO_FOTOS_GALERIA,
+  publicacionRed,
+  type Red,
+  type TipoPublicacion,
+} from "@/db/esquema";
 import { ErrorDeNegocio } from "./errores";
 import { borrarImagen, subirImagen } from "./medios";
 
@@ -44,7 +49,7 @@ export function esPublicacion(red: Red, url: URL) {
   if (red === "instagram")
     return (
       host === "instagr.am" ||
-      /^\/(?:[^/]+\/)?(p|reel|reels|tv)\/[^/]+/.test(ruta)
+      /^\/(?:[^/]+\/)?(p|reel|reels|tv|s|stories)\/[^/]+/.test(ruta)
     );
   if (red === "tiktok")
     return (
@@ -62,6 +67,24 @@ export function esPublicacion(red: Red, url: URL) {
     url.searchParams.has("story_fbid") ||
     url.searchParams.has("v")
   );
+}
+
+/**
+ * Qué tipo de publicación dice el enlace. Una galería no se nota en el
+ * enlace (es igual a una foto): administración la marca al publicar.
+ */
+export function tipoDe(red: Red, url: URL): TipoPublicacion {
+  const ruta = url.pathname.toLowerCase();
+  if (red === "instagram") {
+    if (/^\/(s|stories)\//.test(ruta)) return "historia";
+    return /^\/(?:[^/]+\/)?(reel|reels|tv)\//.test(ruta) ? "video" : "foto";
+  }
+  if (red === "tiktok") return /\/photo\//.test(ruta) ? "galeria" : "video";
+  if (url.hostname.toLowerCase() === "fb.watch") return "video";
+  if (/^\/stories\//.test(ruta)) return "historia";
+  return /\/(videos|reel|watch)\b|^\/share\/[vr]\//.test(ruta)
+    ? "video"
+    : "foto";
 }
 
 /** Qué red es un enlace; error si no es de Instagram, Facebook o TikTok. */
@@ -135,14 +158,31 @@ export type VistaPrevia = {
   imagenOrigen: string | null;
   texto: string | null;
   publicadaEn: string | null;
+  tipo: TipoPublicacion;
+  /** Por qué no se trajo la imagen, si no se pudo. */
+  aviso?: string;
 };
 
 const ESPERA = 8000;
+
 const AGENTE = "RosineldaSitio/1.0 (vista previa de publicaciones propias)";
 
 /** Lee la vista previa de un post. No guarda nada. */
 export async function leerVistaPrevia(enlace: string): Promise<VistaPrevia> {
   const { url, red } = redDe(enlace);
+  const tipo = tipoDe(red, url);
+  // Las historias piden sesión y caducan a las 24 h: no hay vista previa.
+  if (tipo === "historia")
+    return {
+      red,
+      url: url.href,
+      imagenOrigen: null,
+      texto: null,
+      publicadaEn: null,
+      tipo,
+      aviso:
+        "Las historias no tienen vista previa (piden iniciar sesión y caducan). Sube una captura de la historia.",
+    };
   if (red === "tiktok") {
     const r = await fetch(
       `https://www.tiktok.com/oembed?url=${encodeURIComponent(url.href)}`,
@@ -161,6 +201,7 @@ export async function leerVistaPrevia(enlace: string): Promise<VistaPrevia> {
       imagenOrigen: j.thumbnail_url,
       texto: limpiarTexto(j.title ?? null),
       publicadaEn: null,
+      tipo,
     };
   }
   const r = await fetch(url, {
@@ -183,8 +224,16 @@ export async function leerVistaPrevia(enlace: string): Promise<VistaPrevia> {
     throw new ErrorDeNegocio(
       "La red no mostró la imagen de esa publicación (puede pedir iniciar sesión). Sube la imagen a mano.",
     );
+  // Un enlace corto (/share/…) redirige: el tipo se ve en el destino.
+  const final = meta(html, "og:url") ?? r.url;
+  const destino = URL.canParse(final) ? new URL(final) : url;
+  const esVideo =
+    tipoDe(red, destino) === "video" ||
+    meta(html, "og:video") !== null ||
+    /video/.test(meta(html, "og:type") ?? "");
   return {
     red,
+    tipo: tipo === "foto" && esVideo ? "video" : tipo,
     url: meta(html, "og:url") ?? url.href,
     imagenOrigen: imagen,
     texto: limpiarTexto(meta(html, "og:description") ?? meta(html, "og:title")),
@@ -217,25 +266,38 @@ export async function crearPublicacion(
     red: Red;
     url: string;
     imagen: File;
+    tipo: TipoPublicacion;
+    /** Las demás fotos de una galería. */
+    otras?: File[];
     texto: string | null;
     publicadaEn: Date;
   },
 ) {
-  const imagenUrl = await subirImagen(datos.imagen, "publicaciones", datos.red);
+  const otras = datos.tipo === "galeria" ? (datos.otras ?? []) : [];
+  if (otras.length > MAXIMO_FOTOS_GALERIA - 1)
+    throw new ErrorDeNegocio(
+      `Una galería lleva hasta ${MAXIMO_FOTOS_GALERIA} fotos.`,
+    );
+  const subidas: string[] = [];
   try {
+    for (const f of [datos.imagen, ...otras])
+      subidas.push(await subirImagen(f, "publicaciones", datos.red));
+    const [imagenUrl, ...imagenes] = subidas as [string, ...string[]];
     const [p] = await db
       .insert(publicacionRed)
       .values({
         red: datos.red,
         url: datos.url,
         imagenUrl,
+        tipo: datos.tipo,
+        imagenes: imagenes.length ? imagenes : null,
         texto: datos.texto,
         publicadaEn: datos.publicadaEn,
       })
       .returning({ id: publicacionRed.id });
     return p?.id;
   } catch (e) {
-    await borrarImagen(imagenUrl);
+    await Promise.all(subidas.map((u) => borrarImagen(u)));
     throw e;
   }
 }
@@ -263,6 +325,12 @@ export async function quitarPublicacion(db: DbOTx, id: number) {
   const [p] = await db
     .delete(publicacionRed)
     .where(and(eq(publicacionRed.id, id)))
-    .returning({ imagenUrl: publicacionRed.imagenUrl });
-  if (p) await borrarImagen(p.imagenUrl);
+    .returning({
+      imagenUrl: publicacionRed.imagenUrl,
+      imagenes: publicacionRed.imagenes,
+    });
+  if (p)
+    await Promise.all(
+      [p.imagenUrl, ...(p.imagenes ?? [])].map((u) => borrarImagen(u)),
+    );
 }

@@ -2,9 +2,13 @@
 
 import Image from "next/image";
 import { useActionState, useState, useTransition } from "react";
-import { CampoImagen } from "@/components/ui/campo-imagen";
+import { CampoImagen, reducir } from "@/components/ui/campo-imagen";
 import { Aviso, claseCampo } from "@/components/ui/formulario";
-import type { Red } from "@/db/esquema";
+import {
+  MAXIMO_FOTOS_GALERIA,
+  type Red,
+  type TipoPublicacion,
+} from "@/db/esquema";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { diaDeEcuador } from "@/lib/fechas";
 import {
@@ -19,9 +23,18 @@ export type PublicacionPanel = {
   red: Red;
   url: string;
   imagenUrl: string;
+  tipo: TipoPublicacion;
+  imagenes: string[] | null;
   texto: string | null;
   publicadaEn: Date;
   activa: boolean;
+};
+
+const NOMBRE_TIPO: Record<TipoPublicacion, string> = {
+  foto: "Foto",
+  video: "Video",
+  galeria: "Galería",
+  historia: "Historia",
 };
 
 const NOMBRE_RED: Record<Red, string> = {
@@ -49,6 +62,7 @@ export function GestorPublicaciones({
     imagenOrigen: string | null;
     texto: string;
     fecha: string;
+    tipo: TipoPublicacion;
   } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [estado, publicar, publicando] = useActionState(
@@ -67,18 +81,25 @@ export function GestorPublicaciones({
     leer(async () => {
       setAviso(null);
       const r = await vistaPreviaAccion(enlace);
-      if (r.ok)
+      if (r.ok) {
         setVista({
           imagenOrigen: r.vista.imagenOrigen,
           texto: r.vista.texto ?? "",
           fecha: r.vista.publicadaEn
             ? diaDeEcuador(new Date(r.vista.publicadaEn))
             : diaDeEcuador(),
+          tipo: r.vista.tipo,
         });
-      else {
+        if (r.vista.aviso) setAviso(r.vista.aviso);
+      } else {
         setAviso(r.mensaje);
         // Igual se puede publicar subiendo la imagen a mano.
-        setVista({ imagenOrigen: null, texto: "", fecha: diaDeEcuador() });
+        setVista({
+          imagenOrigen: null,
+          texto: "",
+          fecha: diaDeEcuador(),
+          tipo: "foto",
+        });
       }
     });
 
@@ -153,6 +174,34 @@ export function GestorPublicaciones({
               />
             )}
             <div className="space-y-4">
+              <fieldset className="space-y-1.5">
+                <legend className="text-sm font-semibold">Qué es</legend>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(NOMBRE_TIPO) as TipoPublicacion[]).map((t) => (
+                    <label
+                      key={t}
+                      className="cursor-pointer rounded-full border-2 border-chocolate/15 px-4 py-2 text-sm font-semibold has-checked:border-fucsia-700 has-checked:bg-fucsia-700 has-checked:text-white has-focus-visible:outline-2"
+                    >
+                      <input
+                        type="radio"
+                        name="tipo"
+                        value={t}
+                        checked={vista.tipo === t}
+                        onChange={() => setVista({ ...vista, tipo: t })}
+                        className="sr-only"
+                      />
+                      {NOMBRE_TIPO[t]}
+                    </label>
+                  ))}
+                </div>
+                {vista.tipo === "video" && (
+                  <p className="text-sm text-chocolate-600">
+                    En el sitio sale la portada con un botón de reproducir que
+                    abre el video en la red.
+                  </p>
+                )}
+              </fieldset>
+              {vista.tipo === "galeria" && <FotosExtra />}
               <div className="space-y-1.5">
                 <label
                   htmlFor="texto-pub"
@@ -239,7 +288,10 @@ function Tarjeta({ p }: { p: PublicacionPanel }) {
           className="object-cover"
         />
         <span className="absolute top-2 left-2 rounded-full bg-papel/90 px-3 py-1 text-xs font-semibold">
-          {NOMBRE_RED[p.red]} ·{" "}
+          {NOMBRE_RED[p.red]}
+          {p.tipo !== "foto" &&
+            ` · ${NOMBRE_TIPO[p.tipo]}${p.imagenes?.length ? ` de ${p.imagenes.length + 1}` : ""}`}{" "}
+          ·{" "}
           {p.publicadaEn.toLocaleDateString("es-EC", {
             day: "numeric",
             month: "short",
@@ -284,5 +336,70 @@ function Tarjeta({ p }: { p: PublicacionPanel }) {
         </div>
       </div>
     </li>
+  );
+}
+
+/**
+ * Las demás fotos de una galería: la vista previa de las redes solo trae
+ * la primera. Se reducen en el navegador para que todas quepan en un envío.
+ */
+function FotosExtra() {
+  const [vistas, setVistas] = useState<string[]>([]);
+  const [preparando, setPreparando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const maximo = MAXIMO_FOTOS_GALERIA - 1;
+
+  async function alElegir(e: React.ChangeEvent<HTMLInputElement>) {
+    const elegidas = [...(e.target.files ?? [])];
+    setAviso(
+      elegidas.length > maximo
+        ? `Se usan las primeras ${maximo}: una galería lleva hasta ${MAXIMO_FOTOS_GALERIA} fotos.`
+        : null,
+    );
+    setPreparando(true);
+    const lista = new DataTransfer();
+    for (const f of elegidas.slice(0, maximo))
+      lista.items.add(await reducir(f).catch(() => f));
+    e.target.files = lista.files;
+    for (const u of vistas) URL.revokeObjectURL(u);
+    setVistas([...lista.files].map((f) => URL.createObjectURL(f)));
+    setPreparando(false);
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor="otras-pub" className="block text-sm font-semibold">
+        Las demás fotos de la galería
+      </label>
+      <input
+        id="otras-pub"
+        name="otras"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        multiple
+        onChange={alElegir}
+        className="block w-full text-sm file:mr-3 file:h-10 file:rounded-full file:border-0 file:bg-chocolate/10 file:px-4 file:font-semibold"
+      />
+      <p className="text-sm text-chocolate-600">
+        {preparando
+          ? "Preparando fotos…"
+          : (aviso ??
+            `La primera ya está arriba. Elige hasta ${maximo} más, en orden.`)}
+      </p>
+      {vistas.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {vistas.map((u, i) => (
+            <li key={u}>
+              {/* biome-ignore lint/performance/noImgElement: vista local antes de subir. */}
+              <img
+                src={u}
+                alt={`Foto ${i + 2} de la galería`}
+                className="size-16 rounded-xl object-cover"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

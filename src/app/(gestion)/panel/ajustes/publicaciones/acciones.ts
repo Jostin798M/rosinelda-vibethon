@@ -9,9 +9,11 @@ import {
   leerVistaPrevia,
   quitarPublicacion,
   redDe,
+  tipoDe,
   type VistaPrevia,
 } from "@/datos/publicaciones";
 import { db } from "@/db";
+import { TIPOS_PUBLICACION, type TipoPublicacion } from "@/db/esquema";
 import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
 import { deDiaDeEcuador } from "@/lib/fechas";
 import { idsValidos } from "@/lib/ids";
@@ -61,10 +63,19 @@ export async function publicarAccion(
         vez: Date.now(),
       };
     const imagen = subida ?? (await descargarImagen(origen));
+    const pedido = String(f.get("tipo") ?? "");
+    const tipo = (TIPOS_PUBLICACION as readonly string[]).includes(pedido)
+      ? (pedido as TipoPublicacion)
+      : tipoDe(red, url);
+    const otras = f
+      .getAll("otras")
+      .filter((x): x is File => x instanceof File && x.size > 0);
     await crearPublicacion(db, {
       red,
       url: url.href,
       imagen,
+      tipo,
+      otras,
       texto,
       publicadaEn,
     });
