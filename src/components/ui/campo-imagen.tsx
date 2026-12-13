@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const LADO_MAXIMO = 1600;
 
@@ -37,8 +37,11 @@ export function CampoImagen({
   nombre = "imagen",
   ayuda,
   error,
+  pegar = false,
 }: {
   actual: string | null;
+  /** Acepta una imagen pegada con Ctrl+V en cualquier parte de la página. */
+  pegar?: boolean;
   etiqueta?: string;
   /** Nombre del campo en el formulario. */
   nombre?: string;
@@ -56,18 +59,39 @@ export function CampoImagen({
 
   async function alElegir(e: React.ChangeEvent<HTMLInputElement>) {
     const elegido = e.target.files?.[0];
-    if (!elegido) return;
+    if (elegido) await usar(elegido, e.target);
+  }
+
+  // «Copiar imagen» en el navegador y Ctrl+V aquí.
+  useEffect(() => {
+    if (!pegar) return;
+    const alPegar = (e: ClipboardEvent) => {
+      const imagen = [...(e.clipboardData?.files ?? [])].find((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (!imagen || !entrada.current) return;
+      e.preventDefault();
+      void usar(imagen, entrada.current);
+    };
+    document.addEventListener("paste", alPegar);
+    return () => document.removeEventListener("paste", alPegar);
+  });
+
+  async function usar(elegido: File, input: HTMLInputElement) {
     setAviso(null);
     setPreparando(true);
     try {
       const reducido = await reducir(elegido);
       const lista = new DataTransfer();
       lista.items.add(reducido);
-      e.target.files = lista.files;
+      input.files = lista.files;
       setVista(URL.createObjectURL(reducido));
     } catch {
       // Formato que el navegador no sabe abrir (p. ej. HEIC en Chrome): se
       // envía tal cual y el servidor explica qué formatos acepta.
+      const tal = new DataTransfer();
+      tal.items.add(elegido);
+      input.files = tal.files;
       setVista(null);
       setAviso("No se pudo ver la foto aquí. Se enviará tal cual.");
     } finally {

@@ -170,7 +170,8 @@ export function GestorPublicaciones({
               <CampoImagen
                 actual={null}
                 etiqueta="Imagen"
-                ayuda="La de la publicación."
+                pegar
+                ayuda="En la publicación: clic derecho en la imagen › «Copiar imagen», y aquí Ctrl+V."
               />
             )}
             <div className="space-y-4">
