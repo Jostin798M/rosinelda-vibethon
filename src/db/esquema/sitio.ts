@@ -68,6 +68,19 @@ export const promocion = sqliteTable(
 );
 
 export const REDES = ["instagram", "facebook", "tiktok"] as const;
+/**
+ * Qué es la publicación. Se valida en la app (sin CHECK, para no
+ * reconstruir la tabla al agregarlo).
+ */
+export const TIPOS_PUBLICACION = [
+  "foto",
+  "video",
+  "galeria",
+  "historia",
+] as const;
+export type TipoPublicacion = (typeof TIPOS_PUBLICACION)[number];
+/** Fotos de una galería, contando la primera. */
+export const MAXIMO_FOTOS_GALERIA = 6;
 export type Red = (typeof REDES)[number];
 
 export const publicacionRed = sqliteTable(
@@ -78,6 +91,9 @@ export const publicacionRed = sqliteTable(
     /** Enlace a la publicación original. */
     url: text().notNull(),
     imagenUrl: text().notNull(),
+    tipo: text({ enum: TIPOS_PUBLICACION }).notNull().default("foto"),
+    /** Las demás fotos de una galería (la primera es `imagenUrl`). */
+    imagenes: text({ mode: "json" }).$type<string[]>(),
     texto: text(),
     publicadaEn: integer({ mode: "timestamp_ms" }).notNull(),
     activa: integer({ mode: "boolean" }).notNull().default(true),

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { redDe } = await import("./publicaciones");
+const { redDe, tipoDe } = await import("./publicaciones");
 
 describe("enlaces de publicaciones", () => {
   it("acepta enlaces de publicaciones", () => {
@@ -28,5 +28,21 @@ describe("enlaces de publicaciones", () => {
       "https://www.tiktok.com/@rosinelda",
     ])
       expect(() => redDe(u), u).toThrow(/enlace del perfil/);
+  });
+
+  it("reconoce videos e historias por el enlace", () => {
+    const tipo = (u: string) => {
+      const { url, red } = redDe(u);
+      return tipoDe(red, url);
+    };
+    expect(tipo("https://www.facebook.com/share/v/1FXcw6USsw/")).toBe("video");
+    expect(tipo("https://www.facebook.com/share/p/1ASv7nvriU/")).toBe("foto");
+    expect(tipo("https://www.instagram.com/reel/DfktCoyBEwo/")).toBe("video");
+    expect(
+      tipo(
+        "https://www.instagram.com/s/aGlnaGxpZ2h0OjE3OTk0?story_media_id=313_474",
+      ),
+    ).toBe("historia");
+    expect(tipo("https://www.instagram.com/p/DAbc123xyz/")).toBe("foto");
   });
 });
