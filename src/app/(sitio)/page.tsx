@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
+import { AbreFicha } from "@/components/sitio/ficha";
 import { Goteo } from "@/components/sitio/goteo";
 import {
   enlaceTelefono,
@@ -66,9 +67,10 @@ async function Portada() {
 
   // Primero los destacados en el panel; si faltan, se completa con lo que
   // hoy hay en la vitrina, para llenar filas de cuatro.
-  const todos = categorias
-    .flatMap((c) => c.productos)
-    .filter((p) => p.id !== favorito?.id && p.imagenUrl);
+  const todosLosProductos = categorias.flatMap((c) => c.productos);
+  const todos = todosLosProductos.filter(
+    (p) => p.id !== favorito?.id && p.imagenUrl,
+  );
   const destacados = [
     ...todos.filter((p) => p.destacado),
     ...todos.filter((p) => !p.destacado && p.estado !== "agotado"),
@@ -266,36 +268,52 @@ async function Portada() {
           </h2>
           {promociones.length ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {promociones.map((p, i) => (
-                <div
-                  key={p.id}
-                  className={`factura-sombra ${i % 2 ? "rotate-1" : "-rotate-1"}`}
-                >
-                  <article className="factura-papel bg-papel p-6 pb-10">
-                    {p.etiqueta && (
-                      <p className="inline-block -rotate-2 rounded-full bg-fucsia px-3 py-0.5 text-sm font-bold text-white">
-                        {p.etiqueta}
-                      </p>
-                    )}
-                    <h3 className="mt-3 text-3xl font-black">{p.titulo}</h3>
-                    {p.descripcion && (
-                      <p className="mt-2 text-chocolate-600">{p.descripcion}</p>
-                    )}
-                    {p.tipo === "precio" && p.precioPromoCentavos != null && (
-                      <p className="mt-4 tabular-nums">
-                        {p.productoPrecio != null && (
-                          <s className="mr-2 text-chocolate-600">
-                            {formatearDolares(p.productoPrecio)}
-                          </s>
-                        )}
-                        <span className="font-titulo text-4xl font-black text-fucsia-texto">
-                          {formatearDolares(p.precioPromoCentavos)}
-                        </span>
-                      </p>
-                    )}
-                  </article>
-                </div>
-              ))}
+              {promociones.map((p, i) => {
+                const tarjeta = (
+                  <div
+                    key={p.id}
+                    className={`factura-sombra ${i % 2 ? "rotate-1" : "-rotate-1"}`}
+                  >
+                    <article className="factura-papel bg-papel p-6 pb-10">
+                      {p.etiqueta && (
+                        <p className="inline-block -rotate-2 rounded-full bg-fucsia px-3 py-0.5 text-sm font-bold text-white">
+                          {p.etiqueta}
+                        </p>
+                      )}
+                      <h3 className="mt-3 text-3xl font-black">{p.titulo}</h3>
+                      {p.descripcion && (
+                        <p className="mt-2 text-chocolate-600">
+                          {p.descripcion}
+                        </p>
+                      )}
+                      {p.tipo === "precio" && p.precioPromoCentavos != null && (
+                        <p className="mt-4 tabular-nums">
+                          {p.productoPrecio != null && (
+                            <s className="mr-2 text-chocolate-600">
+                              {formatearDolares(p.productoPrecio)}
+                            </s>
+                          )}
+                          <span className="font-titulo text-4xl font-black text-fucsia-texto">
+                            {formatearDolares(p.precioPromoCentavos)}
+                          </span>
+                        </p>
+                      )}
+                    </article>
+                  </div>
+                );
+                // Si la promoción es de un producto, al tocarla se abre su
+                // ficha con los ingredientes.
+                const prod = todosLosProductos.find(
+                  (x) => x.id === p.productoId,
+                );
+                return prod ? (
+                  <AbreFicha key={p.id} p={prod} mediosUrl={MEDIOS_URL}>
+                    {tarjeta}
+                  </AbreFicha>
+                ) : (
+                  <div key={p.id}>{tarjeta}</div>
+                );
+              })}
             </div>
           ) : (
             <p className="max-w-lg text-xl text-chocolate-700">
