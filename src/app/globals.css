@@ -1132,6 +1132,10 @@ html.sesion-cambiando {
   .cinta-tira {
     animation: cinta-corre 28s linear infinite;
   }
+  .cinta-reversa {
+    animation-direction: reverse;
+    animation-duration: 40s;
+  }
   @keyframes cinta-corre {
     to {
       translate: -100% 0;
@@ -1366,7 +1370,7 @@ html[data-carga="mostrando"] .entrada {
  * 6,3:1 en oscuro.
  */
 .boton-borde-menta {
-  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border-[2.5px] px-6 text-[1.1875rem] font-bold select-none;
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border-[2.5px] px-5 text-lg font-bold whitespace-nowrap select-none sm:px-6 sm:text-[1.1875rem];
   border-color: #4ff089;
   color: #4ff089;
   transition:
