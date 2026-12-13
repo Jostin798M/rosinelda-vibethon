@@ -1,12 +1,40 @@
 import { eq } from "drizzle-orm";
 import { connection } from "next/server";
 import { obtenerAjustes } from "@/datos/ajustes";
+
+type Ajustes = Awaited<ReturnType<typeof obtenerAjustes>>;
+
 import { type ClaveTexto, rellenar, TEXTOS } from "@/datos/textos-sitio";
 import { db } from "@/db";
 import { textoSitio } from "@/db/esquema";
 import { Goteo } from "./goteo";
 import { Marco } from "./marco";
 import { anclaDe, Documento, subtitulos } from "./texto";
+
+/** Datos del local que se rellenan en las políticas ({nombre}, {contacto}…). */
+export function datosParaPoliticas(local: Ajustes) {
+  const wa = local.whatsapp ? `+${local.whatsapp.replace(/^\+/, "")}` : null;
+  // «a correo o por WhatsApp al …», con lo que haya en Ajustes.
+  const contacto =
+    local.correo && wa
+      ? `a ${local.correo} o por WhatsApp al ${wa}`
+      : wa
+        ? `por WhatsApp al ${wa}`
+        : local.correo
+          ? `a ${local.correo}`
+          : "en el local";
+  return {
+    contacto,
+    nombre: local.nombre,
+    razonSocial: local.razonSocial,
+    ruc: local.ruc,
+    direccion: local.direccion,
+    ciudad: local.ciudad,
+    correo: local.correo,
+    whatsapp: wa,
+    telefono: local.telefono,
+  };
+}
 
 /**
  * Página de una política (privacidad o términos): franja fucsia con
@@ -28,27 +56,10 @@ export async function PaginaLegal({
     obtenerAjustes(db),
     db.select().from(textoSitio).where(eq(textoSitio.clave, clave)),
   ]);
-  const wa = local.whatsapp ? `+${local.whatsapp.replace(/^\+/, "")}` : null;
-  // «a correo o por WhatsApp al …», con lo que haya en Ajustes.
-  const contacto =
-    local.correo && wa
-      ? `a ${local.correo} o por WhatsApp al ${wa}`
-      : wa
-        ? `por WhatsApp al ${wa}`
-        : local.correo
-          ? `a ${local.correo}`
-          : "en el local";
-  const texto = rellenar(guardado?.valor ?? TEXTOS[clave].porDefecto, {
-    contacto,
-    nombre: local.nombre,
-    razonSocial: local.razonSocial,
-    ruc: local.ruc,
-    direccion: local.direccion,
-    ciudad: local.ciudad,
-    correo: local.correo,
-    whatsapp: wa,
-    telefono: local.telefono,
-  });
+  const texto = rellenar(
+    guardado?.valor ?? TEXTOS[clave].porDefecto,
+    datosParaPoliticas(local),
+  );
   const indice = subtitulos(texto);
   const fecha = guardado?.actualizadoEn ?? null;
 

@@ -10,6 +10,7 @@ import {
   TEXTOS,
 } from "@/lib/textos-sitio";
 import { guardarTextosAccion } from "./acciones";
+import { EditorDocumento } from "./editor-documento";
 
 /** Bloques del formulario «Textos del sitio web». */
 const BLOQUES: { titulo: string; descripcion: string; claves: ClaveTexto[] }[] =
@@ -77,16 +78,24 @@ function CampoTexto({
           </button>
         )}
       </div>
-      {largo ? (
+      {d.tipo === "documento" ? (
+        <EditorDocumento
+          id={id}
+          nombre={clave}
+          etiqueta={d.etiqueta}
+          valor={valor}
+          cambiar={setValor}
+        />
+      ) : largo ? (
         <textarea
           id={id}
           name={clave}
           value={valor}
           onChange={(e) => setValor(e.target.value)}
           maxLength={d.max}
-          rows={d.tipo === "documento" ? 24 : d.tipo === "lista" ? 6 : 3}
+          rows={d.tipo === "lista" ? 6 : 3}
           aria-invalid={error ? true : undefined}
-          className={`${claseCampo} h-auto py-3 leading-relaxed ${d.tipo === "documento" ? "font-mono text-sm" : ""}`}
+          className={`${claseCampo} h-auto py-3 leading-relaxed`}
         />
       ) : (
         <input
@@ -134,9 +143,8 @@ export function FormularioTextos({
       ? BLOQUES
       : [
           {
-            titulo: "Cómo se escribe",
-            descripcion:
-              "«## Título» crea una sección (y una entrada en el índice), «- algo» es una viñeta, **texto** va en negrita y una línea en blanco separa párrafos. {nombre}, {razonSocial}, {ruc}, {direccion}, {ciudad}, {whatsapp} y {contacto} se rellenan con los datos de Ajustes.",
+            titulo: "Políticas",
+            descripcion: "Se ven tal como salen en el sitio.",
             claves: [...GRUPOS_TEXTOS.legales],
           },
         ];
@@ -146,7 +154,7 @@ export function FormularioTextos({
       {bloques.map((b) => (
         <fieldset
           key={b.titulo}
-          className="grid gap-5 border-t border-chocolate/10 pt-6 first-of-type:border-t-0 first-of-type:pt-0 md:grid-cols-[14rem_1fr] md:gap-8"
+          className={`grid gap-5 border-t border-chocolate/10 pt-6 first-of-type:border-t-0 first-of-type:pt-0 ${grupo === "sitio" ? "md:grid-cols-[14rem_1fr] md:gap-8" : ""}`}
         >
           <legend className="contents">
             <span className="block">
@@ -156,7 +164,9 @@ export function FormularioTextos({
               </span>
             </span>
           </legend>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div
+            className={`grid gap-5 ${grupo === "sitio" ? "sm:grid-cols-2" : "gap-10"}`}
+          >
             {b.claves.map((c) => (
               <CampoTexto
                 key={`${c}-${estado.vez ?? 0}`}
