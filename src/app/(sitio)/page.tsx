@@ -1,0 +1,377 @@
+import Image from "next/image";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { Escena } from "@/components/movimiento/escena";
+import { Cinta } from "@/components/sitio/cinta";
+import { Goteo } from "@/components/sitio/goteo";
+import {
+  enlaceTelefono,
+  enlaceWhatsapp,
+  Frutas,
+  Marco,
+} from "@/components/sitio/marco";
+import { Nosotros } from "@/components/sitio/nosotros";
+import { Sello } from "@/components/sitio/sello";
+import { SigueRaton } from "@/components/sitio/sigue-raton";
+import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
+import { abiertoAhora, datosDelSitio } from "@/datos/sitio";
+import { db } from "@/db";
+import { formatearDolares } from "@/lib/dinero";
+import { MEDIOS_URL, urlMedio } from "@/lib/medios";
+
+export default function Inicio() {
+  return (
+    <Escena>
+      <Suspense fallback={<div className="min-h-dvh bg-fucsia" />}>
+        <Portada />
+      </Suspense>
+    </Escena>
+  );
+}
+
+/** Subrayado a mano alzada que se dibuja al aparecer. */
+function Trazo({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 300 24"
+      preserveAspectRatio="none"
+      className={`trazo pointer-events-none absolute -bottom-3 left-0 h-4 w-full ${className}`}
+    >
+      <path
+        d="M4 16 C 60 4, 120 22, 180 10 S 270 8, 296 14"
+        pathLength={1}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+async function Portada() {
+  // Se lee en cada visita: lo que se cambia en el panel se ve al recargar.
+  await connection();
+  const ahora = new Date();
+  const { local, categorias, favorito, promociones } = await datosDelSitio(
+    db,
+    ahora,
+  );
+  const horario = abiertoAhora(local.horario, ahora);
+  const whatsapp = enlaceWhatsapp(local);
+  const telefono = enlaceTelefono(local);
+  const anios = ahora.getFullYear() - 1988;
+
+  // Primero los destacados en el panel; si faltan, se completa con lo que
+  // hoy hay en la vitrina, para llenar filas de cuatro.
+  const todos = categorias
+    .flatMap((c) => c.productos)
+    .filter((p) => p.id !== favorito?.id && p.imagenUrl);
+  const destacados = [
+    ...todos.filter((p) => p.destacado),
+    ...todos.filter((p) => !p.destacado && p.estado !== "agotado"),
+  ].slice(0, 8);
+
+  return (
+    <Marco local={local}>
+      {/* Portada fucsia que se derrite */}
+      <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
+        <Frutas />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+          <div>
+            <p className="palabra font-semibold tracking-[0.2em] text-leche/90 uppercase">
+              Ibarra · desde 1988
+            </p>
+            <h1 className="mt-4 text-[clamp(3.4rem,9vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
+              <span className="palabra [--i:1]">El</span>{" "}
+              <span className="palabra [--i:2]">placer</span>{" "}
+              <span className="palabra [--i:3]">de</span>{" "}
+              <em className="palabra relative text-amarillo [--i:4]">
+                saborear
+                <Trazo className="text-leche/80" />
+              </em>
+            </h1>
+            <p className="palabra mt-8 max-w-md text-xl text-leche/90 [--i:6]">
+              Helados de fruta de verdad, copas que no caben en la foto,
+              frutería y café. En la Bartolomé García y la Teodoro Gómez.
+            </p>
+            <div className="palabra mt-8 flex flex-wrap gap-3 [--i:7]">
+              <Link href="/carta" className="boton-crema">
+                Ver la carta
+              </Link>
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener"
+                  className="boton-borde-crema"
+                >
+                  Pedir por WhatsApp
+                </a>
+              )}
+            </div>
+            {horario && (
+              <p className="palabra mt-7 inline-flex items-center gap-2.5 rounded-full bg-cacao/30 px-4 py-2 font-semibold [--i:8]">
+                <span
+                  aria-hidden
+                  className={`relative size-2.5 rounded-full ${horario.abierto ? "bg-[#7dffb0]" : "bg-crema/40"}`}
+                >
+                  {horario.abierto && (
+                    <span className="absolute inset-0 animate-ping rounded-full bg-[#7dffb0]" />
+                  )}
+                </span>
+                {horario.abierto
+                  ? `Abierto ahora, hasta las ${horario.cierra}`
+                  : `Cerrado ahora. Abrimos a las ${horario.abre}`}
+              </p>
+            )}
+          </div>
+          <div className="profundo relative mx-auto w-full max-w-md [--prof:-0.6]">
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              poster={favorito?.imagenUrl ?? undefined}
+              aria-label="Copas y postres de Rosinelda"
+              className="aspect-[4/5] w-full rotate-2 rounded-t-full rounded-b-[3rem] border-[10px] border-leche bg-leche object-cover shadow-[0_40px_60px_-30px_rgb(61_28_12/0.7)]"
+            >
+              <source
+                src={urlMedio("sitio/todos-los-productos-vertical.mp4")}
+                type="video/mp4"
+              />
+            </video>
+            <Sello
+              id="sello-portada"
+              texto="Fruta natural · Hecho en Ibarra · "
+              className="absolute -bottom-6 -left-8 size-36 rounded-full bg-amarillo text-cacao shadow-lg sm:size-40"
+            >
+              <p className="text-center leading-none">
+                <span className="block font-titulo text-5xl font-black">
+                  {anios}
+                </span>
+                <span className="text-sm font-bold">años</span>
+              </p>
+            </Sello>
+          </div>
+        </div>
+      </SigueRaton>
+      <Goteo
+        variante={1}
+        color="var(--color-fucsia-fondo)"
+        className="-mt-px"
+      />
+
+      <Nosotros
+        anios={anios}
+        productos={categorias.reduce((t, c) => t + c.productos.length, 0)}
+        fotos={[favorito, ...todos]
+          .filter((p) => p?.imagenUrl)
+          .slice(0, 3)
+          .map((p) => ({ src: p?.imagenUrl ?? "", nombre: p?.nombre ?? "" }))}
+      />
+
+      <div className="mt-6 mb-16">
+        <Cinta
+          frases={[
+            "Fruta natural",
+            "Desde 1988",
+            "Copas generosas",
+            "Hecho en Ibarra",
+            "El placer de saborear",
+          ]}
+        />
+      </div>
+
+      {/* El más pedido */}
+      {favorito && (
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 lg:grid-cols-2">
+          <Sello
+            id="sello-favorito"
+            texto="El más pedido esta semana · ✦ · "
+            className="mx-auto aspect-square w-full max-w-md text-fucsia-texto"
+          >
+            <div className="relative aspect-square w-[74%] min-w-56 overflow-hidden rounded-full border-8 border-papel shadow-[0_30px_50px_-25px_rgb(61_28_12/0.6)] sm:min-w-72">
+              {favorito.imagenUrl && (
+                <Image
+                  src={favorito.imagenUrl}
+                  alt={favorito.nombre}
+                  fill
+                  sizes="(min-width: 1024px) 30vw, 70vw"
+                  className="object-cover"
+                />
+              )}
+            </div>
+          </Sello>
+          <div>
+            <p className="font-semibold tracking-[0.2em] text-fucsia-texto uppercase">
+              La favorita de Ibarra
+            </p>
+            <h2 className="mt-3 text-[clamp(2.8rem,6vw,5rem)] leading-[0.9] font-black [font-variation-settings:'SOFT'_100]">
+              {favorito.nombre}
+            </h2>
+            {favorito.descripcion && (
+              <p className="mt-5 max-w-md text-xl text-chocolate-700">
+                {favorito.descripcion}
+              </p>
+            )}
+            <div className="mt-8 flex flex-wrap items-center gap-5">
+              <span className="-rotate-6 rounded-[40%_60%_55%_45%/55%_45%_55%_45%] bg-amarillo px-7 py-5 text-cacao font-titulo text-4xl font-black tabular-nums shadow-[0_10px_0_-2px_rgb(61_28_12/0.15)]">
+                {formatearDolares(favorito.precioCentavos)}
+              </span>
+              <p className="max-w-[14rem] text-chocolate-600">
+                Lo elegimos con las ventas reales de la caja, no a dedo.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* De la vitrina */}
+      {destacados.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 py-16">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
+              De la{" "}
+              <span className="relative text-fucsia">
+                vitrina
+                <Trazo className="text-amarillo" />
+              </span>
+            </h2>
+            <Link href="/carta" className="boton-principal">
+              Ver toda la carta
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+            {destacados.map((p) => (
+              <TarjetaProducto key={p.id} p={p} mediosUrl={MEDIOS_URL} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Promociones, en una franja celeste que se derrite */}
+      <section id="promociones" className="mt-10 scroll-mt-16 bg-celeste-suave">
+        <Goteo
+          variante={2}
+          color="var(--color-crema)"
+          hacia="var(--color-celeste-suave)"
+          className="-mt-px"
+        />
+        <div className="mx-auto max-w-6xl px-5 pt-6 pb-10">
+          <h2 className="mb-10 text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
+            Promociones
+          </h2>
+          {promociones.length ? (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {promociones.map((p, i) => (
+                <div
+                  key={p.id}
+                  className={`factura-sombra ${i % 2 ? "rotate-1" : "-rotate-1"}`}
+                >
+                  <article className="factura-papel bg-papel p-6 pb-10">
+                    {p.etiqueta && (
+                      <p className="inline-block -rotate-2 rounded-full bg-fucsia px-3 py-0.5 text-sm font-bold text-white">
+                        {p.etiqueta}
+                      </p>
+                    )}
+                    <h3 className="mt-3 text-3xl font-black">{p.titulo}</h3>
+                    {p.descripcion && (
+                      <p className="mt-2 text-chocolate-600">{p.descripcion}</p>
+                    )}
+                    {p.tipo === "precio" && p.precioPromoCentavos != null && (
+                      <p className="mt-4 tabular-nums">
+                        {p.productoPrecio != null && (
+                          <s className="mr-2 text-chocolate-600">
+                            {formatearDolares(p.productoPrecio)}
+                          </s>
+                        )}
+                        <span className="font-titulo text-4xl font-black text-fucsia-texto">
+                          {formatearDolares(p.precioPromoCentavos)}
+                        </span>
+                      </p>
+                    )}
+                  </article>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="max-w-lg text-xl text-chocolate-700">
+              Hoy no tenemos promociones. Pásate igual: la vitrina siempre está
+              llena y las copas siguen siendo enormes.
+            </p>
+          )}
+        </div>
+      </section>
+      <Goteo
+        variante={3}
+        color="var(--color-celeste-suave)"
+        className="-mt-px"
+      />
+
+      {/* Visítanos */}
+      <section
+        id="visitanos"
+        className="mx-auto max-w-6xl scroll-mt-16 px-5 py-12"
+      >
+        <h2 className="mb-10 text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
+          Te esperamos
+        </h2>
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
+          <dl className="space-y-6 text-lg">
+            <div>
+              <dt className="font-bold text-fucsia-texto">Dirección</dt>
+              <dd className="text-chocolate-700">
+                {local.direccion}
+                {local.referencia && <>, {local.referencia}</>}.{" "}
+                {local.ciudad ?? "Ibarra"}.
+              </dd>
+            </div>
+            {local.horario && (
+              <div>
+                <dt className="font-bold text-fucsia-texto">Horario</dt>
+                <dd className="text-chocolate-700">{local.horario}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="font-bold text-fucsia-texto">Formas de pago</dt>
+              <dd className="text-chocolate-700">
+                Efectivo, tarjeta y transferencia.
+              </dd>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              {local.mapaConsulta && (
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(local.mapaConsulta)}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="boton-principal"
+                >
+                  Cómo llegar
+                </a>
+              )}
+              {telefono && (
+                <a href={telefono} className="boton-suave">
+                  Llamar al {local.telefono}
+                </a>
+              )}
+            </div>
+          </dl>
+          {local.mapaConsulta && (
+            <div className="rotate-1 rounded-[2.5rem] bg-papel p-3 shadow-[0_30px_50px_-30px_rgb(61_28_12/0.5)]">
+              <iframe
+                title="Mapa de Rosinelda en Ibarra"
+                src={`https://www.google.com/maps?q=${encodeURIComponent(local.mapaConsulta)}&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="aspect-[4/3] w-full rounded-[2rem] bg-crema-200"
+              />
+            </div>
+          )}
+        </div>
+      </section>
+    </Marco>
+  );
+}

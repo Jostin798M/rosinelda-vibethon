@@ -39,6 +39,12 @@
   /* El menú lateral es oscuro en los dos modos: usa colores fijos. */
   --color-cacao: #3d1c0c;
   --color-leche: #fff7ec;
+  /* Fondo fucsia con letra clara encima: 5,6:1, pasa AA en cualquier tema. */
+  --color-fucsia-fondo: #c0145f;
+  --color-celeste-suave: #d6eef8;
+  /* Fucsia para letra chica sobre el fondo de la página (5,6:1 y 6,1:1). */
+  --color-fucsia-texto: #c0145f;
+  --filo-goteo: rgb(255 255 255 / 0.4);
 
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--font-fraunces), ui-serif, Georgia, serif;
@@ -70,6 +76,11 @@
     --color-serie-2: #5b9be0;
     --color-serie-3: #c08f00;
     --color-cacao: #0f0703;
+    --color-celeste-suave: #13303c;
+    --color-fucsia-texto: #ec5f9c;
+    /* La portada también se oscurece: así el cambio de tema se ve en ella. */
+    --color-fucsia-fondo: #8a1047;
+    --filo-goteo: rgb(255 255 255 / 0.07);
     --color-velo: #050201;
   }
 }
@@ -1003,4 +1014,239 @@ html.sesion-cambiando {
 :root[data-tema="oscuro"] .factura-sombra {
   filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5))
     drop-shadow(0 8px 18px rgb(0 0 0 / 0.45));
+}
+
+/*
+ * Sitio público: las frutas de la portada suben a distinto ritmo al bajar
+ * (parallax). Solo con animaciones ligadas al scroll del navegador y si
+ * no se pidió menos movimiento; si no, quedan quietas.
+ */
+@keyframes fruta-sube {
+  to {
+    translate: 0 calc(var(--vel, 1) * -140px);
+    rotate: var(--giro, 20deg);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fruta {
+      animation: fruta-sube linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+/*
+ * Las imágenes con «profundo» siguen al mouse (ver SigueRaton). Usan
+ * transform, así no chocan con el parallax del scroll, que usa translate.
+ */
+.profundo {
+  transform: translate(
+    calc(var(--mx, 0) * var(--prof, 1) * 18px),
+    calc(var(--my, 0) * var(--prof, 1) * 14px)
+  );
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Las fotos de la carta suben un poco al entrar en pantalla. */
+@keyframes aparece-subiendo {
+  from {
+    opacity: 0;
+    translate: 0 56px;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .aparece {
+      animation: aparece-subiendo linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+ * Sitio público: movimiento con personalidad. Todo se apaga si el
+ * sistema pide menos movimiento.
+ * ------------------------------------------------------------------ */
+
+/* Botón crema para usar sobre fondos fucsia. */
+.boton-crema {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-leche px-6 font-semibold text-cacao select-none;
+  box-shadow:
+    inset 0 -3px 0 rgb(61 28 12 / 0.18),
+    0 8px 18px -10px rgb(61 28 12 / 0.6);
+  transition:
+    translate 120ms var(--ease-suave),
+    rotate 200ms var(--ease-suave);
+}
+.boton-crema:hover {
+  rotate: -2deg;
+  translate: 0 -2px;
+}
+.boton-borde-crema {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-leche/80 px-6 font-semibold text-leche select-none;
+  transition:
+    background-color 200ms,
+    rotate 200ms var(--ease-suave);
+}
+.boton-borde-crema:hover {
+  @apply bg-leche/15;
+  rotate: 2deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada capa del derretido se mece de lado y respira, a su ritmo. */
+  .capa-goteo {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: capa-meces var(--ritmo, 12s) ease-in-out var(--retraso, 0s)
+      infinite alternate;
+  }
+  .capa-quieta {
+    animation-play-state: paused;
+  }
+  .group:hover .capa-quieta {
+    animation-play-state: running;
+  }
+  @keyframes capa-meces {
+    0% {
+      translate: calc(var(--vaiven, 30px) * -1) 0;
+      scale: 1 calc(2 - var(--respira, 1.05));
+    }
+    50% {
+      scale: 1 var(--respira, 1.05);
+    }
+    100% {
+      translate: var(--vaiven, 30px) 0;
+      scale: 1 1;
+    }
+  }
+
+  /* Cinta que corre. */
+  .cinta-tira {
+    animation: cinta-corre 28s linear infinite;
+  }
+  @keyframes cinta-corre {
+    to {
+      translate: -100% 0;
+    }
+  }
+
+  /* Sello que gira. */
+  .sello-gira {
+    animation: sello-gira 18s linear infinite;
+  }
+  @keyframes sello-gira {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* Las frutas flotan, cada una a su ritmo. */
+  .flota {
+    animation: flota var(--ritmo, 6s) ease-in-out infinite alternate;
+  }
+  @keyframes flota {
+    from {
+      transform: translateY(-10px) rotate(-4deg);
+    }
+    to {
+      transform: translateY(12px) rotate(5deg);
+    }
+  }
+
+  /* El título llega palabra por palabra, rebotando como una bola. */
+  /* Solo las palabras sueltas se vuelven bloques en línea; un párrafo o
+     una fila de botones siguen siendo bloques. */
+  span.palabra,
+  em.palabra {
+    display: inline-block;
+  }
+  .palabra {
+    animation: palabra-rebota 900ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 110ms + 150ms);
+  }
+  @keyframes palabra-rebota {
+    from {
+      opacity: 0;
+      translate: 0 0.7em;
+      scale: 0.6;
+      rotate: -8deg;
+    }
+  }
+
+  /* Subrayado a mano que se dibuja al entrar en pantalla. */
+  @supports (animation-timeline: view()) {
+    .trazo path {
+      stroke-dasharray: 1;
+      animation: trazo-dibuja linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+  }
+  @keyframes trazo-dibuja {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+/* Tarjeta de la carta: se inclina un poco al pasar el mouse. */
+.tarjeta-helado {
+  transition:
+    rotate 300ms cubic-bezier(0.3, 1.5, 0.5, 1),
+    translate 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.tarjeta-helado:hover {
+  rotate: -1.5deg;
+  translate: 0 -6px;
+}
+.tarjeta-helado:nth-child(even):hover {
+  rotate: 1.5deg;
+}
+
+/* Saltar a una sección se desliza, no corta (si no se pidió menos movimiento). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* En el sitio público no se ve la barra de scroll del navegador (se
+   sigue pudiendo bajar con la rueda, el dedo o el teclado). */
+html:has(.sitio-publico) {
+  scrollbar-width: none;
+}
+html:has(.sitio-publico)::-webkit-scrollbar {
+  display: none;
+}
+
+/* El caramelo de «Volver arriba» se menea al pasar el mouse. */
+@media (prefers-reduced-motion: no-preference) {
+  .caramelo:hover .caramelo-dulce {
+    animation: caramelo-menea 0.7s ease-in-out infinite;
+  }
+  @keyframes caramelo-menea {
+    0%,
+    100% {
+      rotate: -24deg;
+      scale: 1;
+    }
+    30% {
+      rotate: -8deg;
+      scale: 1.08;
+    }
+    60% {
+      rotate: -36deg;
+      scale: 1.02;
+    }
+  }
+}
+.caramelo:active .caramelo-dulce {
+  scale: 0.9;
 }

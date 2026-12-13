@@ -32,6 +32,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-EC"
+      // Next desactiva el scroll suave mientras cambia de página: solo se
+      // usa al saltar a una sección (#nosotros, #promociones, la carta).
+      data-scroll-behavior="smooth"
       className={`${fraunces.variable} ${sourceSans.variable}`}
       // El script de tema pone data-tema antes de que React hidrate.
       suppressHydrationWarning
