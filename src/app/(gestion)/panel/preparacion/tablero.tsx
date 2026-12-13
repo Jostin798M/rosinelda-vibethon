@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { OrdenEnPantalla } from "@/datos/preparacion";
+import { CANAL_PREPARACION } from "@/lib/canal-preparacion";
 import { type EstadoOrden, estadoDe, NOMBRE_ESTADO } from "@/lib/preparacion";
-import { devolverAccion, listaAccion, ordenesAccion } from "./acciones";
+import { devolverAccion, listaAccion } from "./acciones";
 
 type Datos = {
   ahora: number;
@@ -11,7 +12,7 @@ type Datos = {
   listas: OrdenEnPantalla[];
 };
 
-const CADA_CUANTO = 5000;
+const CADA_CUANTO = 2000;
 /** Tiempo para el segundo toque: doble clic, doble toque o Enter dos veces. */
 const DOBLE = 1600;
 
@@ -59,17 +60,41 @@ export function Tablero({ inicial }: { inicial: Datos }) {
   }, [desfase]);
 
   useEffect(() => {
-    const pedir = setInterval(() => {
-      if (document.visibilityState === "visible")
-        ordenesAccion().then(
-          (d) => {
-            setDatos(d);
-            setDesfase(d.ahora - Date.now());
-          },
-          () => {},
-        );
-    }, CADA_CUANTO);
-    return () => clearInterval(pedir);
+    let vivo = true;
+    let enCurso = false;
+    async function pedir() {
+      if (enCurso || document.visibilityState !== "visible") return;
+      enCurso = true;
+      try {
+        const r = await fetch("/api/preparacion", { cache: "no-store" });
+        if (r.ok && vivo) {
+          const d: Datos = await r.json();
+          setDatos(d);
+          setDesfase(d.ahora - Date.now());
+        }
+      } catch {
+        // Sin conexión: se reintenta en la próxima vuelta.
+      } finally {
+        enCurso = false;
+      }
+    }
+    const reloj = setInterval(pedir, CADA_CUANTO);
+    // Al volver a la pestaña o al recibir el aviso de caja, al instante.
+    const alVolver = () => pedir();
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alVolver);
+    const canal =
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel(CANAL_PREPARACION);
+    canal?.addEventListener("message", alVolver);
+    return () => {
+      vivo = false;
+      clearInterval(reloj);
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alVolver);
+      canal?.close();
+    };
   }, []);
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AvisarPreparacion } from "@/components/caja/avisar-preparacion";
 import { Comprobante } from "@/components/factura/comprobante";
 import { Escena } from "@/components/movimiento/escena";
 import { AVANZAR, VOLVER } from "@/components/movimiento/tipos";
@@ -56,6 +57,7 @@ export default async function PaginaFactura({
           <output className="entrada flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-verde/10 p-5 print:hidden">
             <div>
               <p className="text-lg font-semibold text-verde">Cobrado</p>
+              {orden && <AvisarPreparacion />}
               {orden && (
                 <p className="font-titulo text-3xl tabular-nums">
                   Orden #{orden.numero}
