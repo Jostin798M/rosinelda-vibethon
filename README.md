@@ -24,21 +24,21 @@ Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nad
 
 ## Cómo se ve
 
-<p align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/escena-portada.webp?v=2" alt="El sitio en una laptop, una tablet y un teléfono" width="100%"></p>
+<p align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/escena-portada.webp?v=3" alt="El sitio en una laptop, una tablet y un teléfono" width="100%"></p>
 
 **Sitio público**, en modo claro y oscuro, y en el teléfono:
 
 <table>
 <tr>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-claro.webp?v=2" alt="Portada del sitio en modo claro" width="100%"></td>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-oscuro.webp?v=2" alt="Portada del sitio en modo oscuro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-claro.webp?v=3" alt="Portada del sitio en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-oscuro.webp?v=3" alt="Portada del sitio en modo oscuro" width="100%"></td>
 </tr>
 </table>
 
 <table>
 <tr>
 <td width="55%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-redes-claro.webp?v=2" alt="Sección En nuestras redes con videos y publicaciones" width="100%"></td>
-<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-portada-claro.webp?v=2" alt="Portada en el teléfono" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-portada-claro.webp?v=3" alt="Portada en el teléfono" width="100%"></td>
 <td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-menu-claro.webp?v=2" alt="Menú del sitio en el teléfono" width="100%"></td>
 <td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-carta-oscuro.webp?v=2" alt="Carta en el teléfono, modo oscuro" width="100%"></td>
 </tr>
@@ -60,7 +60,14 @@ Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nad
 </tr>
 </table>
 
-**Lo último**: el helado del día en la portada, la tarjeta de sellos al cobrar (cada 10 compras, un helado gratis), el armador de helados, los sabores más pedidos y la factura del canje:
+**Lo último**: el pedido pagado desde el sitio (por transferencia, con la foto del comprobante que la caja revisa y aprueba), el helado del día en la portada, la tarjeta de sellos al cobrar (cada 10 compras, un helado gratis), el armador de helados, los sabores más pedidos y la factura del canje:
+
+<table>
+<tr>
+<td width="25%" align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-pedido-web-transferencia.webp?v=1" alt="Mi pedido en el teléfono: pago por transferencia con las cuentas del local y la foto del comprobante" width="90%"></td>
+<td width="75%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-pedidos-web-bandeja.webp?v=1" alt="Bandeja de pedidos de la web en la caja, con la vista previa del comprobante y el botón Aprobar pago" width="100%"></td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -236,6 +243,9 @@ erDiagram
         text clave UK "enlace de seguimiento, al azar"
         text estado "recibido, cobrado o rechazado"
         text entrega "retiro o domicilio"
+        text metodo_pago "tarjeta o transferencia"
+        text comprobante_url "foto de la transferencia"
+        int a_pagar_centavos "total con IVA"
         text lineas "copia con el precio de la carta"
         int venta_id FK "al cobrar, en la misma transacción"
         text motivo_rechazo "lo ve el cliente"
@@ -293,7 +303,10 @@ Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos
 - **Avisos** en el panel y **al teléfono** (Web Push) cuando la caja pide reposición o cierra con descuadre.
 - **Sitio editable** desde el panel: textos, imágenes, promociones, mapa del local y publicaciones de redes.
 - **Pedidos desde la carta**, de dos formas:
-  - **Desde el sitio**: el pedido se guarda en `pedido_web` y aparece en la bandeja «Pedidos de la web» de la caja. La caja lo carga con un toque y lo cobra con el flujo normal; el pedido queda unido a su venta en la misma transacción. Si no se puede atender, se rechaza con un motivo. El cliente sigue el estado (recibido, en preparación, listo, entregado) en `/pedido/<clave>`, sin cuenta. Los precios siempre salen de la base y hay un freno a envíos repetidos.
+  - **Desde el sitio**, pagado al enviarlo (sin efectivo). El cliente puede quitar ingredientes, como en la caja, y ve el total exacto con IVA.
+    - **Tarjeta** (datáfono simulado, sin datos de tarjeta): si se aprueba, la venta y la factura se registran al instante y el pedido pasa directo a preparación para la hora elegida. Si se rechaza, no queda nada guardado.
+    - **Transferencia**: el cliente sube la foto del comprobante (solo imágenes). El pedido espera en la bandeja «Pedidos de la web» de la caja, que muestra la vista previa y el monto a transferir; al aprobarlo se registra la venta en el turno y pasa a preparación, y si no se puede atender se rechaza con un motivo. Al aprobarlo o rechazarlo, la caja le avisa al cliente por WhatsApp (`wa.me`) con el enlace de seguimiento.
+    - El cliente sigue el estado (revisando la transferencia, en preparación, listo, entregado) en `/pedido/<clave>`, sin cuenta. Los precios siempre salen de la base y hay un freno a envíos repetidos.
   - **Por WhatsApp**: el pedido va como mensaje con un enlace y un QR para la caja; no se guarda nada hasta que la caja lo cobra.
 - **SEO**: metadatos por página, `sitemap.xml`, `robots.txt`, imágenes para compartir en redes y datos estructurados del local (`IceCreamShop` con dirección, horario y mapa). El sitio ya está verificado en **Google Search Console** y el sitemap fue enviado; Google todavía lo tiene **en revisión**, así que aún no aparece en los resultados de búsqueda.
 
