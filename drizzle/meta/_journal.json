@@ -169,6 +169,13 @@
       "when": 1797133800085,
       "tag": "0023_eliminar_usuarios",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797142070222,
+      "tag": "0024_suscripciones_push",
+      "breakpoints": true
     }
   ]
 }

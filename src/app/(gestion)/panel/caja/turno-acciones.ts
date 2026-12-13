@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import {
   abrirTurno,
   cerrarTurno,
@@ -14,6 +15,7 @@ import {
   turnoAbierto,
 } from "@/datos/cajas";
 import { ErrorDeNegocio } from "@/datos/errores";
+import { enviarAvisoPush } from "@/datos/push";
 import { db } from "@/db";
 import {
   type EstadoAccion,
@@ -158,6 +160,8 @@ export async function cerrarCajaAccion(
     return fallo(error, valores);
   }
   revalidatePath("/panel", "layout");
+  // Si cerró con descuadre, avisa al teléfono de administración.
+  after(() => enviarAvisoPush(db, { turnoId }).catch(() => {}));
   redirect(`/panel/cierres/${turnoId}?nuevo=1`);
 }
 

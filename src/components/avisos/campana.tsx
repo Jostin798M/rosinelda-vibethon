@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { AvisoPendiente } from "@/datos/avisos";
 import { avisosAccion, marcarVistoAccion } from "./acciones";
+import { AvisosTelefono } from "./avisos-telefono";
 
 type Pendientes = { avisos: AvisoPendiente[]; total: number };
 
@@ -344,6 +345,7 @@ export function Campana({
               ))}
             </ul>
           )}
+          <AvisosTelefono />
         </section>
       )}
 
