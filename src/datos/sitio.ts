@@ -5,6 +5,7 @@ import { estadoDePromocion } from "@/lib/promociones";
 import { obtenerAjustes } from "./ajustes";
 import { disponibilidadDeProductos } from "./disponibilidad";
 import { conPromociones, listarPromociones } from "./promociones";
+import { listarPublicaciones } from "./publicaciones";
 import { masVendidos } from "./resumen";
 import { textosDelSitio } from "./textos-sitio";
 
@@ -16,7 +17,7 @@ const DIA = 24 * 60 * 60 * 1000;
  * aquí al recargar.
  */
 export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
-  const [local, disponibles, extras, promociones, favoritos, textos] =
+  const [local, disponibles, extras, promociones, favoritos, textos, posts] =
     await Promise.all([
       obtenerAjustes(db),
       disponibilidadDeProductos(db),
@@ -36,6 +37,7 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
         { limite: 5 },
       ),
       textosDelSitio(db),
+      listarPublicaciones(db, true).limit(4),
     ]);
 
   const porId = new Map(extras.map((e) => [e.id, e]));
@@ -88,6 +90,7 @@ export async function datosDelSitio(db: DbOTx, ahora = new Date()) {
   return {
     local,
     textos,
+    publicaciones: posts,
     categorias,
     sabores,
     favorito,

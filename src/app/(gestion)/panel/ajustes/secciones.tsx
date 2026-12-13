@@ -35,6 +35,11 @@ export const SECCIONES_AJUSTES = [
     descripcion: "Portada, «Nosotros» y la cinta de frases.",
   },
   {
+    slug: "publicaciones",
+    titulo: "Publicaciones de redes",
+    descripcion: "Los posts que se muestran en el sitio.",
+  },
+  {
     slug: "legales",
     titulo: "Privacidad y términos",
     descripcion: "Las políticas que se publican en el sitio.",
@@ -78,6 +83,13 @@ const TRAZOS: Record<SeccionAjustes, React.ReactNode> = {
     <>
       <rect x="3" y="4.5" width="18" height="15" rx="2" />
       <path d="M3 8.5h18M7 13h6M7 16h10" />
+    </>
+  ),
+  publicaciones: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="3.8" />
+      <path d="M16.8 7.2h.01" />
     </>
   ),
   legales: (

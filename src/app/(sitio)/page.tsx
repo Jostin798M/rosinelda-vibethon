@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
 import { CintaSabores } from "@/components/sitio/cinta-sabores";
+import { EnRedes } from "@/components/sitio/en-redes";
 import { AbreFicha } from "@/components/sitio/ficha";
 import { Goteo } from "@/components/sitio/goteo";
 import {
@@ -59,8 +60,15 @@ async function Portada() {
   // Se lee en cada visita: lo que se cambia en el panel se ve al recargar.
   await connection();
   const ahora = new Date();
-  const { local, textos, categorias, sabores, favorito, promociones } =
-    await datosDelSitio(db, ahora);
+  const {
+    local,
+    textos,
+    publicaciones,
+    categorias,
+    sabores,
+    favorito,
+    promociones,
+  } = await datosDelSitio(db, ahora);
   const horario = abiertoAhora(local.horario, ahora);
   const whatsapp = enlaceWhatsapp(local);
   const telefono = enlaceTelefono(local);
@@ -376,6 +384,19 @@ async function Portada() {
         variante={3}
         color="var(--color-franja-promo)"
         className="-mt-px"
+      />
+
+      <EnRedes
+        publicaciones={publicaciones}
+        perfiles={(
+          [
+            ["instagram", local.instagramUrl],
+            ["facebook", local.facebookUrl],
+            ["tiktok", local.tiktokUrl],
+          ] as const
+        )
+          .filter(([, url]) => url)
+          .map(([red, url]) => ({ red, url: url ?? "" }))}
       />
 
       {/* Visítanos */}

@@ -1,0 +1,87 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { imagenDelFormulario } from "@/datos/medios";
+import {
+  cambiarActivaPublicacion,
+  crearPublicacion,
+  descargarImagen,
+  leerVistaPrevia,
+  quitarPublicacion,
+  redDe,
+  type VistaPrevia,
+} from "@/datos/publicaciones";
+import { db } from "@/db";
+import { type EstadoAccion, exito, fallo } from "@/lib/acciones";
+import { deDiaDeEcuador } from "@/lib/fechas";
+import { exigirPermiso } from "@/lib/sesion";
+
+function refrescar() {
+  revalidatePath("/panel/ajustes/publicaciones");
+  revalidatePath("/", "layout");
+}
+
+/** Lee la vista previa de un enlace (no guarda nada). */
+export async function vistaPreviaAccion(
+  enlace: string,
+): Promise<{ ok: true; vista: VistaPrevia } | { ok: false; mensaje: string }> {
+  await exigirPermiso("ajustes:editar");
+  try {
+    return { ok: true, vista: await leerVistaPrevia(enlace) };
+  } catch (error) {
+    const r = fallo(error);
+    return { ok: false, mensaje: r.mensaje ?? "No se pudo leer el enlace." };
+  }
+}
+
+/**
+ * Publica en el sitio. La imagen es la que se subió a mano o, si no, la
+ * de la vista previa (se descarga y se copia a nuestro almacenamiento).
+ */
+export async function publicarAccion(
+  _p: EstadoAccion,
+  f: FormData,
+): Promise<EstadoAccion> {
+  await exigirPermiso("ajustes:editar");
+  try {
+    const { url, red } = redDe(String(f.get("url") ?? ""));
+    const texto =
+      String(f.get("texto") ?? "")
+        .trim()
+        .slice(0, 600) || null;
+    const dia = String(f.get("fecha") ?? "");
+    const publicadaEn = deDiaDeEcuador(dia) ?? new Date();
+    const subida = imagenDelFormulario(f);
+    const origen = String(f.get("imagenOrigen") ?? "");
+    if (!subida && !origen)
+      return {
+        ok: false,
+        mensaje: "Falta la imagen: súbela a mano.",
+        vez: Date.now(),
+      };
+    const imagen = subida ?? (await descargarImagen(origen));
+    await crearPublicacion(db, {
+      red,
+      url: url.href,
+      imagen,
+      texto,
+      publicadaEn,
+    });
+  } catch (error) {
+    return fallo(error);
+  }
+  refrescar();
+  return exito("Publicada. Ya aparece en el sitio.");
+}
+
+export async function activarPublicacionAccion(id: number, activa: boolean) {
+  await exigirPermiso("ajustes:editar");
+  await cambiarActivaPublicacion(db, id, activa);
+  refrescar();
+}
+
+export async function quitarPublicacionAccion(id: number) {
+  await exigirPermiso("ajustes:editar");
+  await quitarPublicacion(db, id);
+  refrescar();
+}
