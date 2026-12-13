@@ -24,36 +24,39 @@ Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nad
 
 ## Cómo se ve
 
-**Sitio público**, en modo claro y oscuro:
+<p align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/escena-portada.webp" alt="El sitio en una laptop, una tablet y un teléfono" width="100%"></p>
+
+**Sitio público**, en modo claro y oscuro, y en el teléfono:
 
 <table>
 <tr>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/sitio-portada-claro.webp" alt="Portada del sitio en modo claro" width="100%"></td>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/sitio-portada-oscuro.webp" alt="Portada del sitio en modo oscuro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-claro.webp" alt="Portada del sitio en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-portada-oscuro.webp" alt="Portada del sitio en modo oscuro" width="100%"></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="60%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/sitio-redes-claro.webp" alt="Sección En nuestras redes con videos y publicaciones" width="100%"></td>
-<td width="20%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/movil-menu-claro.webp" alt="Menú del sitio en el teléfono" width="100%"></td>
-<td width="20%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/movil-carta-claro.webp" alt="Carta en el teléfono" width="100%"></td>
+<td width="55%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-sitio-redes-claro.webp" alt="Sección En nuestras redes con videos y publicaciones" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-portada-claro.webp" alt="Portada en el teléfono" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-menu-claro.webp" alt="Menú del sitio en el teléfono" width="100%"></td>
+<td width="15%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/telefono-movil-carta-oscuro.webp" alt="Carta en el teléfono, modo oscuro" width="100%"></td>
 </tr>
 </table>
 
-**Gestión**: inicio de administración (claro y oscuro), caja, preparación y bodega:
+**Gestión**: inicio de administración, caja y preparación en la tablet del mostrador, y bodega:
 
 <table>
 <tr>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-inicio-claro.webp" alt="Inicio de administración en modo claro" width="100%"></td>
-<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-inicio-oscuro.webp" alt="Inicio de administración en modo oscuro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-inicio-claro.webp" alt="Inicio de administración en modo claro" width="100%"></td>
+<td width="50%"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-inicio-oscuro.webp" alt="Inicio de administración en modo oscuro" width="100%"></td>
 </tr>
 <tr>
-<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-caja.webp" alt="Caja con un pedido en curso" width="100%"></td>
-<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-preparacion.webp" alt="Pantalla de preparación con órdenes programadas" width="100%"></td>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/tablet-caja.webp" alt="Caja con un pedido en curso, en una tablet" width="100%"></td>
+<td><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/tablet-preparacion.webp" alt="Pantalla de preparación en una tablet" width="100%"></td>
 </tr>
 <tr>
-<td colspan="2"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/panel-bodega.webp" alt="Bodega con los productos y sus porciones" width="100%"></td>
+<td colspan="2" align="center"><img src="https://tgfc9xlvchj9lmrw.public.blob.vercel-storage.com/capturas/readme/marcos/laptop-panel-bodega.webp" alt="Bodega con los productos y sus porciones" width="70%"></td>
 </tr>
 </table>
 
