@@ -176,6 +176,13 @@
       "when": 1797142070222,
       "tag": "0024_suscripciones_push",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797179628839,
+      "tag": "0025_preparacion",
+      "breakpoints": true
     }
   ]
 }
