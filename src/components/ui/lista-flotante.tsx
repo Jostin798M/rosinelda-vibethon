@@ -37,7 +37,7 @@ export function ListaFlotante({
         type="button"
         popoverTarget={id}
         onClick={colocar}
-        className="font-semibold text-fucsia-700 underline-offset-4 hover:underline"
+        className="font-semibold text-fucsia-700 underline-offset-4 select-none hover:underline"
       >
         {children}
       </button>
@@ -49,6 +49,10 @@ export function ListaFlotante({
         aria-label={titulo}
         className="selector-panel m-0 rounded-2xl border border-chocolate/10 bg-papel p-0 text-chocolate shadow-[0_18px_40px_-16px_rgb(61_28_12/0.45)]"
         style={{ position: "fixed", inset: "auto" }}
+        onToggle={(e) => {
+          // Ya abierto mide su alto real: ahí se decide arriba o abajo.
+          if (e.newState === "open") colocar();
+        }}
       >
         <p className="sticky top-0 border-b border-chocolate/10 bg-papel px-4 py-2.5 text-sm font-semibold">
           {titulo}
