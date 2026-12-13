@@ -15,7 +15,7 @@ import { puestoDe } from "./cajas";
 import { eliminarProducto } from "./catalogo";
 import { ErrorDeNegocio } from "./errores";
 import { eliminarInsumo } from "./inventario";
-import { exigirOtroAdmin } from "./usuarios";
+import { exigirNoEsDemo, exigirOtroAdmin } from "./usuarios";
 
 /**
  * Eliminar en bodega con red de seguridad: antes de eliminar se guarda una
@@ -69,6 +69,7 @@ const nombreDe = (c: Copia) =>
 async function eliminarUsuario(tx: Tx, id: string, quien: string) {
   if (id === quien)
     throw new ErrorDeNegocio("No puedes eliminar tu propia cuenta.");
+  await exigirNoEsDemo(tx, id);
   const [u] = await tx.select().from(usuario).where(eq(usuario.id, id));
   if (!u || u.eliminadoEn)
     throw new ErrorDeNegocio("Ese usuario ya no existe.");

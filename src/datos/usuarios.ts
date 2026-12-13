@@ -93,3 +93,25 @@ export async function exigirOtroAdmin(db: DbOTx, usuarioId: string) {
   if ((r?.n ?? 0) === 0)
     throw new ErrorDeNegocio("Debe quedar al menos un administrador activo.");
 }
+
+/**
+ * Las cuentas de demostración salen en el README (las bases piden dar
+ * credenciales). Para que nadie deje al jurado sin entrar, no se les
+ * puede cambiar la contraseña, el rol ni el estado, ni borrarlas.
+ */
+export const CUENTAS_DEMO = new Set([
+  "admin@rosinelda.test",
+  "caja@rosinelda.test",
+  "caja2@rosinelda.test",
+]);
+
+export async function exigirNoEsDemo(db: DbOTx, usuarioId: string) {
+  const [u] = await db
+    .select({ correo: usuario.email })
+    .from(usuario)
+    .where(eq(usuario.id, usuarioId));
+  if (u && CUENTAS_DEMO.has(u.correo))
+    throw new ErrorDeNegocio(
+      "Es una cuenta de demostración: su contraseña, rol y estado no se pueden cambiar, y no se puede borrar.",
+    );
+}
