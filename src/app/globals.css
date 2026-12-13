@@ -1204,3 +1204,10 @@ html.sesion-cambiando {
 .tarjeta-helado:nth-child(even):hover {
   rotate: 1.5deg;
 }
+
+/* Saltar a una sección se desliza, no corta (si no se pidió menos movimiento). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
