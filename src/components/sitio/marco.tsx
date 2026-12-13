@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { DatosDelSitio } from "@/datos/sitio";
 import { urlMedio } from "@/lib/medios";
+import { Goteo } from "./goteo";
 
 type Local = DatosDelSitio["local"];
 
@@ -28,51 +29,52 @@ export function Marco({
 }) {
   const whatsapp = enlaceWhatsapp(local);
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-papel focus:px-4 focus:py-2"
       >
         Saltar al contenido
       </a>
-      <header className="sticky top-0 z-30 border-b border-chocolate/10 bg-crema/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-fucsia text-crema">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5">
           <Link
             href="/"
-            className="flex items-center gap-2.5"
+            className="group flex items-center gap-2.5"
             aria-label="Rosinelda, inicio"
           >
             <Image
               src={urlMedio("sitio/logo-insignia.png")}
               alt=""
-              width={40}
-              height={40}
+              width={44}
+              height={44}
+              className="rounded-full ring-2 ring-crema/80 transition-[rotate] duration-500 group-hover:rotate-[-12deg]"
             />
-            <span className="font-titulo text-xl">Rosinelda</span>
+            <span className="font-titulo text-2xl">Rosinelda</span>
           </Link>
           <nav
             aria-label="Secciones"
-            className="ml-auto flex items-center gap-5 text-[0.95rem] font-semibold"
+            className="ml-auto flex items-center gap-5 font-semibold"
           >
-            <Link href="/carta" className="hover:text-fucsia-700">
+            <Link href="/carta" className="hover:text-amarillo">
               Carta
             </Link>
             <Link
               href="/#promociones"
-              className="hover:text-fucsia-700 max-sm:hidden"
+              className="hover:text-amarillo max-sm:hidden"
             >
               Promociones
             </Link>
             <Link
               href="/#visitanos"
-              className="hover:text-fucsia-700 max-sm:hidden"
+              className="hover:text-amarillo max-sm:hidden"
             >
               Visítanos
             </Link>
             {whatsapp && (
               <a
                 href={whatsapp}
-                className="boton-principal h-10! px-4!"
+                className="boton-crema h-10! px-4!"
                 target="_blank"
                 rel="noopener"
               >
@@ -93,23 +95,26 @@ export function Marco({
 function Pie({ local }: { local: Local }) {
   const telefono = enlaceTelefono(local);
   return (
-    <footer className="mt-24 bg-cacao text-leche">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className="relative mt-32 bg-chocolate text-crema">
+      <Goteo className="absolute inset-x-0 top-0 text-crema" />
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-36 pb-14 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="font-titulo text-3xl">Rosinelda</p>
-          <p className="mt-2 max-w-xs text-leche/75">
-            Heladería, frutería y cafetería en Ibarra desde 1988.{" "}
-            {local.eslogan ?? "El placer de saborear."}
+          <p className="font-titulo text-5xl">Rosinelda</p>
+          <p className="mt-3 max-w-xs text-crema/75">
+            Heladería, frutería y cafetería en Ibarra desde 1988.
+          </p>
+          <p className="mt-6 font-titulo text-2xl text-amarillo italic">
+            {local.eslogan ?? "El placer de saborear"}
           </p>
         </div>
-        <div className="space-y-1.5 text-leche/85">
-          <p className="font-semibold text-leche">Dónde</p>
+        <div className="space-y-1.5 text-crema/85">
+          <p className="font-semibold text-crema">Dónde</p>
           <p>{local.direccion}</p>
           {local.referencia && <p>{local.referencia}</p>}
           <p>{local.ciudad ?? "Ibarra"}</p>
         </div>
-        <div className="space-y-1.5 text-leche/85">
-          <p className="font-semibold text-leche">Cuándo y cómo</p>
+        <div className="space-y-1.5 text-crema/85">
+          <p className="font-semibold text-crema">Cuándo y cómo</p>
           {local.horario && <p>{local.horario}</p>}
           {telefono && (
             <p>
@@ -132,8 +137,8 @@ function Pie({ local }: { local: Local }) {
           )}
         </div>
       </div>
-      <div className="border-t border-leche/10">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-sm text-leche/60">
+      <div className="border-t border-crema/10">
+        <p className="mx-auto max-w-6xl px-5 py-5 text-sm text-crema/60">
           © {new Date().getFullYear()} Rosinelda · Ibarra, Ecuador
         </p>
       </div>
@@ -141,28 +146,31 @@ function Pie({ local }: { local: Local }) {
   );
 }
 
-/** Frutas recortadas del manual de marca que se mueven a distinto ritmo al bajar. */
+/**
+ * Frutas recortadas del manual de marca: flotan cada una a su ritmo, suben
+ * a distinta velocidad al bajar (parallax) y se corren hacia el mouse.
+ */
 export function Frutas() {
   const frutas = [
     {
       f: "fresa",
-      c: "[--prof:2.2] top-[6%] -left-6 w-28 [--vel:1.6] [--giro:-25deg] max-sm:top-2 max-sm:right-3 max-sm:left-auto max-sm:w-16",
+      c: "top-[8%] left-[2%] w-28 [--vel:1.6] [--giro:-25deg] [--prof:2.2] [--ritmo:5s] max-sm:top-[3%] max-sm:right-2 max-sm:left-auto max-sm:w-16",
     },
     {
       f: "kiwi",
-      c: "[--prof:1.4] top-[58%] -left-10 w-24 [--vel:.9] [--giro:30deg] max-sm:hidden",
+      c: "top-[62%] -left-8 w-28 [--vel:.9] [--giro:30deg] [--prof:1.4] [--ritmo:7s] max-sm:hidden",
     },
     {
       f: "cereza",
-      c: "[--prof:3] -top-4 right-[38%] w-16 [--vel:2.2] [--giro:40deg] max-lg:hidden",
+      c: "top-[4%] right-[42%] w-20 [--vel:2.2] [--giro:40deg] [--prof:3] [--ritmo:4.5s] max-lg:hidden",
     },
     {
       f: "frambuesa",
-      c: "[--prof:2.6] bottom-[8%] right-[44%] w-14 [--vel:1.3] [--giro:-35deg] max-lg:hidden",
+      c: "bottom-[14%] left-[44%] w-16 [--vel:1.3] [--giro:-35deg] [--prof:2.6] [--ritmo:6s] max-lg:hidden",
     },
     {
       f: "naranja-desenfocada",
-      c: "[--prof:-1.2] -bottom-10 -right-8 w-40 [--vel:.6] [--giro:15deg] opacity-80",
+      c: "-bottom-6 -right-10 w-48 [--vel:.6] [--giro:15deg] [--prof:-1.2] [--ritmo:8s] opacity-90",
     },
   ];
   return (
@@ -171,14 +179,15 @@ export function Frutas() {
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       {frutas.map(({ f, c }) => (
-        <Image
-          key={f}
-          src={urlMedio(`sitio/${f}.webp`)}
-          alt=""
-          width={200}
-          height={200}
-          className={`fruta profundo absolute h-auto ${c}`}
-        />
+        <span key={f} className={`flota absolute ${c}`}>
+          <Image
+            src={urlMedio(`sitio/${f}.webp`)}
+            alt=""
+            width={220}
+            height={220}
+            className="fruta profundo h-auto w-full drop-shadow-[0_18px_18px_rgb(61_28_12/0.3)]"
+          />
+        </span>
       ))}
     </div>
   );

@@ -1054,3 +1054,160 @@ html.sesion-cambiando {
     }
   }
 }
+
+/* ------------------------------------------------------------------
+ * Sitio público: movimiento con personalidad. Todo se apaga si el
+ * sistema pide menos movimiento.
+ * ------------------------------------------------------------------ */
+
+/* Botón crema para usar sobre fondos fucsia. */
+.boton-crema {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full bg-crema px-6 font-semibold text-chocolate select-none;
+  box-shadow:
+    inset 0 -3px 0 rgb(61 28 12 / 0.18),
+    0 8px 18px -10px rgb(61 28 12 / 0.6);
+  transition:
+    translate 120ms var(--ease-suave),
+    rotate 200ms var(--ease-suave);
+}
+.boton-crema:hover {
+  rotate: -2deg;
+  translate: 0 -2px;
+}
+.boton-borde-crema {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-crema/70 px-6 font-semibold text-crema select-none;
+  transition:
+    background-color 200ms,
+    rotate 200ms var(--ease-suave);
+}
+.boton-borde-crema:hover {
+  @apply bg-crema/15;
+  rotate: 2deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Los chorros del borde derretido se estiran y se recogen despacio. */
+  .chorro {
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: chorrea 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes chorrea {
+    0% {
+      scale: 1 0.55;
+    }
+    60% {
+      scale: 1 1.08;
+    }
+    100% {
+      scale: 1 0.85;
+    }
+  }
+  /* Y a veces cae una gota. */
+  .gota {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gota-cae 5.5s cubic-bezier(0.55, 0, 0.9, 0.4) infinite;
+    opacity: 0;
+  }
+  @keyframes gota-cae {
+    0%,
+    55% {
+      opacity: 0;
+      translate: 0 0;
+      scale: 0.4;
+    }
+    62% {
+      opacity: 1;
+      scale: 1;
+    }
+    95% {
+      opacity: 1;
+      translate: 0 70px;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 80px;
+    }
+  }
+
+  /* Cinta que corre. */
+  .cinta-tira {
+    animation: cinta-corre 28s linear infinite;
+  }
+  @keyframes cinta-corre {
+    to {
+      translate: -100% 0;
+    }
+  }
+
+  /* Sello que gira. */
+  .sello-gira {
+    animation: sello-gira 18s linear infinite;
+  }
+  @keyframes sello-gira {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* Las frutas flotan, cada una a su ritmo. */
+  .flota {
+    animation: flota var(--ritmo, 6s) ease-in-out infinite alternate;
+  }
+  @keyframes flota {
+    from {
+      transform: translateY(-10px) rotate(-4deg);
+    }
+    to {
+      transform: translateY(12px) rotate(5deg);
+    }
+  }
+
+  /* El título llega palabra por palabra, rebotando como una bola. */
+  .palabra {
+    display: inline-block;
+    animation: palabra-rebota 900ms cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 110ms + 150ms);
+  }
+  @keyframes palabra-rebota {
+    from {
+      opacity: 0;
+      translate: 0 0.7em;
+      scale: 0.6;
+      rotate: -8deg;
+    }
+  }
+
+  /* Subrayado a mano que se dibuja al entrar en pantalla. */
+  @supports (animation-timeline: view()) {
+    .trazo path {
+      stroke-dasharray: 1;
+      animation: trazo-dibuja linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+  }
+  @keyframes trazo-dibuja {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+/* Tarjeta de la carta: se inclina un poco al pasar el mouse. */
+.tarjeta-helado {
+  transition:
+    rotate 300ms cubic-bezier(0.3, 1.5, 0.5, 1),
+    translate 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.tarjeta-helado:hover {
+  rotate: -1.5deg;
+  translate: 0 -6px;
+}
+.tarjeta-helado:nth-child(even):hover {
+  rotate: 1.5deg;
+}
