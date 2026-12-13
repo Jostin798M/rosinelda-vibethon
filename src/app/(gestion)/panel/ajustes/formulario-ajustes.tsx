@@ -10,6 +10,7 @@ import {
 import type { SeccionFormulario } from "@/datos/ajustes";
 import { ESTADO_INICIAL } from "@/lib/acciones";
 import { guardarAjustesAccion } from "./acciones";
+import { SelectorMapa } from "./selector-mapa";
 
 export type ValoresAjustes = Record<string, string>;
 
@@ -58,15 +59,19 @@ export function FormularioAjustes({
           </Seccion>
           <Seccion
             titulo="Mapa"
-            descripcion="Las coordenadas ubican el pin exacto; el texto es lo que se busca en Google Maps."
+            descripcion="Dónde está el local. El botón «Cómo llegar» del sitio lleva a este punto."
           >
+            <SelectorMapa
+              latitud={valores.latitud ?? ""}
+              longitud={valores.longitud ?? ""}
+              ciudad={valores.ciudad || "Ibarra"}
+            />
             <Campo
-              etiqueta="Búsqueda en el mapa"
+              etiqueta="Nombre en el mapa (opcional)"
+              ayuda="Lo que sale junto al pin, por ejemplo «Rosinelda Heladería»."
               className="sm:col-span-2"
               {...c("mapaConsulta")}
             />
-            <Campo etiqueta="Latitud" inputMode="decimal" {...c("latitud")} />
-            <Campo etiqueta="Longitud" inputMode="decimal" {...c("longitud")} />
           </Seccion>
         </>
       )}

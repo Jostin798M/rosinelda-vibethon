@@ -73,6 +73,14 @@ async function Portada() {
   const horario = abiertoAhora(local.horario, ahora);
   const whatsapp = enlaceWhatsapp(local);
   const telefono = enlaceTelefono(local);
+  // Al punto exacto si hay coordenadas: el texto de la dirección Google lo
+  // entiende mal (con «y» entre calles elige otro lugar).
+  const destino =
+    local.latitud != null && local.longitud != null
+      ? `${local.latitud},${local.longitud}`
+      : local.mapaConsulta
+        ? encodeURIComponent(local.mapaConsulta)
+        : null;
   const fundacion = Number(textos.fundacion) || 1988;
   const anios = ahora.getFullYear() - fundacion;
 
@@ -448,9 +456,9 @@ async function Portada() {
               </dd>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
-              {local.mapaConsulta && (
+              {destino && (
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(local.mapaConsulta)}`}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${destino}`}
                   target="_blank"
                   rel="noopener"
                   className="boton-principal"
@@ -465,11 +473,11 @@ async function Portada() {
               )}
             </div>
           </dl>
-          {local.mapaConsulta && (
+          {destino && (
             <div className="rotate-1 rounded-[2.5rem] bg-papel p-3 shadow-[0_30px_50px_-30px_rgb(61_28_12/0.5)]">
               <iframe
                 title="Mapa de Rosinelda en Ibarra"
-                src={`https://www.google.com/maps?q=${encodeURIComponent(local.mapaConsulta)}&output=embed`}
+                src={`https://www.google.com/maps?q=${destino}&z=17&output=embed`}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 className="aspect-[4/3] w-full rounded-[2rem] bg-crema-200"
