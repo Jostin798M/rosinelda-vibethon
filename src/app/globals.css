@@ -1216,3 +1216,37 @@ html.sesion-cambiando {
     scroll-behavior: smooth;
   }
 }
+
+/* En el sitio público no se ve la barra de scroll del navegador (se
+   sigue pudiendo bajar con la rueda, el dedo o el teclado). */
+html:has(.sitio-publico) {
+  scrollbar-width: none;
+}
+html:has(.sitio-publico)::-webkit-scrollbar {
+  display: none;
+}
+
+/* El caramelo de «Volver arriba» se menea al pasar el mouse. */
+@media (prefers-reduced-motion: no-preference) {
+  .caramelo:hover .caramelo-dulce {
+    animation: caramelo-menea 0.7s ease-in-out infinite;
+  }
+  @keyframes caramelo-menea {
+    0%,
+    100% {
+      rotate: -24deg;
+      scale: 1;
+    }
+    30% {
+      rotate: -8deg;
+      scale: 1.08;
+    }
+    60% {
+      rotate: -36deg;
+      scale: 1.02;
+    }
+  }
+}
+.caramelo:active .caramelo-dulce {
+  scale: 0.9;
+}

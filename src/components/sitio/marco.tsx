@@ -6,6 +6,7 @@ import { BotonTema } from "@/components/tema/boton-tema";
 import type { DatosDelSitio } from "@/datos/sitio";
 import { urlMedio } from "@/lib/medios";
 import { Goteo } from "./goteo";
+import { VolverArriba } from "./volver-arriba";
 
 type Local = DatosDelSitio["local"];
 
@@ -31,7 +32,7 @@ export function Marco({
 }) {
   const whatsapp = enlaceWhatsapp(local);
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
+    <div className="sitio-publico flex min-h-dvh flex-col overflow-x-clip">
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-papel focus:px-4 focus:py-2"
@@ -107,6 +108,7 @@ export function Marco({
         {children}
       </main>
       <Pie local={local} />
+      <VolverArriba />
     </div>
   );
 }
