@@ -28,6 +28,9 @@ Una sola aplicación con dos caras:
 | Estilos | Tailwind CSS 4 + shadcn/ui | Diseño responsivo y componentes accesibles |
 | Animación | Motion | Microinteracciones y transiciones |
 | Imágenes | Vercel Blob | Fotos del catálogo y del sitio |
+| Informes | @react-pdf/renderer | El informe en PDF, armado en el servidor |
+| Avisos | web-push | Notificaciones al teléfono (Web Push con VAPID) |
+| Mapa | Leaflet | Elegir la ubicación del local en Ajustes |
 | Pruebas | Vitest + Playwright | Lógica de negocio, base de datos real y flujos completos en celular y computador |
 | Calidad | Biome | Lint y formato |
 | Paquetes | pnpm | |
@@ -37,7 +40,9 @@ El porqué de cada elección está en [`docs/decisiones.md`](docs/decisiones.md)
 
 ## Mapa de la base de datos
 
-18 tablas en Turso. Se muestran las del negocio; `sesion`, `cuenta` y `verificacion` son de Better Auth y cuelgan de `usuario`.
+36 tablas en Turso, en dos diagramas: primero el núcleo de la venta (lo que piden las bases) y después la operación del local (cajas, mesas, lotes, avisos). `sesion`, `cuenta`, `verificacion` y `limite_intentos` son de Better Auth y cuelgan de `usuario`.
+
+### 1. Venta, factura e inventario
 
 ```mermaid
 erDiagram
@@ -108,7 +113,66 @@ erDiagram
     }
 ```
 
-Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos del local, una sola fila), `publicacion_red` (publicaciones de redes que se muestran en el sitio).
+### 2. Cajas, mesas, bodega y avisos
+
+```mermaid
+erDiagram
+    caja ||--o{ turno_caja : "se abre en"
+    turno_caja ||--o{ venta : "cobra"
+    turno_caja ||--o{ movimiento_caja : "entradas y salidas"
+    turno_caja ||--o{ puesto_caja : "quién atiende"
+    usuario ||--o{ puesto_caja : ocupa
+    turno_caja ||--o{ descuento_caja : "faltante a cobrar"
+    turno_caja ||--o{ traslado_turno : "cambio de caja"
+    turno_caja ||--o{ cambio_puesto : "relevos"
+    mesa |o--o{ mesa : "unida a"
+    mesa ||--o{ pedido_mesa : "cuentas"
+    pedido_mesa ||--o{ pedido_mesa_item : "rondas"
+    producto ||--o{ pedido_mesa_item : "se pide en"
+    pedido_mesa |o--o| venta : "se cobra en"
+    insumo ||--o{ lote_insumo : "lotes"
+    turno_caja ||--o{ aviso : "descuadre"
+    producto ||--o{ aviso : "pedido de reposición"
+    usuario ||--o{ suscripcion_push : "avisos al teléfono"
+    usuario ||--o{ cambio_bodega : "deshacer y rehacer"
+
+    turno_caja {
+        int id PK
+        int caja_id FK
+        text estado "abierto o cerrado"
+        int fondo_centavos "para dar vuelto"
+        int esperado_centavos "lo que debería haber"
+        int contado_centavos "lo que se contó"
+        text revision "cuadre revisado por admin"
+    }
+    pedido_mesa {
+        int id PK
+        int mesa_id FK
+        text estado "abierto, cobrado o cancelado"
+        int venta_id FK "al cobrar"
+    }
+    lote_insumo {
+        int id PK
+        int insumo_id FK
+        int cantidad_restante
+        int costo_centavos
+        int expira_en "vence primero, sale primero"
+    }
+    aviso {
+        int id PK
+        text tipo "descuadre o reposición"
+        int veces "no se repite: suma"
+        int visto_en
+    }
+    cambio_bodega {
+        int id PK
+        text area "bodega o usuarios"
+        text copia "estado anterior, para deshacer"
+        bool deshecho
+    }
+```
+
+Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos del local, una sola fila), `cuenta_bancaria` (cuentas para pagos por transferencia), `publicacion_red` (publicaciones de redes que se muestran en el sitio), `texto_sitio` (textos del sitio editables desde el panel), `recurso_sitio` (biblioteca de imágenes subidas a Vercel Blob).
 
 **Por qué así:**
 
@@ -116,7 +180,20 @@ Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos
 - **La receta** une producto e insumo: al vender, cada línea descuenta exactamente lo que consume.
 - **Un pago rechazado no crea venta.** Se guarda con el `pedido_ref` del carrito; cuando un pago se aprueba, venta, detalle, pago, factura y movimientos se crean en una sola transacción.
 - **Copias al vender:** el detalle guarda nombre y precio, y la factura los datos del cliente. Si después cambia el catálogo, las ventas pasadas no cambian.
+- **Turnos de caja:** cada venta queda ligada al turno de una caja. Al cerrar se compara lo esperado con lo contado; un descuadre genera un aviso y la administración lo revisa.
+- **Lotes de insumo:** el stock se descuenta del lote que vence primero, así la bodega sabe qué está por caducar y cuánto costó.
+- **Deshacer y rehacer:** antes de borrar o editar en bodega o usuarios se guarda una copia del estado anterior; las últimas 3 acciones de cada persona se pueden revertir.
 - **La base se defiende sola:** restricciones `CHECK`, `UNIQUE` y claves foráneas impiden stock negativo, totales que no cuadran, facturas repetidas o dos pagos aprobados para la misma venta, aunque el código tuviera un error.
+
+## Más allá de lo obligatorio
+
+- **Inicio** con un tablero de un vistazo (vendido hoy contra la semana pasada, cajas abiertas, alertas) e **Informe** por periodo con **PDF descargable** y análisis de dónde se pierde plata.
+- **Armar helado** en la caja, paso a paso, con fotos recortadas de cada base, sabor y topping, y el precio actualizado en vivo.
+- **Mesas**: cuentas abiertas por mesa, rondas, unir y cambiar de mesa.
+- **Avisos** en el panel y **al teléfono** (Web Push) cuando la caja pide reposición o cierra con descuadre.
+- **Sitio editable** desde el panel: textos, imágenes, promociones, mapa del local y publicaciones de redes.
+- **Pedido por WhatsApp** desde la carta: el cliente arma su pedido y se envía como mensaje; no guarda datos ni cobra.
+- **SEO**: metadatos por página, sitemap, robots y datos estructurados del local.
 
 ## Cómo probarlo
 

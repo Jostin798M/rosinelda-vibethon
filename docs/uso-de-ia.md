@@ -18,9 +18,14 @@ Las bases fomentan el uso de IA y piden explicarlo en el README y en el pitch. E
 | Base de datos | Diseñar el esquema con sus restricciones y probar que rechaza datos imposibles | Reglas del negocio (recetas, IVA, facturas) |
 | Diseño | Estudiar las referencias elegidas y traducir el manual de marca a variables de diseño | Referencias (Salt & Straw, Venchi), pocos íconos, logo oficial en PNG |
 | Acceso | Configurar Better Auth, los permisos por rol y las pruebas de navegador | Qué puede hacer cada rol |
+| Caja y mesas | Programar el punto de venta, el armador de helados, las mesas y el cuadre de caja, con pruebas de navegador | Cómo trabaja la caja real: turnos, relevos, quién cobra |
+| Inventario | Recetas con ingredientes básicos y opcionales, lotes por vencimiento, deshacer y rehacer | Qué ingrediente detiene la venta y cuál no |
+| Panel e informe | Tablero de inicio, informe por periodo y el PDF con explicaciones en lenguaje simple | Qué cifras necesita ver la dueña y cómo se explican |
+| Imágenes del armador | Generar con IA (Canva) las fotos del cono, la canasta, el vasito, las 20 bolas y los toppings; recortarlas con OpenCV y armar las salsas a partir de las bolas | Cómo debía verse cada helado; se rehicieron las que no convencían (barquillos, toppings, bolas en la canasta) |
+| Sitio y SEO | Promociones, pedido por WhatsApp, textos legales, metadatos y sitemap | Contenido final y tono |
 
 ## Límites que pusimos
 
 - Ningún texto del sitio se publica sin revisión humana: se evitan frases genéricas de IA.
-- Las fotos son reales del local; no se generan imágenes con IA.
+- Las fotos de los productos son reales del local. Solo las piezas del armador de helados (bases, bolas y toppings recortados) se generaron con IA, porque no existían fotos de estudio de cada sabor por separado.
 - Cada cambio se prueba antes de hacer commit.
