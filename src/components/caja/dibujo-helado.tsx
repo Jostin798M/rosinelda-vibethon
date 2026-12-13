@@ -113,10 +113,11 @@ const BASES: Record<
   { ancho: number; boca: number; hunde: number; frente?: boolean }
 > = {
   cono: { ancho: 30, boca: 0.9, hunde: 12 },
-  // En la canasta y el vasito la bola se hunde: su parte de adelante
-  // (otro recorte) se dibuja encima de la primera bola.
+  // En la canasta la bola se hunde: su parte de adelante (otro recorte)
+  // se dibuja encima de la primera bola.
   canasta: { ancho: 78, boca: 0.36, hunde: 6, frente: true },
-  vasito: { ancho: 60, boca: 0.52, hunde: 6, frente: true },
+  // En el vasito la bola va encima, apoyada en el borde, sin taparla.
+  vasito: { ancho: 60, boca: 1, hunde: 24 },
 };
 
 /**
