@@ -90,7 +90,7 @@ export function Marco({
               aria-label="Secciones"
               className="ml-auto flex items-center gap-5 font-semibold"
             >
-              <EnlaceInicio className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden">
+              <EnlaceInicio className="underline-offset-[6px] decoration-2 hover:underline max-lg:hidden">
                 Inicio
               </EnlaceInicio>
               <Link
@@ -278,7 +278,7 @@ export function Frutas() {
     },
     {
       f: "kiwi",
-      c: "top-[62%] -left-8 w-28 [--vel:.9] [--giro:30deg] [--prof:1.4] [--ritmo:7s] max-sm:hidden",
+      c: "top-[62%] -left-8 w-28 [--vel:.9] [--giro:30deg] [--prof:1.4] [--ritmo:7s] max-lg:hidden",
     },
     {
       f: "cereza",
@@ -300,7 +300,7 @@ export function Frutas() {
     {
       f: "frambuesa",
       id: "frambuesa-abajo",
-      c: "bottom-[6%] left-[18%] w-12 rotate-45 [--vel:1.1] [--giro:60deg] [--prof:1.8] [--ritmo:6.5s] max-sm:bottom-[3%] max-sm:left-[70%]",
+      c: "bottom-[6%] left-[18%] w-12 rotate-45 [--vel:1.1] [--giro:60deg] [--prof:1.8] [--ritmo:6.5s] max-lg:bottom-[3%] max-lg:left-[70%]",
     },
   ];
   return (
