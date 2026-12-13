@@ -32,7 +32,9 @@ export const auth = betterAuth({
     allowedHosts: [
       "localhost:3210",
       "rosinelda-vibethon.vercel.app",
-      "rosinelda-vibethon-*.vercel.app",
+      // Solo las del equipo propio: cualquiera puede crear en Vercel un
+      // proyecto «rosinelda-vibethon-algo», pero no con este sufijo.
+      "rosinelda-vibethon-*-josmocobos.vercel.app",
     ],
     fallback: process.env.BETTER_AUTH_URL,
     protocol: enVercel ? "https" : "auto",

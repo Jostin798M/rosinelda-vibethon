@@ -255,10 +255,8 @@ describe("productos", () => {
     ).toBe(false);
   });
 
-  it("la búsqueda ignora comodines de SQL", async () => {
-    expect((await listarProductos(db, { busqueda: "%" })).length).toBe(
-      (await listarProductos(db)).length,
-    );
+  it("la búsqueda toma % y _ como letras, no como comodines", async () => {
+    expect(await listarProductos(db, { busqueda: "%" })).toHaveLength(0);
     expect(await listarProductos(db, { busqueda: "_zzz_" })).toHaveLength(0);
   });
 

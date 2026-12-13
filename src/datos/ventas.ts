@@ -10,7 +10,7 @@
  * Los precios y el IVA se leen de la base dentro de la transacción: lo
  * que manda el navegador son solo productos y cantidades.
  */
-import { and, asc, desc, eq, gte, inArray, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { DbOTx, Tx } from "@/db/conexion";
 import {
@@ -53,6 +53,7 @@ import {
   type ResultadoDatafono,
 } from "@/lib/pago-simulado";
 import { aplicarPromociones } from "@/lib/promociones";
+import { contiene } from "./busqueda";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
 import { crearOrden, quitarOrdenDeVenta } from "./preparacion";
@@ -822,8 +823,8 @@ function condicionesDeFacturas({
     /^[\d\s-]+$/.test(t) && digitos ? Number(digitos.slice(-9)) : null;
   const busqueda = t
     ? or(
-        like(factura.clienteNombre, `%${t}%`),
-        like(factura.clienteIdentificacion, `%${t}%`),
+        contiene(factura.clienteNombre, t),
+        contiene(factura.clienteIdentificacion, t),
         numero !== null ? eq(factura.numero, numero) : undefined,
       )
     : undefined;

@@ -25,7 +25,22 @@ export async function marcarVistoAccion(id?: number) {
 }
 
 const suscripcion = z.object({
-  endpoint: z.string().url().max(1000),
+  // Solo los servicios de push de los navegadores: el servidor les manda
+  // un POST, así que no se acepta cualquier dirección.
+  endpoint: z
+    .string()
+    .url()
+    .max(1000)
+    .refine((u) => {
+      const { protocol, hostname } = new URL(u);
+      return (
+        protocol === "https:" &&
+        (hostname === "fcm.googleapis.com" ||
+          hostname === "updates.push.services.mozilla.com" ||
+          hostname.endsWith(".push.apple.com") ||
+          hostname.endsWith(".notify.windows.com"))
+      );
+    }),
   keys: z.object({
     p256dh: z.string().min(10).max(200),
     auth: z.string().min(8).max(100),
@@ -45,6 +60,6 @@ export async function suscribirAvisosAccion(entrada: unknown) {
 export async function desuscribirAvisosAccion(endpoint: string) {
   const sesion = await obtenerSesion();
   if (!sesion) return false;
-  await quitarSuscripcion(db, String(endpoint).slice(0, 1000));
+  await quitarSuscripcion(db, String(endpoint).slice(0, 1000), sesion.user.id);
   return true;
 }

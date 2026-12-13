@@ -9,7 +9,7 @@
  * - El slug (la parte de la URL) se fija al crear y no cambia al
  *   renombrar, para no romper enlaces ya compartidos o indexados.
  */
-import { and, asc, eq, isNull, like, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { DbOTx } from "@/db/conexion";
 import {
   categoria,
@@ -20,6 +20,7 @@ import {
   ventaDetalle,
 } from "@/db/esquema";
 import { slugLibre } from "@/lib/texto";
+import { contiene } from "./busqueda";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 
 /*
@@ -126,9 +127,11 @@ export async function listarProductos(
   if (filtro.soloActivos) condiciones.push(eq(producto.activo, true));
   const texto = filtro.busqueda?.trim();
   if (texto) {
-    const patron = `%${texto.replace(/[%_]/g, "")}%`;
     condiciones.push(
-      or(like(producto.nombre, patron), like(producto.descripcion, patron)),
+      or(
+        contiene(producto.nombre, texto),
+        contiene(producto.descripcion, texto),
+      ),
     );
   }
   return db
