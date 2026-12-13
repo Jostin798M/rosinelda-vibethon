@@ -227,10 +227,9 @@ export async function leerVistaPrevia(enlace: string): Promise<VistaPrevia> {
   // Un enlace corto (/share/…) redirige: el tipo se ve en el destino.
   const final = meta(html, "og:url") ?? r.url;
   const destino = URL.canParse(final) ? new URL(final) : url;
+  // og:type no sirve: Facebook pone «video.other» hasta en posts de fotos.
   const esVideo =
-    tipoDe(red, destino) === "video" ||
-    meta(html, "og:video") !== null ||
-    /video/.test(meta(html, "og:type") ?? "");
+    tipoDe(red, destino) === "video" || meta(html, "og:video") !== null;
   return {
     red,
     tipo: tipo === "foto" && esVideo ? "video" : tipo,

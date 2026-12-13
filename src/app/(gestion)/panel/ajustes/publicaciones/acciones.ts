@@ -27,13 +27,26 @@ function refrescar() {
 /** Lee la vista previa de un enlace (no guarda nada). */
 export async function vistaPreviaAccion(
   enlace: string,
-): Promise<{ ok: true; vista: VistaPrevia } | { ok: false; mensaje: string }> {
+): Promise<
+  | { ok: true; vista: VistaPrevia }
+  | { ok: false; mensaje: string; tipo?: TipoPublicacion }
+> {
   await exigirPermiso("ajustes:editar");
   try {
     return { ok: true, vista: await leerVistaPrevia(enlace) };
   } catch (error) {
     const r = fallo(error);
-    return { ok: false, mensaje: r.mensaje ?? "No se pudo leer el enlace." };
+    // Aunque no haya vista previa, el enlace ya dice si es un video.
+    let tipo: TipoPublicacion | undefined;
+    try {
+      const { url, red } = redDe(enlace);
+      tipo = tipoDe(red, url);
+    } catch {}
+    return {
+      ok: false,
+      mensaje: r.mensaje ?? "No se pudo leer el enlace.",
+      tipo,
+    };
   }
 }
 
