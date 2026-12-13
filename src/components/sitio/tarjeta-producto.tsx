@@ -16,7 +16,7 @@ import { Goteo } from "./goteo";
  * Un producto de la carta: un bloque del color de su fruta con el borde de
  * arriba derretido, la foto real algo ladeada, nombre y precio. Al pasar
  * el mouse se endereza y se reproduce su video, si tiene uno. Si en
- * bodega no alcanza para servirlo, dice «Hoy no hay».
+ * bodega falta algo básico para servirlo, dice «Por ahora no hay».
  */
 export function TarjetaProducto({
   p,
@@ -37,7 +37,12 @@ export function TarjetaProducto({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     video.current.play().then(
       () => setJugando(true),
-      () => setSinVideo(true),
+      // Si el mouse sale antes de que arranque, el navegador corta el
+      // play() (AbortError): eso no significa que no haya video.
+      (e: unknown) => {
+        if (!(e instanceof DOMException && e.name === "AbortError"))
+          setSinVideo(true);
+      },
     );
   };
   const pausar = () => {
@@ -96,7 +101,7 @@ export function TarjetaProducto({
           )}
           {agotado && (
             <span className="absolute bottom-2 left-2 -rotate-3 rounded-full bg-cacao px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-leche sm:bottom-3 sm:left-3 sm:px-3 sm:py-1 sm:text-sm">
-              Hoy no hay
+              Por ahora no hay
             </span>
           )}
           {enPromo && !agotado && (
