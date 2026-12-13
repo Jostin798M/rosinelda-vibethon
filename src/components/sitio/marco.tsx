@@ -146,23 +146,23 @@ export function Frutas() {
   const frutas = [
     {
       f: "fresa",
-      c: "top-[6%] -left-6 w-28 [--vel:1.6] [--giro:-25deg] max-sm:top-2 max-sm:right-3 max-sm:left-auto max-sm:w-16",
+      c: "[--prof:2.2] top-[6%] -left-6 w-28 [--vel:1.6] [--giro:-25deg] max-sm:top-2 max-sm:right-3 max-sm:left-auto max-sm:w-16",
     },
     {
       f: "kiwi",
-      c: "top-[58%] -left-10 w-24 [--vel:.9] [--giro:30deg] max-sm:hidden",
+      c: "[--prof:1.4] top-[58%] -left-10 w-24 [--vel:.9] [--giro:30deg] max-sm:hidden",
     },
     {
       f: "cereza",
-      c: "-top-4 right-[38%] w-16 [--vel:2.2] [--giro:40deg] max-lg:hidden",
+      c: "[--prof:3] -top-4 right-[38%] w-16 [--vel:2.2] [--giro:40deg] max-lg:hidden",
     },
     {
       f: "frambuesa",
-      c: "bottom-[8%] right-[44%] w-14 [--vel:1.3] [--giro:-35deg] max-lg:hidden",
+      c: "[--prof:2.6] bottom-[8%] right-[44%] w-14 [--vel:1.3] [--giro:-35deg] max-lg:hidden",
     },
     {
       f: "naranja-desenfocada",
-      c: "-bottom-10 -right-8 w-40 [--vel:.6] [--giro:15deg] opacity-80",
+      c: "[--prof:-1.2] -bottom-10 -right-8 w-40 [--vel:.6] [--giro:15deg] opacity-80",
     },
   ];
   return (
@@ -177,7 +177,7 @@ export function Frutas() {
           alt=""
           width={200}
           height={200}
-          className={`fruta absolute h-auto ${c}`}
+          className={`fruta profundo absolute h-auto ${c}`}
         />
       ))}
     </div>

@@ -1025,3 +1025,32 @@ html.sesion-cambiando {
     }
   }
 }
+
+/*
+ * Las imágenes con «profundo» siguen al mouse (ver SigueRaton). Usan
+ * transform, así no chocan con el parallax del scroll, que usa translate.
+ */
+.profundo {
+  transform: translate(
+    calc(var(--mx, 0) * var(--prof, 1) * 18px),
+    calc(var(--my, 0) * var(--prof, 1) * 14px)
+  );
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Las fotos de la carta suben un poco al entrar en pantalla. */
+@keyframes aparece-subiendo {
+  from {
+    opacity: 0;
+    translate: 0 56px;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .aparece {
+      animation: aparece-subiendo linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}

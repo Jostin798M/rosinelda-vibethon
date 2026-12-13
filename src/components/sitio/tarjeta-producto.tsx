@@ -45,7 +45,7 @@ export function TarjetaProducto({
       onPointerLeave={pausar}
     >
       <div
-        className={`relative overflow-hidden rounded-[1.75rem] bg-crema-200 ${grande ? "aspect-[4/5]" : "aspect-square"}`}
+        className={`aparece relative overflow-hidden rounded-[1.75rem] bg-crema-200 ${grande ? "aspect-[4/5]" : "aspect-square"}`}
       >
         {p.imagenUrl ? (
           <Image

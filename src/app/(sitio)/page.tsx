@@ -8,6 +8,7 @@ import {
   Frutas,
   Marco,
 } from "@/components/sitio/marco";
+import { SigueRaton } from "@/components/sitio/sigue-raton";
 import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
 import { abiertoAhora, datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
@@ -42,7 +43,7 @@ async function Portada() {
   return (
     <Marco local={local}>
       {/* Portada */}
-      <section className="relative isolate overflow-hidden">
+      <SigueRaton className="relative isolate overflow-hidden">
         <Frutas />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-12 pb-16 lg:grid-cols-[1.05fr_1fr] lg:pt-20 lg:pb-24">
           <div>
@@ -83,7 +84,7 @@ async function Portada() {
               </p>
             )}
           </div>
-          <div className="relative">
+          <div className="profundo relative [--prof:-0.5]">
             <video
               autoPlay
               muted
@@ -105,7 +106,7 @@ async function Portada() {
             </video>
           </div>
         </div>
-      </section>
+      </SigueRaton>
 
       {/* El más pedido */}
       {favorito && (
