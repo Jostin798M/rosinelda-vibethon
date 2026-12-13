@@ -234,6 +234,11 @@ export function validarCliente(c: ClienteFactura) {
 }
 
 /** Productos del pedido con su precio actual y el IVA vigente. */
+/** Lo que costaría el pedido ahora (precios, promociones e IVA de la base). */
+export async function cotizarPedido(db: DbOTx, lineas: LineaPedido[]) {
+  return (await precios(db, lineas)).totales;
+}
+
 async function precios(
   db: DbOTx,
   lineas: LineaPedido[],

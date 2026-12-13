@@ -56,6 +56,10 @@ export const pedidoWeb = sqliteTable(
     programadaPara: integer({ mode: "timestamp_ms" }),
     /** Cómo va a pagar al retirar o al recibir. */
     metodoPago: text({ enum: PAGOS_PEDIDO_WEB }).notNull().default("tarjeta"),
+    /** Foto del comprobante que sube el cliente (solo transferencia). */
+    comprobanteUrl: text(),
+    /** Lo que se paga, con IVA y promociones (lo que debe decir el comprobante). */
+    aPagarCentavos: integer(),
     nombre: text().notNull(),
     telefono: text().notNull(),
     direccion: text(),
