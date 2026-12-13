@@ -98,7 +98,7 @@ export function GestorPublicaciones({
           imagenOrigen: null,
           texto: "",
           fecha: diaDeEcuador(),
-          tipo: "foto",
+          tipo: r.tipo ?? "foto",
         });
       }
     });
