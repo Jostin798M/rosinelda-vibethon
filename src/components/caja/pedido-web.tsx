@@ -15,6 +15,10 @@ export type PedidoWeb = {
   entrega: Entrega;
   /** Para cuándo (ms), si el cliente eligió día y hora. */
   para: number | null;
+  /** Si se envió desde el sitio (no por WhatsApp): el pedido guardado. */
+  webId?: number;
+  /** Nota para preparación: a quién, a dónde y lo que escribió el cliente. */
+  nota?: string;
 };
 
 const CLAVE = "rosinelda-pedido-web";
@@ -57,7 +61,7 @@ function leerGuardado(): PedidoWeb | null {
 export function usePedidoWeb(
   desdeEnlace: PedidoWeb | null,
   productos: readonly ProductoCaja[],
-  cargar: (lineas: LineaWeb[], entrega: Entrega, para: number | null) => void,
+  cargar: (lineas: LineaWeb[], pedido: PedidoWeb) => void,
 ) {
   const hecho = useRef(false);
   const [aviso, setAviso] = useState<{
@@ -82,7 +86,7 @@ export function usePedidoWeb(
       else if (p.estado === "agotado") faltan.push(p.nombre);
       else entran.push(l);
     }
-    cargar(entran, pedido.entrega, pedido.para);
+    cargar(entran, pedido);
     setAviso({ entrega: pedido.entrega, faltan, cargados: entran.length });
   }, [desdeEnlace, productos, cargar]);
 
@@ -107,7 +111,7 @@ export function AvisoPedidoWeb({
         {aviso.faltan.length > 0 && (
           <p className="mt-0.5 text-sm">
             No entró por estar agotado: {aviso.faltan.join(", ")}. Avísale al
-            cliente por WhatsApp.
+            cliente.
           </p>
         )}
       </div>
