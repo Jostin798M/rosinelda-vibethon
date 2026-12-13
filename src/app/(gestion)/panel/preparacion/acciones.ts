@@ -3,6 +3,7 @@
 import { z } from "zod";
 import {
   devolverAPendiente,
+  marcarEntregada,
   marcarLista,
   ordenesEnPantalla,
 } from "@/datos/preparacion";
@@ -23,5 +24,12 @@ export async function devolverAccion(ordenId: number) {
   idsValidos(ordenId);
   await exigirPermiso("preparacion:ver");
   await devolverAPendiente(db, id.parse(ordenId));
+  return ordenesEnPantalla(db);
+}
+
+export async function entregadaAccion(ordenId: number) {
+  idsValidos(ordenId);
+  await exigirPermiso("preparacion:ver");
+  await marcarEntregada(db, id.parse(ordenId));
   return ordenesEnPantalla(db);
 }
