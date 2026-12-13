@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+
 /**
  * Un helado armado, compuesto con fotos recortadas: la base (cono,
  * canasta o vasito), las bolas apiladas y lo de encima. Los recortes viven
@@ -131,8 +133,12 @@ const CREMA = { ancho: 30, hunde: 12 };
 const BOLA = { ancho: 60, alto: 56 };
 const PASO = 25;
 const DESVIO = [0, -3, 3, -2, 2];
-/** Alto fijo del dibujo grande: entra la base, 4 bolas y lo de encima. */
-const ALTO_GRANDE = 205;
+/**
+ * Alto mínimo del dibujo grande (una base y una bola). Con más bolas o
+ * toppings el marco crece y el helado se ve más chico, poco a poco.
+ */
+const ALTO_MINIMO = 118;
+const MARGEN_ARRIBA = 14;
 
 type Capa = {
   clave: string;
@@ -265,7 +271,10 @@ export function DibujoHelado({
     20,
     ...todas.map((c) => c.y + c.alto + (c.giro ? c.ancho * 0.4 : 0)),
   );
-  const alto = animar ? Math.max(ALTO_GRANDE, tope + 4) : tope + 2;
+  const altoMeta = animar
+    ? Math.max(ALTO_MINIMO, tope + MARGEN_ARRIBA)
+    : tope + 2;
+  const alto = useAltoSuave(altoMeta, animar);
   const ancho = animar ? 100 : 100;
   const izquierda = Math.min(0, ...todas.map((c) => c.x));
   const derecha = Math.max(ancho, ...todas.map((c) => c.x + c.ancho));
@@ -319,6 +328,39 @@ export function DibujoHelado({
       {capas.map(dibujar)}
     </svg>
   );
+}
+
+/**
+ * El marco cambia de tamaño en ~0,35 s en vez de saltar (un viewBox no se
+ * anima con CSS). Si la persona pidió menos movimiento, cambia al instante.
+ */
+function useAltoSuave(meta: number, animar: boolean) {
+  const [alto, setAlto] = useState(meta);
+  const actual = useRef(meta);
+  useEffect(() => {
+    const desde = actual.current;
+    if (
+      !animar ||
+      desde === meta ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      actual.current = meta;
+      setAlto(meta);
+      return;
+    }
+    const inicio = performance.now();
+    let cuadro = 0;
+    const paso = (t: number) => {
+      const k = Math.min(1, (t - inicio) / 350);
+      const suave = 1 - (1 - k) ** 3;
+      actual.current = desde + (meta - desde) * suave;
+      setAlto(actual.current);
+      if (k < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [meta, animar]);
+  return animar ? alto : meta;
 }
 
 function descripcion(
