@@ -10,7 +10,7 @@ const LADO_MAXIMO = 1600;
  * pesa 4–8 MB y en WebP a 1600 px queda en unos cientos de KB. Sube más
  * rápido con datos móviles y no choca con el límite del servidor.
  */
-async function reducir(original: File): Promise<File> {
+export async function reducir(original: File): Promise<File> {
   const imagen = await createImageBitmap(original);
   const escala = Math.min(
     1,

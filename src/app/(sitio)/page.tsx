@@ -63,6 +63,7 @@ async function Portada() {
   const {
     local,
     textos,
+    medios,
     publicaciones,
     categorias,
     sabores,
@@ -190,12 +191,17 @@ async function Portada() {
               muted
               loop
               playsInline
-              poster={favorito?.imagenUrl ?? undefined}
+              poster={
+                medios["poster-portada"] ?? favorito?.imagenUrl ?? undefined
+              }
               aria-label="Copas y postres de Rosinelda"
               className="aspect-[4/5] w-full rotate-2 rounded-t-full rounded-b-[3rem] border-[10px] border-leche bg-leche object-cover shadow-[0_40px_60px_-30px_rgb(61_28_12/0.7)]"
             >
               <source
-                src={urlMedio("sitio/todos-los-productos-vertical.mp4")}
+                src={
+                  medios["video-portada"] ??
+                  urlMedio("sitio/todos-los-productos-vertical.mp4")
+                }
                 type="video/mp4"
               />
             </video>
@@ -227,7 +233,19 @@ async function Portada() {
         fotos={[favorito, ...todos]
           .filter((p) => p?.imagenUrl)
           .slice(0, 3)
-          .map((p) => ({ src: p?.imagenUrl ?? "", nombre: p?.nombre ?? "" }))}
+          .map((p, i) => {
+            // Si administración eligió una foto para ese lugar, va esa.
+            const propia =
+              medios[
+                `nosotros-${i + 1}` as
+                  | "nosotros-1"
+                  | "nosotros-2"
+                  | "nosotros-3"
+              ];
+            return propia
+              ? { src: propia, nombre: "Rosinelda" }
+              : { src: p?.imagenUrl ?? "", nombre: p?.nombre ?? "" };
+          })}
       />
 
       <div className="mt-6 mb-16">

@@ -40,6 +40,7 @@ export default async function Ajustes() {
     ),
     impuestos: `IVA ${formatearPorcentaje(a.ivaBp)} · RUC ${a.ruc}`,
     sitio: "Portada, «Nosotros» y frases",
+    recursos: "Video de portada y fotos",
     publicaciones: "Instagram, Facebook y TikTok",
     legales: "Privacidad y términos y condiciones",
   };

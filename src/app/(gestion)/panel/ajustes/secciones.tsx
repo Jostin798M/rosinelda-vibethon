@@ -35,6 +35,11 @@ export const SECCIONES_AJUSTES = [
     descripcion: "Portada, «Nosotros» y la cinta de frases.",
   },
   {
+    slug: "recursos",
+    titulo: "Imágenes y videos",
+    descripcion: "El video de la portada y las fotos del sitio.",
+  },
+  {
     slug: "publicaciones",
     titulo: "Publicaciones de redes",
     descripcion: "Los posts que se muestran en el sitio.",
@@ -83,6 +88,13 @@ const TRAZOS: Record<SeccionAjustes, React.ReactNode> = {
     <>
       <rect x="3" y="4.5" width="18" height="15" rx="2" />
       <path d="M3 8.5h18M7 13h6M7 16h10" />
+    </>
+  ),
+  recursos: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.7" />
+      <path d="m21 15.5-5-5-9.5 9" />
     </>
   ),
   publicaciones: (

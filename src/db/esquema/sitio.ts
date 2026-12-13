@@ -167,3 +167,25 @@ export const textoSitio = sqliteTable("texto_sitio", {
     .notNull()
     .$onUpdate(() => new Date()),
 });
+
+export const TIPOS_RECURSO = ["imagen", "video"] as const;
+export type TipoRecurso = (typeof TIPOS_RECURSO)[number];
+
+/**
+ * Imágenes y videos que administración sube para el sitio (en Vercel
+ * Blob, bajo subidas/sitio/). Es la «biblioteca» desde la que se eligen
+ * el video de la portada, las fotos de «Nosotros», etc. Lo que se usa en
+ * cada lugar se guarda en texto_sitio como «medio.<lugar>» = url.
+ */
+export const recursoSitio = sqliteTable(
+  "recurso_sitio",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    tipo: text({ enum: TIPOS_RECURSO }).notNull(),
+    url: text().notNull().unique(),
+    nombre: text().notNull(),
+    bytes: integer().notNull(),
+    creadoEn: fecha().notNull(),
+  },
+  (t) => [soloValores("recurso_tipo_valido", t.tipo, TIPOS_RECURSO)],
+);
