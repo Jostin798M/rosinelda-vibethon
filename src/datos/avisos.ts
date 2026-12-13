@@ -154,3 +154,19 @@ export async function marcarAvisosVistos(
         : and(eq(aviso.id, id), isNull(aviso.vistoEn)),
     );
 }
+
+/**
+ * Alguien quitó algo de una cuenta de mesa. Lo pedido ya fue a
+ * preparación, así que administración debe saberlo.
+ */
+export async function avisarQuitado(
+  db: DbOTx,
+  datos: { quien: string; que: string; mesa: string },
+) {
+  await db.insert(aviso).values({
+    tipo: "quitado",
+    titulo: `${datos.quien} quitó ${datos.que} de ${datos.mesa}`,
+    detalle: "Ya se había pedido a preparación.",
+    enlace: "/panel/caja/mesas",
+  });
+}
