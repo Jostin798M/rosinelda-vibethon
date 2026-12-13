@@ -110,7 +110,7 @@ export function MenuSitio({ whatsapp }: { whatsapp: string | null }) {
         data-cerrando={cerrando || undefined}
         className="persiana m-0 w-full max-w-none bg-transparent p-0 text-leche"
       >
-        <div className="bg-fucsia-fondo px-5 pt-4 pb-4">
+        <div className="bg-fucsia-fondo px-5 pt-28 pb-4">
           <div className="flex h-10 items-center justify-between">
             <p className="font-titulo text-2xl">Rosinelda</p>
             <button
