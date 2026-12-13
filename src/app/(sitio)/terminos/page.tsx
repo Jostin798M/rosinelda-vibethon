@@ -7,7 +7,7 @@ export const metadata = metadatosDePagina({
   ruta: "/terminos",
   titulo: "Términos y condiciones",
   descripcion:
-    "Cómo funciona el sitio de Rosinelda: precios, promociones, pedidos por WhatsApp y uso del contenido.",
+    "Cómo funciona el sitio de Rosinelda: precios, promociones, pedidos desde el sitio y por WhatsApp, y uso del contenido.",
 });
 
 export default function Terminos() {
