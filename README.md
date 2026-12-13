@@ -266,7 +266,7 @@ Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos
 - **Avisos** en el panel y **al teléfono** (Web Push) cuando la caja pide reposición o cierra con descuadre.
 - **Sitio editable** desde el panel: textos, imágenes, promociones, mapa del local y publicaciones de redes.
 - **Pedido por WhatsApp** desde la carta: el cliente arma su pedido y se envía como mensaje; no guarda datos ni cobra.
-- **SEO**: metadatos por página, sitemap, robots y datos estructurados del local.
+- **SEO**: metadatos por página, `sitemap.xml`, `robots.txt`, imágenes para compartir en redes y datos estructurados del local (`IceCreamShop` con dirección, horario y mapa). El sitio ya está verificado en **Google Search Console** y el sitemap fue enviado; Google todavía lo tiene **en revisión**, así que aún no aparece en los resultados de búsqueda.
 
 ## Cómo probarlo
 
