@@ -15,14 +15,17 @@ import {
   cambiarDeMesa,
   cerrarCuentaVacia,
   cobrarMesa,
+  lineasDeCuenta,
   quitarDeCuenta,
   quitarGrupoDeCuenta,
 } from "@/datos/mesas";
+import { puntosPorIdentificacion } from "@/datos/puntos";
 import {
   type ClienteFactura,
   cobrarPedido,
   type PagoPedido,
   type ResultadoCobro,
+  vistaDelCanje,
 } from "@/datos/ventas";
 import { db } from "@/db";
 import { type EstadoAccion, exito, fallo, textos } from "@/lib/acciones";
@@ -179,6 +182,7 @@ export async function cobrarVentaRapida(
       lineas: leerLineas(formData),
       cliente,
       pago,
+      canjear: formData.get("canjear") === "on",
       // La caja ya avisó si a algo le falta un ingrediente.
       conFaltantes: true,
       nota: String(formData.get("nota") ?? "").slice(0, 200) || null,
@@ -217,6 +221,7 @@ export async function cobrarMesaAccion(
       usuarioId: user.id,
       cliente,
       pago,
+      canjear: formData.get("canjear") === "on",
       conFaltantes: true,
     });
   } catch (error) {
@@ -295,4 +300,48 @@ export async function quitarGrupoAccion(pedidoId: number, grupo: string) {
     user.name,
   );
   revalidatePath("/panel/caja", "layout");
+}
+
+/**
+ * Al escribir la cédula en el cobro: el nombre y el correo que ya tiene
+ * (para no volver a escribirlos), cuántas compras lleva para su helado
+ * gratis y, si ya lo tiene, cuánto vale en este pedido. Si no es cliente
+ * todavía, nada.
+ */
+export async function puntosClienteAccion(
+  identificacion: string,
+  pedido: { lineas: string } | { cuenta: number },
+) {
+  await exigirPermiso("venta:crear");
+  const id = z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{5,20}$/)
+    .safeParse(identificacion);
+  if (!id.success) return null;
+  const c = await puntosPorIdentificacion(db, id.data);
+  if (!c) return null;
+  let canje: Awaited<ReturnType<typeof vistaDelCanje>> | null = null;
+  if (c.premios > 0) {
+    let items: Parameters<typeof vistaDelCanje>[1] = [];
+    try {
+      if ("cuenta" in pedido) {
+        idsValidos(pedido.cuenta);
+        items = await lineasDeCuenta(db, pedido.cuenta);
+      } else {
+        items = lineas.parse(JSON.parse(pedido.lineas));
+      }
+    } catch {
+      items = [];
+    }
+    canje = await vistaDelCanje(db, items, id.data);
+  }
+  return {
+    nombre: c.nombre,
+    correo: c.correo,
+    compras: c.compras,
+    premios: c.premios,
+    faltan: c.faltan,
+    canje,
+  };
 }

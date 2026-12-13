@@ -331,7 +331,6 @@ export function CatalogoCaja({
             <button
               type="button"
               onClick={() => setArmando(true)}
-              aria-label={`Armar helado, desde ${formatearDolares(desde)}`}
               className={`${claseTarjeta} bg-fucsia-700 text-white`}
             >
               <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia">
@@ -355,13 +354,13 @@ export function CatalogoCaja({
                   <span className="block leading-snug font-semibold">
                     Armar helado
                   </span>
-                  <span className="text-sm text-white/80 tabular-nums">
+                  <span className="block text-sm text-white tabular-nums">
                     desde {formatearDolares(desde)}
                   </span>
                 </span>
                 <span
                   aria-hidden
-                  className={`${claseMas} bg-white text-fucsia-700`}
+                  className={`${claseMas} bg-white text-fucsia-fondo`}
                 >
                   +
                 </span>
@@ -430,14 +429,12 @@ function PedirReposicion({
       <button
         type="button"
         onClick={() => dialogo.current?.showModal()}
-        aria-label={
-          pedido
-            ? `Ya se pidió reponer ${nombre}`
-            : `Pedir que repongan ${nombre}`
-        }
         className={`pointer-events-auto inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-bold transition-colors ${pedido ? "bg-verde text-crema" : "bg-chocolate/10 text-chocolate hover:bg-chocolate hover:text-crema"}`}
       >
         {pedido ? "Pedido" : "Pedir más"}
+        <span className="sr-only">
+          {pedido ? ` (ya se pidió reponer ${nombre})` : ` de ${nombre}`}
+        </span>
       </button>
       <dialog
         ref={dialogo}
@@ -617,7 +614,6 @@ function TarjetaCaja({
         type="button"
         disabled={agotado}
         onClick={() => alAgregar(p.id)}
-        aria-label={`Agregar ${p.nombre}${p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}${motivo ? ` (${motivo})` : ""}${incompleto?.length ? ` (se vende sin ${enLista(incompleto)})` : ""}`}
         className={`${claseTarjeta} bg-papel disabled:cursor-not-allowed pb-11`}
       >
         <span className="relative block aspect-[4/3] overflow-hidden rounded-[0.9rem] bg-fucsia-50">
@@ -633,6 +629,7 @@ function TarjetaCaja({
           {n > 0 && (
             <span
               key={n}
+              aria-hidden
               className="absolute top-2 right-2 grid size-8 animate-[aparecer_0.2s_var(--ease-rebote)] place-items-center rounded-full bg-chocolate text-sm font-bold text-crema tabular-nums ring-2 ring-white"
             >
               {n}
@@ -640,6 +637,7 @@ function TarjetaCaja({
           )}
           {p.promocion && (
             <span
+              aria-hidden
               title={p.promocion.titulo}
               className="absolute top-2 left-2 rounded-full bg-fucsia-700 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm"
             >
@@ -649,7 +647,12 @@ function TarjetaCaja({
         </span>
         <span className="flex items-start justify-between gap-2 px-1.5 pt-2.5 pb-1">
           <span className="min-w-0">
-            <span className="block leading-snug font-semibold">{p.nombre}</span>
+            {/* El nombre accesible sale del texto visible (no de aria-label),
+                así lo que se lee y lo que se dice por voz coinciden. */}
+            <span className="block leading-snug font-semibold">
+              <span className="sr-only">Agregar </span>
+              {p.nombre}
+            </span>
             {p.promocion ? (
               <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm tabular-nums">
                 <span className="font-semibold text-fucsia-700">
@@ -664,6 +667,14 @@ function TarjetaCaja({
                 {formatearDolares(p.precioCentavos)}
               </span>
             )}
+            <span className="sr-only">
+              {p.promocion ? ` (promoción ${p.promocion.titulo})` : ""}
+              {motivo ? ` (${motivo})` : ""}
+              {incompleto?.length
+                ? ` (se vende sin ${enLista(incompleto)})`
+                : ""}
+              {n > 0 ? ` (${n} en el pedido)` : ""}
+            </span>
           </span>
           <span
             aria-hidden

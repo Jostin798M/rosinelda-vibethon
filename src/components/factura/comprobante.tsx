@@ -124,14 +124,18 @@ export function Comprobante({
               {f.local.nombre}
             </p>
             <p className="pt-1 font-semibold">{f.local.razonSocial}</p>
-            <Dato etiqueta="Dirección matriz">
-              {f.local.direccion}, {f.local.ciudad}
-            </Dato>
-            {f.local.telefono && (
-              <Dato etiqueta="Teléfono">{f.local.telefono}</Dato>
-            )}
-            {f.local.correo && <Dato etiqueta="Correo">{f.local.correo}</Dato>}
-            <Dato etiqueta="Obligado a llevar contabilidad">No</Dato>
+            <dl className="space-y-0.5">
+              <Dato etiqueta="Dirección matriz">
+                {f.local.direccion}, {f.local.ciudad}
+              </Dato>
+              {f.local.telefono && (
+                <Dato etiqueta="Teléfono">{f.local.telefono}</Dato>
+              )}
+              {f.local.correo && (
+                <Dato etiqueta="Correo">{f.local.correo}</Dato>
+              )}
+              <Dato etiqueta="Obligado a llevar contabilidad">No</Dato>
+            </dl>
           </div>
         </div>
         <div className="rounded-2xl border border-chocolate/20 p-4 print:rounded-md">
@@ -267,7 +271,11 @@ export function Comprobante({
             {formatearDolares(f.subtotalCentavos)}
           </Total>
           <Total etiqueta="Subtotal 0 %">{formatearDolares(0)}</Total>
-          <Total etiqueta="Descuento">
+          <Total
+            etiqueta={
+              f.venta.canjePuntos ? "Descuento (helado gratis)" : "Descuento"
+            }
+          >
             {formatearDolares(f.descuentoCentavos)}
           </Total>
           <Total etiqueta="Subtotal sin impuestos">
@@ -283,6 +291,14 @@ export function Comprobante({
         </dl>
       </div>
 
+      {f.puntos && !anulada && (
+        <p className="mt-4 rounded-xl border border-dashed border-chocolate/25 px-4 py-3 text-sm print:rounded-none">
+          <span className="font-semibold">Tarjeta de sellos: </span>
+          {f.puntos.premios > 0
+            ? "completa. En la próxima compra, un helado gratis."
+            : `${f.puntos.compras} de 10 compras. Le faltan ${f.puntos.faltan} para un helado gratis.`}
+        </p>
+      )}
       {!publica && f.pago?.comprobanteUrl && (
         <a
           href={f.pago.comprobanteUrl}

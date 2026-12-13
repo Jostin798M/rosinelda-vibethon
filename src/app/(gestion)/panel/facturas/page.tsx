@@ -306,7 +306,6 @@ export default async function Facturas({
                   <Link
                     href={`/panel/facturas/${f.id}`}
                     transitionTypes={AVANZAR}
-                    aria-label={`Factura ${f.numeroCompleto}, ${f.clienteNombre}, ${formatearDolares(f.totalCentavos)}${anulada ? ", anulada" : ""}`}
                     className="factura-papel relative flex h-full flex-col bg-papel px-5 pt-4 pb-6 rounded-t-2xl"
                   >
                     <span className="flex items-center justify-between gap-3 text-xs">
@@ -347,10 +346,7 @@ export default async function Facturas({
                       </span>
                     </span>
                     {anulada && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-11 right-4 -rotate-6 rounded-lg border-2 border-fucsia-700/70 bg-papel px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] text-fucsia-700 uppercase"
-                      >
+                      <span className="pointer-events-none absolute top-11 right-4 -rotate-6 rounded-lg border-2 border-fucsia-700/70 bg-papel px-2.5 py-0.5 text-sm font-bold tracking-[0.2em] text-fucsia-700 uppercase">
                         Anulada
                       </span>
                     )}

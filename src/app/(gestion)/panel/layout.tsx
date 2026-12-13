@@ -141,7 +141,11 @@ export default function LayoutPanel({ children }: LayoutProps<"/panel">) {
         <main className="relative overflow-clip px-4 py-6 sm:px-6 lg:col-start-2 lg:px-10 lg:py-10">
           <AvisoConexion />
           {/* Computador: modo oscuro arriba a la derecha. */}
-          <BotonSitio className="absolute top-6 right-36 z-20 hidden lg:inline-flex print:hidden" />
+          {/* El contenedor oculta el botón en celular: en el propio botón,
+              su inline-flex le ganaba a «hidden» y salía encima del saludo. */}
+          <div className="absolute top-6 right-36 z-20 hidden lg:block print:hidden">
+            <BotonSitio />
+          </div>
           <div className="absolute top-6 right-20 z-20 hidden lg:block print:hidden">
             <Suspense>
               <CampanaAvisos />

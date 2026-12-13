@@ -13,6 +13,7 @@ import {
   Aviso,
   BotonGuardar,
   Campo,
+  CampoFecha,
   Interruptor,
 } from "@/components/ui/formulario";
 import { Selector } from "@/components/ui/selector";
@@ -391,6 +392,8 @@ function DialogoPromocion({
         : "",
   );
   const [dias, setDias] = useState<number[]>(diasDe(p?.dias ?? null) ?? []);
+  const [inicia, setInicia] = useState(p?.inicia ?? hoy);
+  const [termina, setTermina] = useState(p?.termina ?? "");
 
   useEffect(() => {
     dialogo.current?.showModal();
@@ -630,19 +633,21 @@ function DialogoPromocion({
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo
+          <CampoFecha
             etiqueta="Desde"
             nombre="inicia"
-            type="date"
             estado={estado}
-            defaultValue={p?.inicia ?? hoy}
+            valor={inicia}
+            alCambiar={setInicia}
           />
-          <Campo
+          <CampoFecha
             etiqueta="Hasta (opcional)"
             nombre="termina"
-            type="date"
             estado={estado}
-            defaultValue={p?.termina ?? ""}
+            valor={termina}
+            alCambiar={setTermina}
+            min={inicia || undefined}
+            placeholder="Sin fecha de fin"
           />
         </div>
 

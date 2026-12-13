@@ -188,9 +188,17 @@ export function Campana({
     return () => clearTimeout(id);
   }, [nuevo]);
 
-  // Se cierra al tocar fuera o con Escape.
+  // Se cierra al tocar fuera, con Escape o al bajar por la página (si no,
+  // queda flotando encima de lo que se está mirando).
   useEffect(() => {
     if (!abierta) return;
+    const inicio = window.scrollY;
+    const desplazar = (e: Event) => {
+      // Desplazarse dentro del propio panel no lo cierra.
+      if (raiz.current?.contains(e.target as Node)) return;
+      if (e.target !== document || Math.abs(window.scrollY - inicio) > 40)
+        setAbierta(false);
+    };
     const fuera = (e: PointerEvent) => {
       if (!raiz.current?.contains(e.target as Node)) setAbierta(false);
     };
@@ -199,9 +207,14 @@ export function Campana({
     };
     document.addEventListener("pointerdown", fuera);
     document.addEventListener("keydown", tecla);
+    document.addEventListener("scroll", desplazar, {
+      capture: true,
+      passive: true,
+    });
     return () => {
       document.removeEventListener("pointerdown", fuera);
       document.removeEventListener("keydown", tecla);
+      document.removeEventListener("scroll", desplazar, { capture: true });
     };
   }, [abierta]);
 

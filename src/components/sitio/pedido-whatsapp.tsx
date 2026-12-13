@@ -345,6 +345,13 @@ export function MiPedido({
       <dialog
         ref={hoja}
         aria-labelledby="titulo-mi-pedido"
+        // Ya enviado: al cerrar de cualquier forma (X, Escape, tocar fuera
+        // o «Listo») el pedido se vacía, para no reenviarlo por error.
+        onClose={() => {
+          if (!enviado) return;
+          guardar([]);
+          setEnviado(null);
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) hoja.current?.close();
         }}
@@ -382,13 +389,7 @@ export function MiPedido({
           </div>
 
           {enviado ? (
-            <Enviado
-              {...enviado}
-              alTerminar={() => {
-                guardar([]);
-                hoja.current?.close();
-              }}
-            />
+            <Enviado {...enviado} alTerminar={() => hoja.current?.close()} />
           ) : items.length === 0 ? (
             <p className="mt-6 rounded-2xl bg-papel px-4 py-3">
               Aún no hay nada. Abre un producto de la carta y toca «Agregar a mi
@@ -616,14 +617,15 @@ function Enviado({
         dangerouslySetInnerHTML={{ __html: qr }}
       />
       <p className="mt-3 text-sm text-chocolate-700">
-        Si WhatsApp no se abrió, escríbenos y muestra este código al retirar.
+        Si WhatsApp no se abrió, escríbenos y muestra este código al retirar. Al
+        cerrar esta ventana, tu pedido se vacía.
       </p>
       <button
         type="button"
         onClick={alTerminar}
         className="mt-5 w-full rounded-full bg-chocolate py-3 font-bold text-crema"
       >
-        Listo, vaciar mi pedido
+        Listo
       </button>
     </div>
   );

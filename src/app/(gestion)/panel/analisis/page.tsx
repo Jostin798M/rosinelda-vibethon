@@ -64,7 +64,7 @@ const Etiqueta = ({
   children: string;
 }) => (
   <span
-    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tono === "rojo" ? "bg-rojo/15 text-rojo" : tono === "amarillo" ? "bg-amarillo/30 text-chocolate" : "bg-crema-200 text-chocolate"}`}
+    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tono === "rojo" ? "bg-rojo/15 text-rojo-texto" : tono === "amarillo" ? "bg-amarillo/30 text-chocolate" : "bg-crema-200 text-chocolate"}`}
   >
     {children}
   </span>
@@ -226,7 +226,8 @@ function Fugas({ a }: { a: AnalisisDelNegocio }) {
       {filas.length === 0 ? (
         <Vacio>Todo lo que salió de bodega fue por ventas.</Vacio>
       ) : (
-        <div className="-mx-1 overflow-x-auto px-1">
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: la tabla se desplaza de lado; con teclado también.
+        <div tabIndex={0} className="-mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[34rem] text-sm">
             <thead>
               <tr className="border-b border-chocolate/10 text-left text-xs text-chocolate-600">
@@ -506,7 +507,8 @@ function Cajas({ a }: { a: AnalisisDelNegocio }) {
       {a.personas.length === 0 ? (
         <Vacio>Nadie ha cobrado en estos días.</Vacio>
       ) : (
-        <div className="-mx-1 overflow-x-auto px-1">
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: la tabla se desplaza de lado; con teclado también.
+        <div tabIndex={0} className="-mx-1 overflow-x-auto px-1">
           <table className="w-full min-w-[30rem] text-sm">
             <thead>
               <tr className="border-b border-chocolate/10 text-left text-xs text-chocolate-600">
