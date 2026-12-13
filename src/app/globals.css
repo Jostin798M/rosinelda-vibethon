@@ -1278,9 +1278,12 @@ html:has(.sitio-publico)::-webkit-scrollbar {
 }
 
 /* Pantalla de carga inicial del sitio (ver CargaInicial). */
-html[data-carga="saltar"] .carga-sitio,
-html[data-carga="lista"] .carga-sitio {
+.carga-sitio {
   display: none;
+}
+html[data-carga="mostrando"] .carga-sitio,
+html[data-carga="saliendo"] .carga-sitio {
+  display: block;
 }
 html[data-carga="saliendo"] .carga-sitio {
   pointer-events: none;
@@ -1364,4 +1367,42 @@ html[data-carga="saliendo"] .carga-sitio {
 .boton-borde-menta:hover {
   background-color: rgb(79 240 137 / 0.14);
   rotate: 2deg;
+}
+
+/* 404: la bola se derrite despacio y el cono se menea en el piso. */
+@media (prefers-reduced-motion: no-preference) {
+  .cono-caido .bola {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bola-derrite 3.2s ease-in-out infinite alternate;
+  }
+  .cono-caido .charco {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: charco-crece 3.2s ease-in-out infinite alternate;
+  }
+  .cono-caido .cono {
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+    animation: cono-menea 2.4s ease-in-out infinite;
+  }
+  @keyframes bola-derrite {
+    to {
+      scale: 1.06 0.9;
+    }
+  }
+  @keyframes charco-crece {
+    to {
+      scale: 1.08 1.15;
+    }
+  }
+  @keyframes cono-menea {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    50% {
+      rotate: -6deg;
+    }
+  }
 }
