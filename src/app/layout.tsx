@@ -31,6 +31,11 @@ export const metadata: Metadata = {
   },
   description: DESCRIPCION,
   applicationName: "Rosinelda",
+  // Código de Google Search Console (método «etiqueta HTML»), para pedir
+  // a Google que indexe el sitio y enviarle el sitemap.
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
   keywords: [
     "heladería Ibarra",
     "helados de fruta",

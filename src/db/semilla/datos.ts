@@ -855,6 +855,7 @@ export const AJUSTES = {
   latitud: 0.34246,
   longitud: -78.12092,
   facebookUrl: "https://www.facebook.com/rosineldaec",
+  instagramUrl: "https://www.instagram.com/rosinelda_ec/",
   ivaBp: 1500,
   razonSocial: "Rosinelda (comprobante de demostración)",
   ruc: "1099999999001",

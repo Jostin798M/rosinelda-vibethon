@@ -6,7 +6,6 @@ import { Escena } from "@/components/movimiento/escena";
 import { Cinta } from "@/components/sitio/cinta";
 import { CintaSabores } from "@/components/sitio/cinta-sabores";
 import { EnRedes } from "@/components/sitio/en-redes";
-import { AbreFicha } from "@/components/sitio/ficha";
 import { Goteo } from "@/components/sitio/goteo";
 import {
   enlaceTelefono,
@@ -16,9 +15,11 @@ import {
   Marco,
 } from "@/components/sitio/marco";
 import { Nosotros } from "@/components/sitio/nosotros";
+import { promocionesEnVitrina } from "@/components/sitio/promos-vitrina-datos";
 import { Sello } from "@/components/sitio/sello";
 import { SigueRaton } from "@/components/sitio/sigue-raton";
 import { TarjetaProducto } from "@/components/sitio/tarjeta-producto";
+import { VitrinaPromos } from "@/components/sitio/vitrina-promos";
 import { abiertoAhora, datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
@@ -90,6 +91,7 @@ async function Portada() {
   // Primero los destacados en el panel; si faltan, se completa con lo que
   // hoy hay en la vitrina, para llenar filas de cuatro.
   const todosLosProductos = categorias.flatMap((c) => c.productos);
+  const vitrina = promocionesEnVitrina(promociones, todosLosProductos);
   const todos = todosLosProductos.filter(
     (p) => p.id !== favorito?.id && p.imagenUrl,
   );
@@ -349,58 +351,11 @@ async function Portada() {
           className="-mt-px"
         />
         <div className="mx-auto max-w-6xl px-5 pt-6 pb-10">
-          <h2 className="mb-10 text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
+          <h2 className="mb-8 text-[clamp(2.6rem,5vw,4rem)] leading-none font-black [font-variation-settings:'SOFT'_100]">
             Promociones
           </h2>
-          {promociones.length ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {promociones.map((p, i) => {
-                const tarjeta = (
-                  <div
-                    key={p.id}
-                    className={`factura-sombra ${i % 2 ? "rotate-1" : "-rotate-1"}`}
-                  >
-                    <article className="factura-papel bg-papel p-6 pb-10">
-                      {p.etiqueta && (
-                        <p className="inline-block -rotate-2 rounded-full bg-fucsia px-3 py-0.5 text-sm font-bold text-white">
-                          {p.etiqueta}
-                        </p>
-                      )}
-                      <h3 className="mt-3 text-3xl font-black">{p.titulo}</h3>
-                      {p.descripcion && (
-                        <p className="mt-2 text-chocolate-600">
-                          {p.descripcion}
-                        </p>
-                      )}
-                      {p.tipo === "precio" && p.precioPromoCentavos != null && (
-                        <p className="mt-4 tabular-nums">
-                          {p.productoPrecio != null && (
-                            <s className="mr-2 text-chocolate-600">
-                              {formatearDolares(p.productoPrecio)}
-                            </s>
-                          )}
-                          <span className="font-titulo text-4xl font-black text-fucsia-texto">
-                            {formatearDolares(p.precioPromoCentavos)}
-                          </span>
-                        </p>
-                      )}
-                    </article>
-                  </div>
-                );
-                // Si la promoción es de un producto, al tocarla se abre su
-                // ficha con los ingredientes.
-                const prod = todosLosProductos.find(
-                  (x) => x.id === p.productoId,
-                );
-                return prod ? (
-                  <AbreFicha key={p.id} p={prod} mediosUrl={MEDIOS_URL}>
-                    {tarjeta}
-                  </AbreFicha>
-                ) : (
-                  <div key={p.id}>{tarjeta}</div>
-                );
-              })}
-            </div>
+          {vitrina.length ? (
+            <VitrinaPromos promos={vitrina} mediosUrl={MEDIOS_URL} />
           ) : (
             <p className="max-w-lg text-xl text-chocolate-700">
               Hoy no tenemos promociones. Pásate igual: la vitrina siempre está
