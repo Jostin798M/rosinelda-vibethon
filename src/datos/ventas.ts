@@ -56,6 +56,7 @@ import { aplicarPromociones } from "@/lib/promociones";
 import { contiene } from "./busqueda";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { moverStock } from "./inventario";
+import { marcarPedidoWebCobrado } from "./pedidos-web";
 import { crearOrden, quitarOrdenDeVenta } from "./preparacion";
 import { reglasActivas } from "./promociones";
 import {
@@ -164,6 +165,8 @@ export type PedidoACobrar = {
   /** Pedido de la web: cómo se entrega y para cuándo (ms). */
   entrega?: "retiro" | "domicilio" | null;
   programadaPara?: number | null;
+  /** Pedido enviado desde el sitio: pasa a cobrado en la misma transacción. */
+  pedidoWebId?: number;
   /** Si es la cuenta de una mesa, se marca cobrada en la misma transacción. */
   pedidoMesaId?: number;
   /** Turno de la caja donde se cobra (debe estar abierto). */
@@ -715,6 +718,14 @@ export async function cobrarPedido(
           programadaPara: pedido.programadaPara ?? null,
         });
       }
+
+      if (pedido.pedidoWebId !== undefined)
+        await marcarPedidoWebCobrado(
+          tx,
+          pedido.pedidoWebId,
+          v.id,
+          pedido.usuarioId,
+        );
 
       if (pedido.pedidoMesaId !== undefined) {
         const cerradas = await tx
