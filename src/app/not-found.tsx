@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Escena } from "@/components/movimiento/escena";
 import { VOLVER } from "@/components/movimiento/tipos";
+import { EnlaceSalida } from "@/components/sitio/enlace-salida";
 import { Goteo } from "@/components/sitio/goteo";
 import { Frutas } from "@/components/sitio/marco";
 import { SigueRaton } from "@/components/sitio/sigue-raton";
@@ -69,7 +70,10 @@ function ConoCaido() {
 export default function NoEncontrada() {
   return (
     <Escena>
-      <main className="sitio-publico flex min-h-dvh flex-1 flex-col overflow-x-clip bg-crema">
+      <main
+        data-pagina-404
+        className="sitio-publico flex min-h-dvh flex-1 flex-col overflow-x-clip bg-crema"
+      >
         <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
           <Frutas />
           <div className="relative mx-auto flex max-w-4xl flex-col items-center px-5 pt-8 pb-4 text-center">
@@ -108,12 +112,12 @@ export default function NoEncontrada() {
               limpiamos, tenemos copas recién servidas.
             </p>
             <div className="palabra mt-8 flex flex-wrap justify-center gap-3 [--i:6]">
-              <Link href="/" transitionTypes={VOLVER} className="boton-crema">
+              <EnlaceSalida href="/" className="boton-crema">
                 Volver al inicio
-              </Link>
-              <Link href="/carta" className="boton-borde-crema">
+              </EnlaceSalida>
+              <EnlaceSalida href="/carta" className="boton-borde-crema">
                 Ver la carta
-              </Link>
+              </EnlaceSalida>
             </div>
           </div>
         </SigueRaton>
