@@ -47,6 +47,7 @@ function textoRechazo(p: PedidoWebPendiente, motivo: string) {
   return [
     `Hola, ${p.nombre}. Te escribimos de Rosinelda: lo sentimos, no podemos atender tu pedido (${listaDe(p)}).`,
     `Motivo: ${motivo}`,
+    `Lo puedes ver aquí: ${location.origin}/pedido/${p.clave}`,
     "Si quieres, arma otro pedido en la carta o escríbenos por aquí.",
   ].join("\n\n");
 }
