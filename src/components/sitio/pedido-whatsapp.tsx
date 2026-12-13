@@ -486,9 +486,9 @@ export function MiPedido({
         onClick={(e) => {
           if (e.target === e.currentTarget) hoja.current?.close();
         }}
-        className="ficha m-auto w-[min(30rem,calc(100vw-1.5rem))] rounded-[2rem] bg-crema p-0 text-chocolate shadow-[0_40px_80px_-30px_rgb(0_0_0/0.6)] backdrop:bg-cacao/55 backdrop:backdrop-blur-sm"
+        className="ficha m-auto max-h-[calc(100dvh-1.5rem)] w-[min(30rem,calc(100vw-1.5rem))] overflow-clip rounded-[2rem] bg-crema p-0 text-chocolate shadow-[0_40px_80px_-30px_rgb(0_0_0/0.6)] backdrop:bg-cacao/55 backdrop:backdrop-blur-sm"
       >
-        <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:p-7">
+        <div className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain p-6 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2

@@ -1032,8 +1032,12 @@ html.sesion-cambiando {
  */
 @keyframes fruta-sube {
   to {
-    translate: 0 calc(var(--vel, 1) * -140px);
-    rotate: var(--giro, 20deg);
+    /* Las de adelante suben mucho más rápido que las del fondo: así se
+       nota la profundidad. También se abren hacia un lado y crecen (o
+       se achican las lejanas), como si pasaran junto a la cámara. */
+    translate: calc(var(--deriva, 0) * 1px) calc(var(--vel, 1) * -360px);
+    rotate: calc(var(--giro, 20deg) * 2);
+    scale: var(--escala, 1);
   }
 }
 @supports (animation-timeline: scroll()) {
@@ -1041,7 +1045,7 @@ html.sesion-cambiando {
     .fruta {
       animation: fruta-sube linear both;
       animation-timeline: scroll(root);
-      animation-range: 0 100vh;
+      animation-range: 0 110vh;
     }
   }
 }
@@ -1052,8 +1056,8 @@ html.sesion-cambiando {
  */
 .profundo {
   transform: translate(
-    calc(var(--mx, 0) * var(--prof, 1) * 18px),
-    calc(var(--my, 0) * var(--prof, 1) * 14px)
+    calc(var(--mx, 0) * var(--prof, 1) * 34px),
+    calc(var(--my, 0) * var(--prof, 1) * 26px)
   );
   transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
 }

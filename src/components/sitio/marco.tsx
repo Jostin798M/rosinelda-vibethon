@@ -270,36 +270,43 @@ function Pie({ local }: { local: Local }) {
  * a distinta velocidad al bajar (parallax) y se corren hacia el mouse.
  */
 export function Frutas() {
+  // Tres planos: adelante (grandes, nítidas, rápidas), al medio y al
+  // fondo (chicas, desenfocadas, lentas). --vel: cuánto suben al bajar;
+  // --deriva: cuánto se abren de lado (px); --escala: tamaño al final;
+  // --prof: cuánto siguen al mouse (negativo: al revés, como el fondo).
   const frutas = [
+    // Adelante
     {
       f: "fresa",
-      c: "top-[8%] left-[2%] w-28 [--vel:1.6] [--giro:-25deg] [--prof:2.2] [--ritmo:5s] max-lg:top-[3%] max-lg:right-2 max-lg:left-auto max-lg:w-16",
-    },
-    {
-      f: "kiwi",
-      c: "top-[62%] -left-8 w-28 [--vel:.9] [--giro:30deg] [--prof:1.4] [--ritmo:7s] max-lg:hidden",
-    },
-    {
-      f: "cereza",
-      c: "top-[4%] right-[42%] w-20 [--vel:2.2] [--giro:40deg] [--prof:3] [--ritmo:4.5s] max-lg:hidden",
-    },
-    {
-      f: "frambuesa",
-      c: "bottom-[14%] left-[44%] w-16 [--vel:1.3] [--giro:-35deg] [--prof:2.6] [--ritmo:6s] max-lg:hidden",
+      c: "top-[8%] left-[2%] z-20 w-32 [--vel:2.4] [--deriva:-90] [--escala:1.35] [--giro:-25deg] [--prof:2.6] [--ritmo:5s] max-lg:top-[4%] max-lg:right-1 max-lg:left-auto max-lg:w-20 max-lg:[--deriva:50]",
     },
     {
       f: "naranja-desenfocada",
-      c: "-bottom-6 -right-10 w-48 [--vel:.6] [--giro:15deg] [--prof:-1.2] [--ritmo:8s] opacity-90",
+      c: "-right-12 -bottom-8 z-20 w-56 [--vel:1.9] [--deriva:80] [--escala:1.4] [--giro:15deg] [--prof:3] [--ritmo:8s] opacity-90 max-lg:w-40",
     },
+    {
+      f: "cereza",
+      c: "top-[4%] right-[42%] z-20 w-24 [--vel:2.8] [--deriva:40] [--escala:1.25] [--giro:40deg] [--prof:3.2] [--ritmo:4.5s] max-lg:hidden",
+    },
+    // Al medio
+    {
+      f: "kiwi",
+      c: "top-[60%] -left-8 z-10 w-28 [--vel:1.3] [--deriva:-40] [--escala:1.1] [--giro:30deg] [--prof:1.4] [--ritmo:7s] max-lg:top-[70%] max-lg:-left-6 max-lg:w-20",
+    },
+    {
+      f: "frambuesa",
+      c: "bottom-[14%] left-[44%] z-10 w-16 [--vel:1.6] [--deriva:30] [--escala:1.15] [--giro:-35deg] [--prof:1.8] [--ritmo:6s] max-lg:hidden",
+    },
+    // Al fondo: pequeñas, borrosas y lentas; siguen al mouse al revés.
     {
       f: "kiwi",
       id: "kiwi-chico",
-      c: "top-[16%] right-[3%] w-14 blur-[1.5px] [--vel:1.9] [--giro:-50deg] [--prof:2.8] [--ritmo:5.5s] max-lg:hidden",
+      c: "top-[16%] right-[3%] z-0 w-12 blur-[2px] opacity-80 [--vel:.45] [--deriva:-20] [--escala:.8] [--giro:-50deg] [--prof:-1] [--ritmo:5.5s] max-lg:top-[40%] max-lg:right-[6%] max-lg:w-10",
     },
     {
       f: "frambuesa",
       id: "frambuesa-abajo",
-      c: "bottom-[6%] left-[18%] w-12 rotate-45 [--vel:1.1] [--giro:60deg] [--prof:1.8] [--ritmo:6.5s] max-lg:bottom-[3%] max-lg:left-[70%]",
+      c: "bottom-[6%] left-[18%] z-0 w-10 rotate-45 blur-[1.5px] opacity-80 [--vel:.5] [--deriva:15] [--escala:.8] [--giro:60deg] [--prof:-.8] [--ritmo:6.5s] max-lg:bottom-[3%] max-lg:left-[70%]",
     },
   ];
   return (
