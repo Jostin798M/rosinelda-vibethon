@@ -8,7 +8,12 @@ import { datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { MEDIOS_URL } from "@/lib/medios";
 
-export const metadata = { title: "Carta · Rosinelda" };
+export const metadata = {
+  title: "Carta",
+  description:
+    "La carta completa de Rosinelda: copas, helados de fruta natural, frutería, bebidas, café, crepes y waffles, con precios del día.",
+  alternates: { canonical: "/carta" },
+};
 
 export default function PaginaCarta() {
   return (

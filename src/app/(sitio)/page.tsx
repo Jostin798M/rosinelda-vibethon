@@ -22,6 +22,7 @@ import { abiertoAhora, datosDelSitio } from "@/datos/sitio";
 import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { MEDIOS_URL, urlMedio } from "@/lib/medios";
+import { URL_SITIO } from "@/lib/sitio-url";
 
 export default function Inicio() {
   return (
@@ -76,8 +77,52 @@ async function Portada() {
     ...todos.filter((p) => !p.destacado && p.estado !== "agotado"),
   ].slice(0, 8);
 
+  // Ficha del local para Google (aparece en búsquedas y en Maps).
+  const fichaGoogle = {
+    "@context": "https://schema.org",
+    "@type": "IceCreamShop",
+    name: local.nombre,
+    slogan: local.eslogan ?? undefined,
+    url: URL_SITIO,
+    image: `${URL_SITIO}/opengraph-image`,
+    logo: urlMedio("sitio/logo-insignia.png"),
+    telephone: local.telefono ?? local.whatsapp ?? undefined,
+    email: local.correo ?? undefined,
+    foundingDate: "1988",
+    servesCuisine: ["Helados", "Frutería", "Cafetería"],
+    priceRange: "$",
+    menu: `${URL_SITIO}/carta`,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: local.direccion,
+      addressLocality: local.ciudad,
+      addressCountry: "EC",
+    },
+    geo:
+      local.latitud != null && local.longitud != null
+        ? {
+            "@type": "GeoCoordinates",
+            latitude: local.latitud,
+            longitude: local.longitud,
+          }
+        : undefined,
+    openingHours: horario
+      ? `Mo-Su ${horario.abre}-${horario.cierra}`
+      : undefined,
+    sameAs: [local.facebookUrl, local.instagramUrl, local.tiktokUrl].filter(
+      Boolean,
+    ),
+  };
+
   return (
     <Marco local={local}>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON propio, con < escapado.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(fichaGoogle).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* Portada fucsia que se derrite */}
       <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
         <Frutas />
