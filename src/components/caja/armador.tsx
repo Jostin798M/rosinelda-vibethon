@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatearDolares } from "@/lib/dinero";
-import { colorDeSabor, DibujoHelado } from "./dibujo-helado";
+import { colorDeSabor, DibujoHelado, urlRecorte } from "./dibujo-helado";
 import type { ProductoCaja } from "./pedido";
 
 const MAXIMO_BOLAS: Record<string, number> = { Cono: 3 };
@@ -283,12 +283,9 @@ export function ArmadorHelado({
                         aria-label={`Bola de ${sinPrefijo(p.nombre)}${n ? `, van ${n}` : ""}`}
                         className="opcion flex items-center gap-2.5 px-3 py-2.5 text-sm"
                       >
-                        <span
-                          aria-hidden
-                          className="size-8 shrink-0 rounded-full shadow-[inset_0_-3px_0_rgb(0_0_0/0.12)]"
-                          style={{
-                            background: `radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.6), transparent 45%), ${colorDeSabor(p.nombre)}`,
-                          }}
+                        <Recorte
+                          nombre={p.nombre}
+                          color={colorDeSabor(p.nombre)}
                         />
                         <span className="min-w-0 flex-1 truncate first-letter:uppercase">
                           {sinPrefijo(p.nombre)}
@@ -329,11 +326,14 @@ export function ArmadorHelado({
                               : [...e, p.id],
                           )
                         }
-                        className="opcion flex items-center justify-between gap-2 px-3 py-3 text-sm"
+                        className="opcion flex items-center gap-2.5 px-3 py-2.5 text-sm"
                       >
-                        {p.nombre}
-                        <span className="font-normal text-chocolate-600 tabular-nums">
-                          +{formatearDolares(p.precioCentavos)}
+                        <Recorte nombre={p.nombre} />
+                        <span className="min-w-0 flex-1 text-left leading-tight">
+                          {p.nombre}
+                          <span className="mt-0.5 block font-normal text-chocolate-600 tabular-nums">
+                            +{formatearDolares(p.precioCentavos)}
+                          </span>
                         </span>
                       </button>
                     );
@@ -422,5 +422,29 @@ export function ArmadorHelado({
         </div>
       </div>
     </dialog>
+  );
+}
+
+/** La foto recortada del sabor o del topping, en pequeño. */
+function Recorte({ nombre, color }: { nombre: string; color?: string }) {
+  const url = urlRecorte(nombre);
+  if (!url)
+    return (
+      <span
+        aria-hidden
+        className="size-9 shrink-0 rounded-full"
+        style={{ background: color ?? "var(--color-crema-300)" }}
+      />
+    );
+  return (
+    // biome-ignore lint/performance/noImgElement: recorte pequeño ya optimizado en Blob
+    <img
+      src={url}
+      alt=""
+      width={40}
+      height={40}
+      loading="lazy"
+      className="size-10 shrink-0 object-contain drop-shadow-[0_3px_3px_rgb(61_28_12/0.25)]"
+    />
   );
 }

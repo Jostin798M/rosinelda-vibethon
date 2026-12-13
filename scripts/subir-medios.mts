@@ -39,6 +39,8 @@ const ORIGENES: [string, string, (nombre: string) => boolean][] = [
   ["artes-redes/web", CARPETAS.arteRedes, (n) => n.endsWith(".webp")],
   // Fotos de licencia libre (Wikimedia Commons), ver docs/creditos-fotos.md.
   ["fotos/libres", CARPETAS.libre, (n) => n.endsWith(".webp")],
+  // Recortes del armador: generados con IA (Canva) y recortados aquí.
+  ["elementos/armador/web", CARPETAS.armador, (n) => n.endsWith(".webp")],
   ["videos/web", CARPETAS.sitio, (n) => n.endsWith(".mp4")],
   [
     "logo/web",

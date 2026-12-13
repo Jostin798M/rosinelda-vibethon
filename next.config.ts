@@ -6,6 +6,8 @@ const medios = process.env.MEDIOS_URL ? new URL(process.env.MEDIOS_URL) : null;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Dirección de Blob también para el navegador (recortes del armador).
+  env: { NEXT_PUBLIC_MEDIOS_URL: process.env.MEDIOS_URL ?? "" },
   // El PDF del informe se arma en el servidor con su propio motor.
   serverExternalPackages: ["@react-pdf/renderer"],
   partialPrefetching: true,
