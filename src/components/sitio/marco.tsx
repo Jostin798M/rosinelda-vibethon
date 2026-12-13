@@ -239,7 +239,7 @@ function Pie({ local }: { local: Local }) {
           <Link
             href="/ingresar"
             rel="nofollow"
-            className="rounded-full border border-leche/25 px-3 py-1 text-leche/85 transition-colors hover:border-amarillo hover:text-amarillo sm:ml-auto"
+            className="rounded-full border border-leche/25 px-3 py-1 text-leche/85 transition-colors hover:border-amarillo hover:text-amarillo"
           >
             Ingreso del personal
           </Link>
