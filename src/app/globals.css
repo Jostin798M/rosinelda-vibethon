@@ -1368,3 +1368,41 @@ html[data-carga="saliendo"] .carga-sitio {
   background-color: rgb(79 240 137 / 0.14);
   rotate: 2deg;
 }
+
+/* 404: la bola se derrite despacio y el cono se menea en el piso. */
+@media (prefers-reduced-motion: no-preference) {
+  .cono-caido .bola {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bola-derrite 3.2s ease-in-out infinite alternate;
+  }
+  .cono-caido .charco {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: charco-crece 3.2s ease-in-out infinite alternate;
+  }
+  .cono-caido .cono {
+    transform-box: fill-box;
+    transform-origin: 0% 100%;
+    animation: cono-menea 2.4s ease-in-out infinite;
+  }
+  @keyframes bola-derrite {
+    to {
+      scale: 1.06 0.9;
+    }
+  }
+  @keyframes charco-crece {
+    to {
+      scale: 1.08 1.15;
+    }
+  }
+  @keyframes cono-menea {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    50% {
+      rotate: -6deg;
+    }
+  }
+}
