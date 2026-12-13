@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { rechazarPedidoWebAccion } from "@/app/(gestion)/panel/caja/pedidos-web-acciones";
 import type { PedidoWebPendiente } from "@/datos/pedidos-web";
 import { formatearDolares } from "@/lib/dinero";
-import { ENTREGAS, textoDePara } from "@/lib/pedido-web";
+import { ENTREGAS, enlaceWhatsApp, textoDePara } from "@/lib/pedido-web";
 
 const CADA_CUANTO = 8000;
 
@@ -13,6 +13,40 @@ const CADA_CUANTO = 8000;
 function haceCuanto(fecha: string | Date) {
   const min = Math.max(0, Math.round((Date.now() - +new Date(fecha)) / 60_000));
   return min < 60 ? `hace ${min} min` : `hace ${Math.floor(min / 60)} h`;
+}
+
+const listaDe = (p: PedidoWebPendiente) =>
+  p.lineas
+    .map(
+      (l) =>
+        (l.cantidad > 1 ? `${l.cantidad} × ${l.nombre}` : l.nombre) +
+        (l.sinNombres?.length
+          ? ` (sin ${l.sinNombres.join(", ").toLowerCase()})`
+          : ""),
+    )
+    .join(", ");
+
+/** Mensaje de WhatsApp para confirmarle al cliente que su pedido se recibió. */
+function textoConfirmacion(p: PedidoWebPendiente) {
+  const cuando = p.programadaPara
+    ? ` para ${textoDePara(+new Date(p.programadaPara))}`
+    : "";
+  return [
+    `Hola, ${p.nombre}. Te escribimos de Rosinelda: recibimos tu pedido (${listaDe(p)}).`,
+    p.entrega === "retiro"
+      ? `Te esperamos en el local${cuando}; pagas con ${p.metodoPago} al retirarlo.`
+      : `Lo llevamos a ${p.direccion ?? "tu dirección"}${cuando}; pagas con ${p.metodoPago} al recibirlo. Te confirmamos el costo del envío.`,
+    `Puedes ver cómo va aquí: ${location.origin}/pedido/${p.clave}`,
+  ].join("\n\n");
+}
+
+/** Mensaje de WhatsApp para avisarle que no se puede atender, con el motivo. */
+function textoRechazo(p: PedidoWebPendiente, motivo: string) {
+  return [
+    `Hola, ${p.nombre}. Te escribimos de Rosinelda: lo sentimos, no podemos atender tu pedido (${listaDe(p)}).`,
+    `Motivo: ${motivo}`,
+    "Si quieres, arma otro pedido en la carta o escríbenos por aquí.",
+  ].join("\n\n");
 }
 
 /**
@@ -25,6 +59,10 @@ export function BandejaPedidosWeb() {
   const [pedidos, setPedidos] = useState<PedidoWebPendiente[]>([]);
   const [rechazando, setRechazando] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Recién rechazado: el enlace para avisarle al cliente por WhatsApp.
+  const [avisar, setAvisar] = useState<{ nombre: string; url: string } | null>(
+    null,
+  );
   const [enCurso, iniciar] = useTransition();
   const dialogo = useRef<HTMLDialogElement>(null);
 
@@ -53,34 +91,41 @@ export function BandejaPedidosWeb() {
     };
   }, []);
 
-  function rechazar(id: number, motivo: string) {
+  function rechazar(p: PedidoWebPendiente, motivo: string) {
     setError(null);
     iniciar(async () => {
-      const r = await rechazarPedidoWebAccion(id, motivo);
+      const r = await rechazarPedidoWebAccion(p.id, motivo);
       if (!r.ok) return setError(r.mensaje);
       setPedidos(r.pedidos);
       setRechazando(null);
+      setAvisar({
+        nombre: p.nombre,
+        url: enlaceWhatsApp(p.telefono, textoRechazo(p, motivo.trim())),
+      });
     });
   }
 
-  if (pedidos.length === 0) return null;
+  if (pedidos.length === 0 && !avisar) return null;
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => dialogo.current?.showModal()}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-fucsia-700 pr-4 pl-1.5 text-sm font-bold text-white"
-      >
-        <span className="grid size-8 place-items-center rounded-full bg-white font-titulo text-base text-fucsia-700 tabular-nums">
-          {pedidos.length}
-        </span>
-        {pedidos.length === 1 ? "Pedido de la web" : "Pedidos de la web"}
-      </button>
+      {pedidos.length > 0 && (
+        <button
+          type="button"
+          onClick={() => dialogo.current?.showModal()}
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-fucsia-700 pr-4 pl-1.5 text-sm font-bold text-white"
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-white font-titulo text-base text-fucsia-700 tabular-nums">
+            {pedidos.length}
+          </span>
+          {pedidos.length === 1 ? "Pedido de la web" : "Pedidos de la web"}
+        </button>
+      )}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: tocar fuera cierra; con teclado cierra Escape (diálogo nativo) */}
       <dialog
         ref={dialogo}
         aria-labelledby="titulo-pedidos-web"
+        onClose={() => setAvisar(null)}
         onClick={(e) => {
           if (e.target === e.currentTarget) dialogo.current?.close();
         }}
@@ -105,6 +150,25 @@ export function BandejaPedidosWeb() {
               Cerrar
             </button>
           </div>
+          {avisar && (
+            <output className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amarillo/40 px-4 py-3">
+              <p className="font-semibold">
+                Rechazado. Avísale a {avisar.nombre}.
+              </p>
+              <a
+                href={avisar.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setAvisar(null)}
+                className="boton-whatsapp h-11 text-sm"
+              >
+                Avisarle por WhatsApp
+              </a>
+            </output>
+          )}
+          {pedidos.length === 0 && !avisar && (
+            <p className="mt-4 text-chocolate-600">No hay pedidos esperando.</p>
+          )}
           {error && (
             <p role="alert" className="mt-4 font-semibold text-rojo-texto">
               {error}
@@ -129,12 +193,9 @@ export function BandejaPedidosWeb() {
                     ? `para ${textoDePara(+new Date(p.programadaPara))}`
                     : "lo antes posible"}
                   {" · "}
-                  <a
-                    href={`tel:${p.telefono}`}
-                    className="font-semibold text-fucsia-700 underline-offset-4 hover:underline"
-                  >
-                    {p.telefono}
-                  </a>
+                  <span className="font-semibold">paga con {p.metodoPago}</span>
+                  {" · "}
+                  {p.telefono}
                 </p>
                 {p.direccion && (
                   <p className="mt-0.5 text-sm break-words text-chocolate-600">
@@ -142,11 +203,7 @@ export function BandejaPedidosWeb() {
                   </p>
                 )}
                 <p className="mt-2 text-sm break-words">
-                  {p.lineas
-                    .map((l) =>
-                      l.cantidad > 1 ? `${l.cantidad} × ${l.nombre}` : l.nombre,
-                    )
-                    .join(", ")}
+                  {listaDe(p)}
                   <span className="text-chocolate-600 tabular-nums">
                     {" · "}
                     {formatearDolares(p.totalCentavos)} más IVA
@@ -155,7 +212,7 @@ export function BandejaPedidosWeb() {
                 {rechazando === p.id ? (
                   <form
                     className="mt-3 space-y-2"
-                    action={(f) => rechazar(p.id, String(f.get("motivo")))}
+                    action={(f) => rechazar(p, String(f.get("motivo")))}
                   >
                     <label className="block text-sm">
                       <span className="font-semibold">
@@ -165,7 +222,6 @@ export function BandejaPedidosWeb() {
                         name="motivo"
                         required
                         maxLength={200}
-                        // biome-ignore lint/a11y/noAutofocus: se abre al tocar «No se puede»
                         autoFocus
                         placeholder="Hoy no hay mango; no llegamos a esa zona"
                         className="mt-1 block w-full rounded-xl border border-chocolate/15 bg-crema px-3 py-2"
@@ -177,7 +233,7 @@ export function BandejaPedidosWeb() {
                         disabled={enCurso}
                         className="h-11 rounded-full bg-rojo px-4 text-sm font-semibold text-white disabled:opacity-60"
                       >
-                        Avisar al cliente
+                        Rechazar
                       </button>
                       <button
                         type="button"
@@ -197,6 +253,14 @@ export function BandejaPedidosWeb() {
                     >
                       Cargar en la caja
                     </Link>
+                    <a
+                      href={enlaceWhatsApp(p.telefono, textoConfirmacion(p))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="boton-whatsapp h-11 text-sm"
+                    >
+                      Confirmar por WhatsApp
+                    </a>
                     <button
                       type="button"
                       onClick={() => {

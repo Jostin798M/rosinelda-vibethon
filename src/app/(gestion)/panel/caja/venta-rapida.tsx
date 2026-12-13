@@ -44,10 +44,16 @@ export function VentaRapida({
     entrega: Entrega;
     para: number | null;
     webId?: number;
+    pago?: "tarjeta" | "transferencia";
   } | null>(null);
   const web = usePedidoWeb(pedidoWeb, productos, (lineas, p) => {
     pedido.cargar(lineas);
-    setEnvio({ entrega: p.entrega, para: p.para, webId: p.webId });
+    setEnvio({
+      entrega: p.entrega,
+      para: p.para,
+      webId: p.webId,
+      pago: p.pago,
+    });
     setNota(p.nota ?? "Pedido por WhatsApp");
     setPedidoRef(crypto.randomUUID());
   });
@@ -199,6 +205,9 @@ export function VentaRapida({
       </Flotante>
 
       <Cobro
+        // Por la web no se recibe efectivo.
+        sinEfectivo={envio?.webId !== undefined}
+        metodoInicial={envio?.pago}
         cuentas={cuentas}
         accion={cobrarVentaRapida}
         totalCentavos={totales.totalCentavos}

@@ -54,6 +54,8 @@ export function Cobro({
   alCerrar,
   cuentas,
   cuentaMesa,
+  sinEfectivo = false,
+  metodoInicial,
 }: {
   accion: Accion;
   totalCentavos: number;
@@ -66,13 +68,25 @@ export function Cobro({
   cuentas: CuentaBancaria[];
   /** Si se cobra una mesa: su cuenta (para calcular el helado gratis). */
   cuentaMesa?: number;
+  /** Pedido de la web: solo tarjeta o transferencia. */
+  sinEfectivo?: boolean;
+  /** La forma de pago que eligió el cliente, ya marcada. */
+  metodoInicial?: Metodo;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [estado, enviar, cobrandoAhora] = useActionState(
     accion,
     ESTADO_INICIAL,
   );
-  const [metodo, setMetodo] = useState<Metodo>("efectivo");
+  const metodos = sinEfectivo
+    ? METODOS.filter((x) => x.valor !== "efectivo")
+    : METODOS;
+  const [elegido, setMetodo] = useState<Metodo | null>(null);
+  // Lo que eligió el cajero; si no, lo que pidió el cliente o el primero.
+  const metodo =
+    elegido && metodos.some((x) => x.valor === elegido)
+      ? elegido
+      : (metodoInicial ?? metodos[0].valor);
   const [recibido, setRecibido] = useState("");
   const [conDatos, setConDatos] = useState(false);
   type Info = Awaited<ReturnType<typeof puntosClienteAccion>>;
@@ -193,9 +207,11 @@ export function Cobro({
         ) : null}
         {total > 0 && (
           <>
-            <fieldset className="grid grid-cols-3 gap-1 rounded-2xl bg-crema-300/60 p-1">
+            <fieldset
+              className={`grid gap-1 rounded-2xl bg-crema-300/60 p-1 ${metodos.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+            >
               <legend className="sr-only">Forma de pago</legend>
-              {METODOS.map((x) => (
+              {metodos.map((x) => (
                 <button
                   key={x.valor}
                   type="button"

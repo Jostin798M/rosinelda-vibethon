@@ -101,7 +101,8 @@ async function Pedido({
           {ENTREGAS[p.entrega]} ·{" "}
           {p.programadaPara
             ? `para ${textoDePara(+p.programadaPara)}`
-            : "lo antes posible"}
+            : "lo antes posible"}{" "}
+          · pagas con {p.metodoPago}
         </p>
         <ul className="mt-4 divide-y divide-chocolate/10">
           {p.lineas.map((l) => (
@@ -112,6 +113,11 @@ async function Pedido({
               <span className="min-w-0">
                 <span className="tabular-nums">{l.cantidad} × </span>
                 {l.nombre}
+                {l.sinNombres?.length ? (
+                  <span className="block text-sm text-chocolate-600">
+                    Sin {l.sinNombres.join(", ").toLowerCase()}
+                  </span>
+                ) : null}
               </span>
               <span className="shrink-0 tabular-nums">
                 {formatearDolares(l.precioCentavos * l.cantidad)}
