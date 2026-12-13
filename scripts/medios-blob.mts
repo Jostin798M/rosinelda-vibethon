@@ -13,6 +13,8 @@ export const CARPETAS = {
   sitio: "sitio/",
   /** Fotos de licencia libre (Wikimedia Commons), ver docs/creditos-fotos.md. */
   libre: "libres/",
+  /** Recortes del armador de helados de la caja (bases, bolas, toppings). */
+  armador: "armador/",
 } as const;
 
 async function listarTodo(prefijo: string) {
