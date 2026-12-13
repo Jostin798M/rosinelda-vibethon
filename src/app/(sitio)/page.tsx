@@ -79,12 +79,12 @@ async function Portada() {
       {/* Portada fucsia que se derrite */}
       <SigueRaton className="relative isolate bg-fucsia-fondo text-leche">
         <Frutas />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-6 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:gap-12 lg:pt-16">
           <div>
             <p className="palabra font-semibold tracking-[0.2em] text-leche/90 uppercase">
               Ibarra · desde 1988
             </p>
-            <h1 className="mt-4 text-[clamp(3.4rem,9vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
+            <h1 className="mt-4 text-[clamp(3.2rem,8.5vw,7.2rem)] leading-[0.88] font-black [font-variation-settings:'SOFT'_100,'WONK'_1]">
               <span className="palabra [--i:1]">El</span>{" "}
               <span className="palabra [--i:2]">placer</span>{" "}
               <span className="palabra [--i:3]">de</span>{" "}
@@ -128,7 +128,7 @@ async function Portada() {
               </p>
             )}
           </div>
-          <div className="profundo relative mx-auto w-full max-w-md [--prof:-0.6]">
+          <div className="profundo relative mx-auto w-full max-w-[16rem] [--prof:-0.6] sm:max-w-xs lg:max-w-md">
             <video
               autoPlay
               muted
@@ -146,10 +146,10 @@ async function Portada() {
             <Sello
               id="sello-portada"
               texto="Fruta natural · Hecho en Ibarra · "
-              className="absolute -bottom-6 -left-8 size-36 rounded-full bg-amarillo text-cacao shadow-lg sm:size-40"
+              className="absolute -bottom-5 -left-3 size-28 rounded-full bg-amarillo text-cacao shadow-lg sm:-left-8 sm:size-32 lg:-bottom-6 lg:size-40"
             >
               <p className="text-center leading-none">
-                <span className="block font-titulo text-5xl font-black">
+                <span className="block font-titulo text-4xl font-black lg:text-5xl">
                   {anios}
                 </span>
                 <span className="text-sm font-bold">años</span>
