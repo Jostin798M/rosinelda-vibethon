@@ -34,6 +34,36 @@ const HOSTS_IMAGEN = [
 const deHost = (host: string, lista: string[]) =>
   lista.some((h) => host === h || host.endsWith(`.${h}`));
 
+/**
+ * Si el enlace es de una publicación (y no del perfil): el perfil daría
+ * la foto de perfil y «120 seguidores…» como si fuera un post.
+ */
+export function esPublicacion(red: Red, url: URL) {
+  const ruta = url.pathname.toLowerCase();
+  const host = url.hostname.toLowerCase();
+  if (red === "instagram")
+    return (
+      host === "instagr.am" ||
+      /^\/(?:[^/]+\/)?(p|reel|reels|tv)\/[^/]+/.test(ruta)
+    );
+  if (red === "tiktok")
+    return (
+      host.startsWith("vm.") ||
+      host.startsWith("vt.") ||
+      /\/(video|photo)\/\d+/.test(ruta) ||
+      ruta.startsWith("/t/")
+    );
+  // Facebook tiene muchas formas de enlazar un post.
+  if (host === "fb.watch") return true;
+  return (
+    /\/(posts|videos|photos|reel|permalink|share|events)\b/.test(ruta) ||
+    /^\/(photo|permalink|story|watch)(\.php)?\/?$/.test(ruta) ||
+    url.searchParams.has("fbid") ||
+    url.searchParams.has("story_fbid") ||
+    url.searchParams.has("v")
+  );
+}
+
 /** Qué red es un enlace; error si no es de Instagram, Facebook o TikTok. */
 export function redDe(enlace: string): { url: URL; red: Red } {
   let url: URL;
@@ -46,7 +76,13 @@ export function redDe(enlace: string): { url: URL; red: Red } {
     throw new ErrorDeNegocio("El enlace debe empezar con https://");
   const host = url.hostname.toLowerCase();
   for (const [red, hosts] of Object.entries(HOSTS_RED) as [Red, string[]][])
-    if (deHost(host, hosts)) return { url, red };
+    if (deHost(host, hosts)) {
+      if (!esPublicacion(red, url))
+        throw new ErrorDeNegocio(
+          "Ese es el enlace del perfil, no de una publicación. Abre la publicación, toca «Compartir» › «Copiar enlace» y pégalo aquí.",
+        );
+      return { url, red };
+    }
   throw new ErrorDeNegocio(
     "Pega un enlace de una publicación de Instagram, Facebook o TikTok.",
   );
