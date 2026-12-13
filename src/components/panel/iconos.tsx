@@ -1,6 +1,7 @@
 /** Íconos de las secciones del panel (línea, 24×24, heredan el color). */
 export type NombreIcono =
   | "inicio"
+  | "tablero"
   | "caja"
   | "facturas"
   | "inventario"
@@ -13,6 +14,13 @@ const TRAZOS: Record<NombreIcono, React.ReactNode> = {
   inicio: (
     <>
       <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" />
+    </>
+  ),
+  tablero: (
+    <>
+      <path d="M3.5 16a8.5 8.5 0 1 1 17 0" />
+      <path d="m12 16 4-5" />
+      <path d="M7 16h.01M17 16h.01M12 8.5v.01" />
     </>
   ),
   caja: (

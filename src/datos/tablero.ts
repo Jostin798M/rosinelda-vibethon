@@ -1,0 +1,121 @@
+import { and, count, eq, isNull } from "drizzle-orm";
+import type { DbOTx } from "@/db/conexion";
+import { aviso } from "@/db/esquema";
+import { listarCajas } from "./cajas";
+import { listarMesas } from "./mesas";
+import {
+  cierresDescuadrados,
+  insumosBajos,
+  masVendidos,
+  rangoDePeriodo,
+  totalesDeVentas,
+  variacion,
+} from "./resumen";
+
+/**
+ * El tablero de administración: como el de un auto, solo lo que importa
+ * en este momento (cuánto se vendió, qué cajas y mesas están en uso) y
+ * las alertas que piden hacer algo. Todo cabe en una pantalla.
+ */
+export async function datosDelTablero(db: DbOTx, ahora = Date.now()) {
+  const r = rangoDePeriodo("hoy", ahora);
+  const [hoy, antes, cajas, mesas, bajos, descuadres, reposiciones, top] =
+    await Promise.all([
+      totalesDeVentas(db, r.actual),
+      totalesDeVentas(db, r.anterior),
+      listarCajas(db, { soloActivas: true }),
+      listarMesas(db),
+      insumosBajos(db, 50),
+      cierresDescuadrados(db, r.actual, 10),
+      db
+        .select({ n: count() })
+        .from(aviso)
+        .where(and(eq(aviso.tipo, "reposicion"), isNull(aviso.vistoEn))),
+      masVendidos(db, r.actual, { limite: 3 }),
+    ]);
+
+  type Alerta = {
+    nivel: "urgente" | "atencion";
+    texto: string;
+    detalle: string;
+    href: string;
+    boton: string;
+  };
+  const alertas: Alerta[] = [];
+  const agotados = bajos.insumos.filter((b) => b.agotado);
+  const pocos = bajos.insumos.filter((b) => !b.agotado);
+  const nombres = (xs: { nombre: string }[]) =>
+    xs.length <= 3
+      ? xs.map((x) => x.nombre).join(", ")
+      : `${xs
+          .slice(0, 3)
+          .map((x) => x.nombre)
+          .join(", ")} y ${xs.length - 3} más`;
+  if (agotados.length)
+    alertas.push({
+      nivel: "urgente",
+      texto:
+        agotados.length === 1
+          ? "1 ingrediente se acabó"
+          : `${agotados.length} ingredientes se acabaron`,
+      detalle: nombres(agotados),
+      href: "/panel/inventario/materia-prima",
+      boton: "Ver bodega",
+    });
+  if (descuadres.length)
+    alertas.push({
+      nivel: "urgente",
+      texto:
+        descuadres.length === 1
+          ? "1 cierre de caja con descuadre hoy"
+          : `${descuadres.length} cierres de caja con descuadre hoy`,
+      detalle: [...new Set(descuadres.map((d) => d.caja))].join(", "),
+      href: "/panel/cierres",
+      boton: "Revisar cierres",
+    });
+  const pedidos = reposiciones[0]?.n ?? 0;
+  if (pedidos)
+    alertas.push({
+      nivel: "atencion",
+      texto:
+        pedidos === 1
+          ? "Caja pidió reponer 1 producto"
+          : `Caja pidió reponer ${pedidos} productos`,
+      detalle: "Lo pidieron desde la caja.",
+      href: "/panel/inventario",
+      boton: "Ver pedidos",
+    });
+  if (pocos.length)
+    alertas.push({
+      nivel: "atencion",
+      texto:
+        pocos.length === 1
+          ? "1 ingrediente está por acabarse"
+          : `${pocos.length} ingredientes están por acabarse`,
+      detalle: nombres(pocos),
+      href: "/panel/inventario/materia-prima",
+      boton: "Ver bodega",
+    });
+
+  const abiertas = cajas.filter((c) => c.turno);
+  return {
+    /** «el sábado pasado»: el mismo día de la semana anterior. */
+    comparacion: `el ${new Intl.DateTimeFormat("es-EC", { weekday: "long", timeZone: "America/Guayaquil" }).format(r.anterior.desde)} pasado`,
+    vendidoCentavos: hoy.totalCentavos,
+    ventas: hoy.ventas,
+    cambio: variacion(hoy.totalCentavos, antes.totalCentavos),
+    cajas: {
+      abiertas: abiertas.map((c) => ({
+        nombre: c.nombre,
+        quien: c.ocupante?.nombre ?? null,
+      })),
+      total: cajas.length,
+    },
+    mesas: {
+      ocupadas: mesas.filter((m) => m.cuenta).length,
+      total: mesas.length,
+    },
+    alertas,
+    top,
+  };
+}

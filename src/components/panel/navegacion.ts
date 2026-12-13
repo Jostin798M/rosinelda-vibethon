@@ -10,6 +10,12 @@ export const SECCIONES: {
 }[] = [
   { href: "/panel", titulo: "Inicio", permiso: "panel:ver", icono: "inicio" },
   {
+    href: "/panel/tablero",
+    titulo: "Tablero",
+    permiso: "analisis:ver",
+    icono: "tablero",
+  },
+  {
     href: "/panel/caja",
     titulo: "Caja",
     permiso: "venta:crear",
