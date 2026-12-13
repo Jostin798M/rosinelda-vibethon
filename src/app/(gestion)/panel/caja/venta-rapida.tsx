@@ -43,11 +43,12 @@ export function VentaRapida({
   const [envio, setEnvio] = useState<{
     entrega: Entrega;
     para: number | null;
+    webId?: number;
   } | null>(null);
-  const web = usePedidoWeb(pedidoWeb, productos, (lineas, entrega, para) => {
+  const web = usePedidoWeb(pedidoWeb, productos, (lineas, p) => {
     pedido.cargar(lineas);
-    setEnvio({ entrega, para });
-    setNota("Pedido por WhatsApp");
+    setEnvio({ entrega: p.entrega, para: p.para, webId: p.webId });
+    setNota(p.nota ?? "Pedido por WhatsApp");
     setPedidoRef(crypto.randomUUID());
   });
 
@@ -217,6 +218,7 @@ export function VentaRapida({
           nota,
           entrega: envio?.entrega ?? "",
           para: envio?.para ? String(envio.para) : "",
+          pedidoWeb: envio?.webId ? String(envio.webId) : "",
         }}
         abierto={cobrando}
         alCerrar={() => setCobrando(false)}

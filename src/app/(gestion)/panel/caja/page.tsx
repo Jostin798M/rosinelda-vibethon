@@ -3,6 +3,7 @@ import { Escena } from "@/components/movimiento/escena";
 import { obtenerAjustes } from "@/datos/ajustes";
 import { listarCuentas } from "@/datos/cuentas-bancarias";
 import { disponibilidadDeProductos } from "@/datos/disponibilidad";
+import { notaDePedidoWeb, pedidoWebParaCaja } from "@/datos/pedidos-web";
 import { conPromociones } from "@/datos/promociones";
 import { db } from "@/db";
 import { decodificarPedido, esEntrega, leerPara } from "@/lib/pedido-web";
@@ -15,10 +16,23 @@ export default async function PaginaVentaRapida({
 }: PageProps<"/panel/caja">) {
   await exigirPermiso("venta:crear");
   // Un pedido armado en el sitio llega como enlace (ver lib/pedido-web).
-  const { pedido, entrega, para } = await searchParams;
+  // Uno enviado desde el sitio llega con su clave (ver datos/pedidos-web).
+  const { pedido, entrega, para, web } = await searchParams;
   const lineas = decodificarPedido(typeof pedido === "string" ? pedido : null);
-  const pedidoWeb: PedidoWeb | null =
-    lineas.length > 0
+  const guardado =
+    typeof web === "string" ? await pedidoWebParaCaja(db, web) : null;
+  const pedidoWeb: PedidoWeb | null = guardado
+    ? {
+        lineas: guardado.lineas.map(({ productoId, cantidad }) => ({
+          productoId,
+          cantidad,
+        })),
+        entrega: guardado.entrega,
+        para: guardado.programadaPara ? +guardado.programadaPara : null,
+        webId: guardado.id,
+        nota: notaDePedidoWeb(guardado),
+      }
+    : lineas.length > 0
       ? {
           lineas,
           entrega: esEntrega(entrega) ? entrega : "retiro",
@@ -40,8 +54,16 @@ export default async function PaginaVentaRapida({
   ]);
   return (
     <Escena>
+      {typeof web === "string" && !guardado && (
+        <output className="entrada mb-5 block max-w-2xl rounded-2xl bg-amarillo/40 px-4 py-3 font-semibold">
+          Ese pedido de la web ya se atendió (cobrado o rechazado).
+        </output>
+      )}
       <div className="entrada [--paso:1]">
         <VentaRapida
+          // Cada pedido del sitio que se abre desde la bandeja vuelve a montar
+          // la caja, para que se cargue aunque ya estuviera abierta.
+          key={guardado ? guardado.clave : "caja"}
           productos={productos}
           ivaBp={ajustes.ivaBp}
           cuentas={cuentas}

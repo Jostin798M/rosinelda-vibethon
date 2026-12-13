@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { renderSVG } from "uqr";
+import { enviarPedidoSitio } from "@/app/(sitio)/pedido/acciones";
 import { formatearDolares } from "@/lib/dinero";
 import { ENTREGAS, type Entrega, rutaDePedido } from "@/lib/pedido-web";
 import { CuandoPedido } from "./cuando-pedido";
@@ -17,12 +18,13 @@ const SelectorMapa = dynamic(
 );
 
 /**
- * «Arma tu pedido y envíalo por WhatsApp».
- *
- * El pedido vive solo en este navegador (localStorage): no se guarda en la
- * base, no cobra, no pide datos y no toca el stock. Al enviarlo se abre
- * WhatsApp con el detalle escrito; el local confirma disponibilidad y
- * total por ahí, como siempre.
+ * «Arma tu pedido»: mientras se arma, vive solo en este navegador
+ * (localStorage). Se envía de dos formas:
+ * - desde el sitio: se guarda en la base (`pedido_web`), llega a la
+ *   bandeja de la caja y el cliente lo sigue con un enlace;
+ * - por WhatsApp: se abre el chat con el detalle escrito y un enlace para
+ *   la caja; no se guarda nada hasta que la caja lo cobra.
+ * En ninguno de los dos se cobra aquí ni se toca el stock.
  */
 
 export type ItemPedido = {
@@ -263,17 +265,54 @@ export function MiPedido({
   const [enviado, setEnviado] = useState<{
     enlace: string;
     entrega: Entrega;
+    /** Enviado desde el sitio: el enlace para seguirlo. */
+    seguimiento?: string;
   } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, iniciar] = useTransition();
   const cuantos = items.reduce((s, x) => s + x.cantidad, 0);
   const numero = (whatsapp ?? "").replace(/\D/g, "");
-  if (!numero) return null;
 
   const enviar = (form: FormData) => {
     const texto = (k: string) => String(form.get(k) ?? "").slice(0, 200);
     if (!texto("cuando")) return setFaltaHora(true);
     setFaltaHora(false);
+    setError(null);
     const lat = texto("latitud");
     const lng = texto("longitud");
+    if (form.get("via") === "web") {
+      if (texto("nombre").trim().length < 2)
+        return setError("Escribe tu nombre para saber a quién entregarlo.");
+      if (texto("telefono").replace(/\D/g, "").length < 7)
+        return setError("Escribe tu teléfono, así el local puede llamarte.");
+      iniciar(async () => {
+        const r = await enviarPedidoSitio({
+          lineas: items.map((x) => ({
+            productoId: x.id,
+            cantidad: x.cantidad,
+          })),
+          entrega,
+          para: texto("para"),
+          nombre: texto("nombre"),
+          telefono: texto("telefono"),
+          direccion: texto("direccion"),
+          referencia: texto("referencia"),
+          ubicacion:
+            lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "",
+          nota: texto("nota"),
+        }).catch(() => ({
+          ok: false as const,
+          mensaje: "No se pudo enviar. Revisa tu conexión e intenta otra vez.",
+        }));
+        if (!r.ok) return setError(r.mensaje);
+        setEnviado({
+          enlace: `${location.origin}/panel/caja?web=${r.clave}`,
+          entrega,
+          seguimiento: `/pedido/${r.clave}`,
+        });
+      });
+      return;
+    }
     const enlace =
       location.origin +
       rutaDePedido(
@@ -367,8 +406,8 @@ export function MiPedido({
                 Mi pedido
               </h2>
               <p className="mt-2 text-chocolate-700">
-                Lo enviamos por WhatsApp y el local te confirma. Aquí no se
-                cobra nada.
+                Envíalo desde aquí y síguelo en línea, o por WhatsApp. Aquí no
+                se cobra nada: pagas al retirar o al recibir.
               </p>
             </div>
             <button
@@ -457,7 +496,18 @@ export function MiPedido({
                     Falta elegir la hora.
                   </p>
                 )}
-                <Campo nombre="nombre" etiqueta="A nombre de (opcional)" />
+                <Campo
+                  nombre="nombre"
+                  etiqueta="Tu nombre"
+                  autocompletar="name"
+                />
+                <Campo
+                  nombre="telefono"
+                  etiqueta="Teléfono"
+                  tipo="tel"
+                  autocompletar="tel"
+                  placeholder="099 123 4567"
+                />
                 {entrega === "domicilio" && (
                   <>
                     <div>
@@ -490,8 +540,8 @@ export function MiPedido({
                       placeholder="Casa esquinera, portón verde"
                     />
                     <p className="text-sm text-chocolate-700">
-                      El local te confirma por WhatsApp si llega a tu zona y el
-                      costo del envío.
+                      El local te confirma si llega a tu zona y el costo del
+                      envío.
                     </p>
                   </>
                 )}
@@ -504,12 +554,33 @@ export function MiPedido({
                       : "Por ejemplo: sin cebolla, timbre dañado"
                   }
                 />
-                <button
-                  type="submit"
-                  className="boton-whatsapp w-full justify-center py-3.5 text-lg"
-                >
-                  Enviar por WhatsApp
-                </button>
+                {error && (
+                  <p role="alert" className="font-semibold text-rojo-texto">
+                    {error}
+                  </p>
+                )}
+                <div className="space-y-2.5">
+                  <button
+                    type="submit"
+                    name="via"
+                    value="web"
+                    disabled={enviando}
+                    className="flex w-full items-center justify-center rounded-full bg-fucsia-700 px-5 py-3.5 text-lg font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {enviando ? "Enviando…" : "Enviar pedido"}
+                  </button>
+                  {numero && (
+                    <button
+                      type="submit"
+                      name="via"
+                      value="whatsapp"
+                      disabled={enviando}
+                      className="boton-whatsapp w-full justify-center py-3.5 text-lg"
+                    >
+                      Enviar por WhatsApp
+                    </button>
+                  )}
+                </div>
               </form>
               <button
                 type="button"
@@ -559,11 +630,15 @@ function Campo({
   requerido = false,
   valor,
   alCambiar,
+  tipo = "text",
+  autocompletar = "off",
 }: {
   nombre: string;
   etiqueta: string;
   placeholder?: string;
   requerido?: boolean;
+  tipo?: "text" | "tel";
+  autocompletar?: string;
   /** Controlado (la dirección, que también llena el mapa). */
   valor?: string;
   alCambiar?: (v: string) => void;
@@ -577,9 +652,11 @@ function Campo({
         {...(alCambiar
           ? { value: valor ?? "", onChange: (e) => alCambiar(e.target.value) }
           : {})}
-        maxLength={200}
+        type={tipo}
+        inputMode={tipo === "tel" ? "tel" : undefined}
+        maxLength={tipo === "tel" ? 20 : 200}
         placeholder={placeholder}
-        autoComplete="off"
+        autoComplete={autocompletar}
         className="mt-1.5 block w-full rounded-2xl border border-chocolate/15 bg-papel px-4 py-2.5"
       />
     </label>
@@ -594,14 +671,55 @@ function Campo({
 function Enviado({
   enlace,
   entrega,
+  seguimiento,
   alTerminar,
 }: {
   enlace: string;
   entrega: Entrega;
+  seguimiento?: string;
   alTerminar: () => void;
 }) {
   // SVG generado aquí mismo a partir del enlace (sin servicios externos).
   const qr = renderSVG(enlace, { border: 2 });
+  if (seguimiento)
+    return (
+      <div className="mt-6 text-center">
+        <p className="text-lg font-semibold">
+          Pedido enviado. El local ya lo tiene.
+        </p>
+        <p className="mt-1 text-chocolate-700">
+          {entrega === "retiro"
+            ? "Al llegar, muestra este código en caja y pagas ahí."
+            : "Pagas al recibirlo. Si hace falta, te llamamos."}
+        </p>
+        {entrega === "retiro" && (
+          <div
+            role="img"
+            aria-label="Código QR del pedido para la caja"
+            className="mx-auto mt-4 w-48 overflow-hidden rounded-2xl bg-white p-2 shadow-[0_0_0_1px_rgb(61_28_12/0.1)] [&>svg]:block [&>svg]:size-full"
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG propio de uqr, sin texto del usuario
+            dangerouslySetInnerHTML={{ __html: qr }}
+          />
+        )}
+        <a
+          href={seguimiento}
+          className="mt-5 flex w-full items-center justify-center rounded-full bg-fucsia-700 py-3 font-bold text-white"
+        >
+          Ver cómo va mi pedido
+        </a>
+        <p className="mt-3 text-sm text-chocolate-700">
+          Guarda ese enlace para volver a verlo. Al cerrar esta ventana, tu
+          pedido se vacía.
+        </p>
+        <button
+          type="button"
+          onClick={alTerminar}
+          className="mt-3 w-full rounded-full py-2.5 font-semibold text-chocolate-700 underline-offset-4 hover:underline"
+        >
+          Listo
+        </button>
+      </div>
+    );
   return (
     <div className="mt-6 text-center">
       <p className="text-lg font-semibold">

@@ -150,9 +150,12 @@ function entregaWeb(formData: FormData) {
   const entrega = formData.get("entrega");
   if (!esEntrega(entrega)) return {};
   const para = Number(formData.get("para"));
+  // Si vino del sitio (no por WhatsApp), el pedido guardado se cierra al cobrar.
+  const web = Number(formData.get("pedidoWeb"));
   return {
     entrega,
     programadaPara: Number.isSafeInteger(para) ? leerParaMs(para) : null,
+    ...(Number.isSafeInteger(web) && web > 0 ? { pedidoWebId: web } : {}),
   };
 }
 

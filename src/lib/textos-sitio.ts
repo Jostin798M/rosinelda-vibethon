@@ -26,11 +26,12 @@ El responsable de tus datos es {razonSocial} (RUC {ruc}), con local en {direccio
 
 ## Qué datos recogemos
 
-Este sitio web no pide registrarse y no usa cookies de publicidad ni de seguimiento. No guarda datos personales en sus servidores. Se recogen solo en estos casos:
+Este sitio web no pide registrarse y no usa cookies de publicidad ni de seguimiento. Se recogen datos personales solo en estos casos:
 
 - **Para tu factura:** cédula o RUC, nombre, correo, teléfono y dirección, si pides factura con tus datos.
 - **Si nos escribes por WhatsApp:** tu número y lo que nos cuentas, dentro de WhatsApp.
-- **Si armas un pedido en el sitio:** el nombre, la dirección, la hora y la nota que escribas van solo en el mensaje de WhatsApp que tú envías. El sitio no los guarda; el enlace para la caja lleva únicamente los productos y las cantidades.
+- **Si envías un pedido desde el sitio:** tu nombre, teléfono, la forma de entrega, la hora y la nota; a domicilio, también la dirección, la referencia y el punto del mapa. Se guardan para que el local prepare y entregue tu pedido, y para mostrarte cómo va en tu enlace de seguimiento, que solo abre quien lo tiene.
+- **Si envías tu pedido por WhatsApp:** el nombre, la dirección, la hora y la nota van solo en el mensaje que tú envías. El sitio no los guarda; el enlace para la caja lleva únicamente los productos y las cantidades.
 
 ## Para qué los usamos
 
@@ -41,7 +42,7 @@ No vendemos ni regalamos tus datos, y no los usamos para enviarte publicidad.
 
 ## Cuánto tiempo los guardamos
 
-Los datos de las facturas se guardan el tiempo que exige la normativa tributaria (al menos 7 años). Los mensajes de WhatsApp se quedan en esa aplicación.
+Los datos de las facturas se guardan el tiempo que exige la normativa tributaria (al menos 7 años). Los datos de un pedido enviado desde el sitio quedan en el historial del local; puedes pedirnos que los borremos. Los mensajes de WhatsApp se quedan en esa aplicación.
 
 ## Lo que se guarda en tu navegador
 
@@ -88,9 +89,14 @@ Es la vitrina en línea de {nombre}, heladería, frutería y cafetería en {dire
 
 Cada promoción indica sus días y fechas. Son válidas mientras dure el producto y no se acumulan con otras, salvo que se diga lo contrario.
 
-## Pedidos por WhatsApp
+## Pedidos
 
-El sitio no vende ni cobra en línea. Al tocar «Pedir por WhatsApp» abres una conversación con nosotros; el pedido se confirma ahí y se paga en el local.
+El sitio no cobra en línea. Puedes enviar tu pedido de dos formas:
+
+- **Desde el sitio:** llega directo a la caja y lo sigues con tu enlace. Si no podemos atenderlo, te lo decimos ahí con el motivo.
+- **Por WhatsApp:** abres una conversación con nosotros y el pedido se confirma ahí.
+
+En los dos casos se paga al retirarlo en el local o al recibirlo, y los precios son los de la carta más IVA.
 
 ## Fotos
 

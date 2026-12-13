@@ -190,7 +190,7 @@ erDiagram
     }
 ```
 
-### 2. Cajas, mesas, bodega y avisos
+### 2. Cajas, mesas, pedidos de la web, bodega y avisos
 
 ```mermaid
 erDiagram
@@ -209,6 +209,7 @@ erDiagram
     venta |o--o| orden_preparacion : "venta rápida"
     producto ||--o{ pedido_mesa_item : "se pide en"
     pedido_mesa |o--o| venta : "se cobra en"
+    pedido_web |o--o| venta : "se cobra en"
     insumo ||--o{ lote_insumo : "lotes"
     turno_caja ||--o{ aviso : "descuadre"
     producto ||--o{ aviso : "pedido de reposición"
@@ -229,6 +230,15 @@ erDiagram
         int mesa_id FK
         text estado "abierto, cobrado o cancelado"
         int venta_id FK "al cobrar"
+    }
+    pedido_web {
+        int id PK
+        text clave UK "enlace de seguimiento, al azar"
+        text estado "recibido, cobrado o rechazado"
+        text entrega "retiro o domicilio"
+        text lineas "copia con el precio de la carta"
+        int venta_id FK "al cobrar, en la misma transacción"
+        text motivo_rechazo "lo ve el cliente"
     }
     lote_insumo {
         int id PK
@@ -282,7 +292,9 @@ Tablas de apoyo: `secuencia` (contador de facturas), `ajuste_local` (IVA y datos
 - **Historial de bodega**: todo lo que entró y salió, por día, con filtros.
 - **Avisos** en el panel y **al teléfono** (Web Push) cuando la caja pide reposición o cierra con descuadre.
 - **Sitio editable** desde el panel: textos, imágenes, promociones, mapa del local y publicaciones de redes.
-- **Pedido por WhatsApp** desde la carta: el cliente arma su pedido y se envía como mensaje; no guarda datos ni cobra.
+- **Pedidos desde la carta**, de dos formas:
+  - **Desde el sitio**: el pedido se guarda en `pedido_web` y aparece en la bandeja «Pedidos de la web» de la caja. La caja lo carga con un toque y lo cobra con el flujo normal; el pedido queda unido a su venta en la misma transacción. Si no se puede atender, se rechaza con un motivo. El cliente sigue el estado (recibido, en preparación, listo, entregado) en `/pedido/<clave>`, sin cuenta. Los precios siempre salen de la base y hay un freno a envíos repetidos.
+  - **Por WhatsApp**: el pedido va como mensaje con un enlace y un QR para la caja; no se guarda nada hasta que la caja lo cobra.
 - **SEO**: metadatos por página, `sitemap.xml`, `robots.txt`, imágenes para compartir en redes y datos estructurados del local (`IceCreamShop` con dirección, horario y mapa). El sitio ya está verificado en **Google Search Console** y el sitemap fue enviado; Google todavía lo tiene **en revisión**, así que aún no aparece en los resultados de búsqueda.
 
 ## Cómo probarlo
