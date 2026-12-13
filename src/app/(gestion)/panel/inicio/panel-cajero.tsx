@@ -158,7 +158,7 @@ export async function PanelCajero({ usuarioId }: { usuarioId: string }) {
                 >
                   <span className="truncate">{p.nombre}</span>
                   {p.agotado ? (
-                    <span className="shrink-0 rounded-full bg-rojo/15 px-2 py-0.5 text-xs font-semibold text-rojo">
+                    <span className="shrink-0 rounded-full bg-rojo/15 px-2 py-0.5 text-xs font-semibold text-rojo-texto">
                       Agotado
                     </span>
                   ) : (

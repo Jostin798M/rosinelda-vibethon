@@ -38,7 +38,7 @@ test.describe("promociones", () => {
     await entrarACaja(caja);
     await caja.getByLabel("Buscar producto").fill("copa frisky");
     const frisky = caja.getByRole("button", {
-      name: "Agregar Copa Frisky (promoción Prueba Frisky)",
+      name: /Agregar Copa Frisky.*\(promoción Prueba Frisky\)/,
     });
     await expect(frisky).toContainText("$3,50");
     await frisky.click();

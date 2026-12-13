@@ -21,6 +21,8 @@
 
   --color-azul: #2b5597;
   --color-rojo: #f32735;
+  /* Letra roja sobre fondos claros (5,6:1 sobre rojo al 15 %). */
+  --color-rojo-texto: #b3121e;
   --color-celeste: #6bc4e8;
   --color-amarillo: #f5ce3e;
   --color-verde: #1f7a4d; /* solo estados de éxito en el panel */
@@ -70,8 +72,11 @@
     --color-chocolate-700: #e3cdb4;
     --color-chocolate-600: #c4aa92;
     --color-papel: #2a180e;
-    --color-fucsia-700: #de3480;
+    /* Fondo de botones con letra blanca: 4,62:1. Como letra sobre el café
+       sería poco (3,7:1), así que la letra fucsia usa fucsia-texto (abajo). */
+    --color-fucsia-700: #d62f7a;
     --color-fucsia-50: #3d1529;
+    --color-rojo-texto: #ff7a84;
     --color-verde: #5fcf98;
     --color-serie-1: #de3480;
     --color-serie-2: #5b9be0;
@@ -1380,7 +1385,7 @@ html[data-carga="mostrando"] .entrada {
  * 6,3:1 en oscuro.
  */
 .boton-borde-menta {
-  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border-[2.5px] px-5 text-lg font-bold whitespace-nowrap select-none sm:px-6 sm:text-[1.1875rem];
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full border-[2.5px] px-5 text-[1.1875rem] font-bold whitespace-nowrap select-none sm:px-6;
   border-color: #4ff089;
   color: #4ff089;
   transition:
@@ -1658,5 +1663,16 @@ html[data-carga="mostrando"] .entrada {
     box-shadow:
       0 0 0 18px rgb(107 196 232 / 0),
       0 0 50px 24px rgb(140 170 255 / 0);
+  }
+}
+
+/*
+ * Modo oscuro: la letra fucsia va en el tono claro. El mismo fucsia-700
+ * sirve de fondo de botón (necesita ser oscuro para la letra blanca) y
+ * de letra sobre el café (necesita ser claro): aquí se separan.
+ */
+@media screen {
+  :root[data-tema="oscuro"] .text-fucsia-700 {
+    color: var(--color-fucsia-texto);
   }
 }

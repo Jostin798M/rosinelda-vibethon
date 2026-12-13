@@ -61,7 +61,7 @@ export function AbreFicha({
         onClick={abrir}
         className="absolute inset-0 z-10 cursor-pointer rounded-[2rem] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-fucsia-texto"
       >
-        <span className="sr-only">Ver ingredientes de {p.nombre}</span>
+        <span className="sr-only">Ver detalles de {p.nombre}</span>
       </button>
 
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: tocar fuera cierra; con teclado cierra Escape (diálogo nativo) */}

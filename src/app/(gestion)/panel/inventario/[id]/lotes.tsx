@@ -30,9 +30,10 @@ function vencimiento(expira: Date | null) {
   if (d < 0)
     return {
       texto: `Venció hace ${-d} ${d === -1 ? "día" : "días"}`,
-      tono: "bg-rojo/15 text-rojo",
+      tono: "bg-rojo/15 text-rojo-texto",
     };
-  if (d === 0) return { texto: "Vence hoy", tono: "bg-rojo/15 text-rojo" };
+  if (d === 0)
+    return { texto: "Vence hoy", tono: "bg-rojo/15 text-rojo-texto" };
   if (d <= 3)
     return {
       texto: `Vence en ${d} ${d === 1 ? "día" : "días"}`,

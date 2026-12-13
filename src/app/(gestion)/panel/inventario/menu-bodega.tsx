@@ -58,7 +58,7 @@ export function MenuBodega({ veBodega }: { veBodega: boolean }) {
               className="flex flex-col rounded-full px-4 py-2 text-center text-sm font-semibold text-chocolate-600 transition-colors hover:text-chocolate aria-[current=page]:bg-chocolate aria-[current=page]:text-crema xl:rounded-xl xl:px-3 xl:py-2.5 xl:text-left xl:hover:bg-crema-300/50 xl:aria-[current=page]:bg-fucsia-50 xl:aria-[current=page]:text-fucsia-texto"
             >
               {s.titulo}
-              <span className="font-normal text-xs opacity-90 max-xl:hidden">
+              <span className="font-normal text-xs max-xl:hidden">
                 {s.detalle}
               </span>
             </Link>

@@ -124,14 +124,18 @@ export function Comprobante({
               {f.local.nombre}
             </p>
             <p className="pt-1 font-semibold">{f.local.razonSocial}</p>
-            <Dato etiqueta="Dirección matriz">
-              {f.local.direccion}, {f.local.ciudad}
-            </Dato>
-            {f.local.telefono && (
-              <Dato etiqueta="Teléfono">{f.local.telefono}</Dato>
-            )}
-            {f.local.correo && <Dato etiqueta="Correo">{f.local.correo}</Dato>}
-            <Dato etiqueta="Obligado a llevar contabilidad">No</Dato>
+            <dl className="space-y-0.5">
+              <Dato etiqueta="Dirección matriz">
+                {f.local.direccion}, {f.local.ciudad}
+              </Dato>
+              {f.local.telefono && (
+                <Dato etiqueta="Teléfono">{f.local.telefono}</Dato>
+              )}
+              {f.local.correo && (
+                <Dato etiqueta="Correo">{f.local.correo}</Dato>
+              )}
+              <Dato etiqueta="Obligado a llevar contabilidad">No</Dato>
+            </dl>
           </div>
         </div>
         <div className="rounded-2xl border border-chocolate/20 p-4 print:rounded-md">

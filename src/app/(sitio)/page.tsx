@@ -436,27 +436,29 @@ async function Portada() {
           Te esperamos
         </h2>
         <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr]">
-          <dl className="space-y-6 text-lg">
-            <div>
-              <dt className="font-bold text-fucsia-texto">Dirección</dt>
-              <dd className="text-chocolate-700">
-                {local.direccion}
-                {local.referencia && <>, {local.referencia}</>}.{" "}
-                {local.ciudad ?? "Ibarra"}.
-              </dd>
-            </div>
-            {local.horario && (
+          <div className="space-y-6 text-lg">
+            <dl className="space-y-6">
               <div>
-                <dt className="font-bold text-fucsia-texto">Horario</dt>
-                <dd className="text-chocolate-700">{local.horario}</dd>
+                <dt className="font-bold text-fucsia-texto">Dirección</dt>
+                <dd className="text-chocolate-700">
+                  {local.direccion}
+                  {local.referencia && <>, {local.referencia}</>}.{" "}
+                  {local.ciudad ?? "Ibarra"}.
+                </dd>
               </div>
-            )}
-            <div>
-              <dt className="font-bold text-fucsia-texto">Formas de pago</dt>
-              <dd className="text-chocolate-700">
-                Efectivo, tarjeta y transferencia.
-              </dd>
-            </div>
+              {local.horario && (
+                <div>
+                  <dt className="font-bold text-fucsia-texto">Horario</dt>
+                  <dd className="text-chocolate-700">{local.horario}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="font-bold text-fucsia-texto">Formas de pago</dt>
+                <dd className="text-chocolate-700">
+                  Efectivo, tarjeta y transferencia.
+                </dd>
+              </div>
+            </dl>
             <div className="flex flex-wrap gap-3 pt-2">
               {destino && (
                 <a
@@ -474,7 +476,7 @@ async function Portada() {
                 </a>
               )}
             </div>
-          </dl>
+          </div>
           {destino && (
             <div className="rotate-1 rounded-[2.5rem] bg-papel p-3 shadow-[0_30px_50px_-30px_rgb(61_28_12/0.5)]">
               <iframe
