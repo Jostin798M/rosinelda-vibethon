@@ -89,6 +89,12 @@ export function Marco({
               className="ml-auto flex items-center gap-5 font-semibold"
             >
               <Link
+                href="/"
+                className="underline-offset-[6px] decoration-2 hover:underline max-sm:hidden"
+              >
+                Inicio
+              </Link>
+              <Link
                 href="/carta"
                 className="underline-offset-[6px] decoration-2 hover:underline"
               >

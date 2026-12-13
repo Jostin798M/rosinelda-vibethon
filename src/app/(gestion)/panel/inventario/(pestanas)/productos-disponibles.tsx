@@ -10,6 +10,7 @@ import type { EstadoDisponibilidad } from "@/datos/disponibilidad";
 import { formatearDolares } from "@/lib/dinero";
 import { coincideBusqueda } from "@/lib/texto";
 import { Retrato } from "../retrato";
+import { CasillaSeleccion } from "../seleccion";
 import { BuscarEnOtra, type OtraSeccion } from "./buscar-en-otra";
 import { FiltroEstado } from "./filtro-estado";
 
@@ -175,8 +176,9 @@ export function ProductosDisponibles({
             <li
               key={p.id}
               style={paso(n + 1)}
-              className="entrada [contain-intrinsic-size:auto_18rem] [content-visibility:auto]"
+              className="entrada relative [contain-intrinsic-size:auto_18rem] [content-visibility:auto]"
             >
+              <CasillaSeleccion clave={`p:${p.id}`} nombre={p.nombre} />
               <Link
                 href={`/panel/inventario/producto/${p.id}`}
                 transitionTypes={AVANZAR}

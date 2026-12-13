@@ -10,7 +10,7 @@ import { ESTADO_INICIAL, type EstadoAccion } from "@/lib/acciones";
  * insumo que todavía llevan algunas recetas).
  */
 export function Eliminar({
-  que,
+  que: _que,
   nombre,
   conHistorial,
   accion,
@@ -58,8 +58,8 @@ export function Eliminar({
               : `Se borra del todo. No tiene ventas ni movimientos, así que no se pierde ningún historial.`}
           </p>
           <p className="text-sm text-chocolate-600">
-            No se puede deshacer: si lo necesitas otra vez, tendrás que crear el{" "}
-            {que} de nuevo.
+            Si te equivocas, puedes deshacerlo desde Bodega con «Deshacer»
+            (Ctrl+Z).
           </p>
           <Aviso estado={estado} />
           <div className="flex flex-wrap justify-end gap-2">

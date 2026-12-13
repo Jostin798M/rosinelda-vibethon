@@ -1,9 +1,11 @@
 import { listarCategorias } from "@/datos/catalogo";
+import { estadoDeshacer } from "@/datos/deshacer";
 import { costosPorUnidad, listarInsumos } from "@/datos/inventario";
 import { db } from "@/db";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
 import { NuevoInsumo } from "../nuevo-insumo";
+import { SeleccionBodega } from "../seleccion";
 import { TituloSubseccion } from "./titulo-subseccion";
 
 /**
@@ -44,6 +46,29 @@ async function Encabezado() {
   );
 }
 
+/**
+ * Selección para eliminar varios a la vez y Deshacer / Rehacer: solo
+ * para quien puede editar el catálogo y la bodega.
+ */
+async function ConSeleccion({ children }: { children: React.ReactNode }) {
+  const { user } = await exigirPermiso("inventario:consultar");
+  const puedeEliminar =
+    puede(user.role, "inventario:editar") &&
+    puede(user.role, "catalogo:editar");
+  const estado = puedeEliminar
+    ? await estadoDeshacer(db, user.id)
+    : { deshacer: null, rehacer: null };
+  return (
+    <SeleccionBodega
+      puede={puedeEliminar}
+      deshacer={estado.deshacer}
+      rehacer={estado.rehacer}
+    >
+      {children}
+    </SeleccionBodega>
+  );
+}
+
 export default function LayoutInventario({
   children,
 }: {
@@ -54,7 +79,7 @@ export default function LayoutInventario({
       <div className="entrada">
         <Encabezado />
       </div>
-      {children}
+      <ConSeleccion>{children}</ConSeleccion>
     </>
   );
 }

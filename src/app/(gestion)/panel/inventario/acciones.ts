@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { eliminarConDeshacer } from "@/datos/deshacer";
 import {
   cambiarImagenInsumo,
   crearInsumo,
   darDeBajaLote,
   editarInsumo,
-  eliminarInsumo,
   registrarAjuste,
   registrarIngreso,
   registrarMerma,
@@ -30,7 +30,7 @@ import {
 } from "@/lib/acciones";
 import { aCentavos } from "@/lib/dinero";
 import { deDiaDeEcuador, diaDeEcuador } from "@/lib/fechas";
-import { exigirPermiso } from "@/lib/sesion";
+import { exigirPermiso, exigirSesion } from "@/lib/sesion";
 
 const entero = (mensaje: string, minimo = 0) =>
   z
@@ -340,8 +340,9 @@ export async function eliminarInsumoAccion(
   _f: FormData,
 ): Promise<EstadoAccion> {
   await exigirPermiso("inventario:editar");
+  const { user } = await exigirSesion();
   try {
-    await eliminarInsumo(db, id);
+    await eliminarConDeshacer(db, user.id, { productos: [], insumos: [id] });
   } catch (error) {
     return fallo(error);
   }

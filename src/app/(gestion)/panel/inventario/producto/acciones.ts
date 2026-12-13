@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { eliminarProducto, guardarProducto } from "@/datos/catalogo";
+import { guardarProducto } from "@/datos/catalogo";
+import { eliminarConDeshacer } from "@/datos/deshacer";
 import { detalleDeProducto } from "@/datos/disponibilidad";
 import { ErrorDeNegocio } from "@/datos/errores";
 import {
@@ -21,7 +22,7 @@ import {
   textos,
 } from "@/lib/acciones";
 import { aCentavos } from "@/lib/dinero";
-import { exigirPermiso } from "@/lib/sesion";
+import { exigirPermiso, exigirSesion } from "@/lib/sesion";
 
 /** Una fila del editor de receta, tal como llega del formulario. */
 const filaReceta = z.object({
@@ -198,8 +199,9 @@ export async function eliminarProductoAccion(
   _f: FormData,
 ): Promise<EstadoAccion> {
   await exigirPermiso("catalogo:editar");
+  const { user } = await exigirSesion();
   try {
-    await eliminarProducto(db, id);
+    await eliminarConDeshacer(db, user.id, { productos: [id], insumos: [] });
   } catch (error) {
     return fallo(error);
   }
