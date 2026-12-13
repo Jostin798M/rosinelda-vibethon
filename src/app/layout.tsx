@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
 import { HistorialAnimado } from "@/components/movimiento/historial-animado";
+import { ScriptCarga } from "@/components/sitio/script-carga";
 import { ScriptTema } from "@/components/tema/script-tema";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ScriptTema />
+        <ScriptCarga />
       </head>
       <body className="flex min-h-dvh flex-col">
         <HistorialAnimado />

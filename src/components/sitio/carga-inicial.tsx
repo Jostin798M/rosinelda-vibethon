@@ -10,21 +10,14 @@ import { QuitaCarga } from "./quita-carga";
  * que no parpadee y un máximo de 5 s para no hacer esperar de más en un
  * celular lento. Luego sube como un telón que gotea.
  *
- * Está oculta por defecto. Solo se ve si el script de abajo, que corre
- * únicamente al cargar la página entera, pone data-carga="mostrando" en
- * <html> (y solo la primera vez de la sesión). Así, al llegar desde
- * /ingresar o desde otra página del sitio sin recargar, ni aparece; y
- * sin JavaScript tampoco. La quita este mismo componente al hidratar, y
- * el script tiene un seguro: a los 8 s la quita igual.
+ * Está oculta por defecto: la muestra ScriptCarga (en el <head>) al
+ * cargar la página entera, y la quita QuitaCarga al hidratar. Al llegar
+ * sin recargar (desde /ingresar o entre páginas del sitio) no aparece.
  */
-const antes = `(function(){var h=document.documentElement;try{if(sessionStorage.getItem("sitio-visto"))return}catch(e){}h.dataset.carga="mostrando";setTimeout(function(){if(h.dataset.carga==="mostrando")h.dataset.carga="lista"},8000)})()`;
-
 export function CargaInicial() {
   return (
     <>
       <QuitaCarga />
-      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: código fijo escrito aquí, sin datos de nadie. */}
-      <script dangerouslySetInnerHTML={{ __html: antes }} />
       <div
         aria-hidden="true"
         className="carga-sitio fixed inset-x-0 top-0 z-[100] h-dvh bg-fucsia-fondo text-leche"
