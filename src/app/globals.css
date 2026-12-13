@@ -1278,9 +1278,12 @@ html:has(.sitio-publico)::-webkit-scrollbar {
 }
 
 /* Pantalla de carga inicial del sitio (ver CargaInicial). */
-html[data-carga="saltar"] .carga-sitio,
-html[data-carga="lista"] .carga-sitio {
+.carga-sitio {
   display: none;
+}
+html[data-carga="mostrando"] .carga-sitio,
+html[data-carga="saliendo"] .carga-sitio {
+  display: block;
 }
 html[data-carga="saliendo"] .carga-sitio {
   pointer-events: none;
