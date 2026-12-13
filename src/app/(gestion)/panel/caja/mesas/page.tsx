@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { formatearDolares } from "@/lib/dinero";
 import { puede } from "@/lib/permisos";
 import { exigirPermiso } from "@/lib/sesion";
+import { pantallaSinCaja } from "../turno/sin-caja";
 
 const hora = new Intl.DateTimeFormat("es-EC", {
   hour: "2-digit",
@@ -18,6 +19,9 @@ const hora = new Intl.DateTimeFormat("es-EC", {
 /** Las mesas de un vistazo: libres u ocupadas, con lo que llevan. */
 export default async function PaginaMesas() {
   const { user } = await exigirPermiso("venta:crear");
+  // Sin una caja abierta no hay dónde cobrar: primero se abre la caja.
+  const sinCaja = await pantallaSinCaja();
+  if (sinCaja) return sinCaja;
   const mesas = await listarMesas(db);
   const ocupadas = mesas.filter((m) => m.cuenta).length;
   return (

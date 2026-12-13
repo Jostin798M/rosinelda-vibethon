@@ -34,8 +34,9 @@ export default async function LayoutCaja({
         <div>
           <h1 className="text-4xl">Caja</h1>
           <p className="mt-2 text-chocolate-600 max-sm:hidden">
-            Venta rápida para cobrar al momento; Mesas para ir sumando y cobrar
-            al final.
+            {actual?.turno
+              ? "Venta rápida para cobrar al momento; Mesas para ir sumando y cobrar al final."
+              : "Abre tu caja para empezar a cobrar."}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -44,11 +45,16 @@ export default async function LayoutCaja({
             nombre="caja-pestana"
             pestanas={[
               { href: "/panel/caja", titulo: "Venta rápida" },
-              {
-                href: "/panel/caja/mesas",
-                titulo: "Mesas",
-                incluyeSubrutas: true,
-              },
+              // Mesas solo con una caja abierta: sin caja no hay dónde cobrar.
+              ...(actual?.turno
+                ? [
+                    {
+                      href: "/panel/caja/mesas",
+                      titulo: "Mesas",
+                      incluyeSubrutas: true,
+                    },
+                  ]
+                : []),
             ]}
           />
           {actual?.turno && resumen && (
