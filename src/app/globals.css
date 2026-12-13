@@ -1004,3 +1004,24 @@ html.sesion-cambiando {
   filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.5))
     drop-shadow(0 8px 18px rgb(0 0 0 / 0.45));
 }
+
+/*
+ * Sitio público: las frutas de la portada suben a distinto ritmo al bajar
+ * (parallax). Solo con animaciones ligadas al scroll del navegador y si
+ * no se pidió menos movimiento; si no, quedan quietas.
+ */
+@keyframes fruta-sube {
+  to {
+    translate: 0 calc(var(--vel, 1) * -140px);
+    rotate: var(--giro, 20deg);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fruta {
+      animation: fruta-sube linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
