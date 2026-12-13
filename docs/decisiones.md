@@ -176,3 +176,11 @@ Cada decisión tiene su porqué y las alternativas que se descartaron. Si una de
 - **Estados:** «A tiempo», «Casi listo» (desde el 70 % del estimado) y «Atrasado» cambian solos con el reloj. Quien prepara solo marca «Listo», con dos toques seguidos para que un toque sin querer no saque una orden; se puede deshacer durante 15 minutos.
 - **Tiempo estimado:** segundos base por categoría (una copa 4 min, un café 2, un crepe 6; un helado armado suma sus partes). La orden toma el plato más largo completo y la mitad de los demás, y le suma lo que les falta a las órdenes pendientes repartido entre 2 personas. Entre 1,5 y 45 minutos.
 - **Por qué:** ahorra papel y se ve de lejos qué va tarde. Caja le dice al cliente su número de orden al cobrar. Si se anula la venta, su orden pendiente sale de la pantalla.
+
+### D31 · Pedidos desde el sitio, además de WhatsApp
+
+- **Contexto:** la organización confirmó que el pedido por WhatsApp está bien y sugirió que también pueda viajar por la propia web, con Vercel y Turso.
+- **Decisión:** el cliente elige al enviar. «Enviar pedido» lo guarda en `pedido_web` con nombre, teléfono, entrega y hora; «Enviar por WhatsApp» sigue igual que antes (D28) y no guarda nada.
+- **En la caja:** una bandeja «Pedidos de la web» se actualiza sola cada 8 segundos. «Cargar en la caja» abre `/panel/caja?web=<clave>`: el pedido entra al carrito con su entrega, su hora y una nota con el nombre, el teléfono y la dirección para Preparación. Se cobra con el flujo normal, y dentro de la misma transacción el pedido pasa a «cobrado» con su venta. Si otra caja ya lo atendió, el cobro falla y no se guarda nada.
+- **Para el cliente:** un enlace `/pedido/<clave>` (clave al azar de 16 caracteres, sin cuenta) muestra recibido, en preparación, listo o entregado, a partir de la orden de preparación de su venta. Si la caja lo rechaza, ve el motivo.
+- **Cuidados:** los precios se leen de la base, no del navegador; no entra lo agotado; máximo 3 pedidos sin atender por teléfono en 15 minutos y 40 en la bandeja. Aquí no se cobra ni se toca stock: eso pasa solo al cobrar en caja.
