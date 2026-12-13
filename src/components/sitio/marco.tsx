@@ -183,7 +183,16 @@ function Pie({ local }: { local: Local }) {
       />
       <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-6 pb-14 sm:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="font-titulo text-5xl">Rosinelda</p>
+          <div className="flex items-center gap-4">
+            <Image
+              src={urlMedio("sitio/logo-insignia.png")}
+              alt=""
+              width={72}
+              height={72}
+              className="size-16 rounded-full ring-2 ring-leche/80 sm:size-[4.5rem]"
+            />
+            <p className="font-titulo text-5xl">Rosinelda</p>
+          </div>
           <p className="mt-3 max-w-xs text-leche/75">
             Heladería, frutería y cafetería en Ibarra desde 1988.
           </p>
