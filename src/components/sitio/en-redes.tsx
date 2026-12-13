@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { Red } from "@/db/esquema";
+import { IconoRed, NOMBRE_RED } from "./iconos-redes";
 
 type Publicacion = {
   id: number;
@@ -10,11 +11,7 @@ type Publicacion = {
   publicadaEn: Date;
 };
 
-const NOMBRE: Record<Red, string> = {
-  instagram: "Instagram",
-  facebook: "Facebook",
-  tiktok: "TikTok",
-};
+const NOMBRE = NOMBRE_RED;
 
 /**
  * «En nuestras redes»: las últimas publicaciones que administración
@@ -43,19 +40,25 @@ export function EnRedes({
           En nuestras <em className="text-fucsia-texto">redes</em>
         </h2>
         {perfiles.length > 0 && (
-          <p className="flex flex-wrap gap-2">
-            {perfiles.map((p) => (
-              <a
-                key={p.red}
-                href={p.url}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex h-10 items-center rounded-full border-2 border-chocolate/15 px-4 text-sm font-semibold transition-colors hover:border-chocolate/50"
-              >
-                Síguenos en {NOMBRE[p.red]}
-              </a>
-            ))}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm font-semibold text-chocolate-600">Síguenos</p>
+            <ul className="flex gap-2">
+              {perfiles.map((p) => (
+                <li key={p.red}>
+                  <a
+                    href={p.url}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={`Rosinelda en ${NOMBRE[p.red]}`}
+                    title={NOMBRE[p.red]}
+                    className="grid size-11 place-items-center rounded-full bg-fucsia-fondo text-leche transition-[rotate,background-color] duration-200 hover:rotate-[-8deg] hover:bg-fucsia-700"
+                  >
+                    <IconoRed red={p.red} className="size-5" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
       <ul className="grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 lg:grid-cols-4">

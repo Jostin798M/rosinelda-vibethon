@@ -4,9 +4,11 @@ import { type ReactNode, ViewTransition } from "react";
 import { VOLVER } from "@/components/movimiento/tipos";
 import { BotonTema } from "@/components/tema/boton-tema";
 import type { DatosDelSitio } from "@/datos/sitio";
+import type { Red } from "@/db/esquema";
 import { urlMedio } from "@/lib/medios";
 import { EnlaceInicio } from "./enlace-inicio";
 import { Goteo } from "./goteo";
+import { IconoRed, NOMBRE_RED } from "./iconos-redes";
 import { MiPedido } from "./pedido-whatsapp";
 import { VolverArriba } from "./volver-arriba";
 
@@ -164,6 +166,13 @@ export function Marco({
 
 function Pie({ local }: { local: Local }) {
   const telefono = enlaceTelefono(local);
+  const redes = (
+    [
+      { red: "instagram", url: local.instagramUrl },
+      { red: "facebook", url: local.facebookUrl },
+      { red: "tiktok", url: local.tiktokUrl },
+    ] as const
+  ).filter((r): r is { red: Red; url: string } => Boolean(r.url));
   return (
     <footer className="mt-24 bg-cacao text-leche">
       <Goteo
@@ -198,29 +207,23 @@ function Pie({ local }: { local: Local }) {
               </a>
             </p>
           )}
-          {local.facebookUrl && (
-            <p>
-              <a
-                href={local.facebookUrl}
-                target="_blank"
-                rel="noopener"
-                className="underline-offset-4 hover:underline"
-              >
-                Facebook
-              </a>
-            </p>
-          )}
-          {local.instagramUrl && (
-            <p>
-              <a
-                href={local.instagramUrl}
-                target="_blank"
-                rel="noopener"
-                className="underline-offset-4 hover:underline"
-              >
-                Instagram
-              </a>
-            </p>
+          {redes.length > 0 && (
+            <ul className="flex gap-2 pt-2" aria-label="Redes sociales">
+              {redes.map((r) => (
+                <li key={r.red}>
+                  <a
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={`Rosinelda en ${NOMBRE_RED[r.red]}`}
+                    title={NOMBRE_RED[r.red]}
+                    className="grid size-10 place-items-center rounded-full bg-leche/10 text-leche transition-colors hover:bg-amarillo hover:text-cacao"
+                  >
+                    <IconoRed red={r.red} />
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       </div>
