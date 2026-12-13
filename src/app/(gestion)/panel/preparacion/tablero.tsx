@@ -199,6 +199,14 @@ export function Tablero({ inicial }: { inicial: Datos }) {
               </li>
             ))}
           </ul>
+          <a
+            href="/llamados"
+            target="_blank"
+            rel="noopener"
+            className="rounded-full border border-chocolate/20 px-4 py-1.5 text-sm font-semibold hover:border-chocolate"
+          >
+            Pantalla para clientes
+          </a>
           <button
             type="button"
             onClick={pantallaCompleta}

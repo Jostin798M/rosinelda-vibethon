@@ -1,5 +1,7 @@
 # Rosinelda · heladería, frutería y cafetería
 
+[![CI](https://github.com/Jostin798M/rosinelda-vibethon/actions/workflows/ci.yml/badge.svg)](https://github.com/Jostin798M/rosinelda-vibethon/actions/workflows/ci.yml)
+
 Aplicación web para **Rosinelda**, heladería de Ibarra (Ecuador) abierta desde 1988. Se hizo para el **VibeThon 2026** de IEEE Computer Society UTN SBC.
 
 Una sola aplicación con dos caras:

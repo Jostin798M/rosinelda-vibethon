@@ -102,6 +102,15 @@ function Marca({ aviso }: { aviso: AvisoPendiente }) {
         )}
       </span>
     );
+  if (aviso.tipo === "quitado")
+    return (
+      <span
+        aria-hidden="true"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-chocolate/10 font-titulo text-lg text-chocolate"
+      >
+        ×
+      </span>
+    );
   const falta = (aviso.diferenciaCentavos ?? 0) < 0;
   return (
     <span

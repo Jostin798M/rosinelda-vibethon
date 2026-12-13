@@ -1,0 +1,48 @@
+# Revisa cada push y pull request: formato y reglas (Biome), tipos
+# (TypeScript), pruebas (Vitest, con SQLite real en archivos temporales)
+# y que la app compile. No usa ningún secreto: la compilación corre contra
+# una base SQLite vacía con las migraciones aplicadas.
+name: CI
+
+on:
+  push:
+    branches: [main, "fase/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TURSO_DATABASE_URL: file:ci.db
+      BETTER_AUTH_SECRET: solo-para-compilar-en-ci-no-es-secreto
+      BETTER_AUTH_URL: http://localhost:3210
+      # Dirección de ejemplo: la compilación solo arma las URL de las fotos.
+      MEDIOS_URL: https://ejemplo.public.blob.vercel-storage.com
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Biome
+        run: pnpm lint
+      - name: TypeScript
+        # Los tipos de las rutas (PageProps) los genera Next.
+        run: pnpm exec next typegen && pnpm typecheck
+      - name: Vitest
+        run: pnpm test
+      - name: Migraciones en una base vacía
+        run: pnpm db:migrar
+      - name: Compilar
+        run: pnpm build

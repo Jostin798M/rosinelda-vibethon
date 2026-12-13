@@ -305,3 +305,51 @@ export async function quitarOrdenDeVenta(db: DbOTx, ventaId: number) {
       ),
     );
 }
+
+/**
+ * La pantalla de llamados (la TV del local): solo números. En preparación,
+ * lo que ya empezó a prepararse; listos, lo que espera ser retirado (hasta
+ * 30 min, por si nadie marcó la entrega).
+ */
+export async function numerosDeLlamado(db: DbOTx) {
+  const ahora = Date.now();
+  const [pendientes, listos] = await Promise.all([
+    db
+      .select({
+        numero: ordenPreparacion.numero,
+        creadoEn: ordenPreparacion.creadoEn,
+        estimadoSeg: ordenPreparacion.estimadoSeg,
+        programadaPara: ordenPreparacion.programadaPara,
+      })
+      .from(ordenPreparacion)
+      .where(vigentes(ahora))
+      .orderBy(ordenPreparacion.creadoEn),
+    db
+      .select({ numero: ordenPreparacion.numero })
+      .from(ordenPreparacion)
+      .where(
+        and(
+          isNotNull(ordenPreparacion.listoEn),
+          isNull(ordenPreparacion.entregadoEn),
+          gt(ordenPreparacion.listoEn, new Date(ahora - 30 * 60_000)),
+        ),
+      )
+      .orderBy(desc(ordenPreparacion.listoEn))
+      .limit(12),
+  ]);
+  return {
+    preparando: pendientes
+      .filter(
+        (o) =>
+          inicioDe({
+            creadoEn: o.creadoEn.getTime(),
+            estimadoSeg: o.estimadoSeg,
+            programadaPara: o.programadaPara?.getTime() ?? null,
+          }) <= ahora,
+      )
+      .map((o) => o.numero)
+      .slice(0, 16),
+    listos: listos.map((o) => o.numero),
+  };
+}
+export type NumerosDeLlamado = Awaited<ReturnType<typeof numerosDeLlamado>>;

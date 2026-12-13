@@ -15,6 +15,7 @@ import {
 } from "@/db/esquema";
 import { calcularTotales } from "@/lib/dinero";
 import { aplicarPromociones } from "@/lib/promociones";
+import { avisarQuitado } from "./avisos";
 import { ErrorDeNegocio, esValorRepetido } from "./errores";
 import { crearOrden } from "./preparacion";
 import { reglasActivas } from "./promociones";
@@ -203,13 +204,46 @@ export async function agregarRonda(
   });
 }
 
-export async function quitarDeCuenta(db: DbOTx, itemId: number) {
-  const item = await db.query.pedidoMesaItem.findFirst({
-    where: eq(pedidoMesaItem.id, itemId),
+/** Nombre de la mesa de una cuenta y del producto, para el aviso. */
+async function contextoDeQuitar(
+  db: DbOTx,
+  pedidoId: number,
+  productoId: number,
+) {
+  const [fila] = await db
+    .select({ mesa: mesa.nombre })
+    .from(pedidoMesa)
+    .innerJoin(mesa, eq(mesa.id, pedidoMesa.mesaId))
+    .where(eq(pedidoMesa.id, pedidoId));
+  const [p] = await db
+    .select({ nombre: producto.nombre })
+    .from(producto)
+    .where(eq(producto.id, productoId));
+  return {
+    mesa: fila?.mesa ?? "una mesa",
+    producto: p?.nombre ?? "un producto",
+  };
+}
+
+/**
+ * Quitar de una cuenta lo que ya se pidió: se puede (el cliente cambió de
+ * idea, se equivocaron), pero queda un aviso para administración.
+ */
+export async function quitarDeCuenta(db: DbOTx, itemId: number, quien: string) {
+  await db.transaction(async (tx) => {
+    const item = await tx.query.pedidoMesaItem.findFirst({
+      where: eq(pedidoMesaItem.id, itemId),
+    });
+    if (!item) return;
+    await exigirAbierta(tx, item.pedidoId);
+    const c = await contextoDeQuitar(tx, item.pedidoId, item.productoId);
+    await tx.delete(pedidoMesaItem).where(eq(pedidoMesaItem.id, itemId));
+    await avisarQuitado(tx, {
+      quien,
+      que: `${item.cantidad} × ${c.producto}`,
+      mesa: c.mesa,
+    });
   });
-  if (!item) return;
-  await exigirAbierta(db, item.pedidoId);
-  await db.delete(pedidoMesaItem).where(eq(pedidoMesaItem.id, itemId));
 }
 
 /** Quita de la cuenta un helado armado: todas las partes del grupo. */
@@ -217,16 +251,27 @@ export async function quitarGrupoDeCuenta(
   db: DbOTx,
   pedidoId: number,
   grupo: string,
+  quien: string,
 ) {
-  await exigirAbierta(db, pedidoId);
-  await db
-    .delete(pedidoMesaItem)
-    .where(
-      and(
-        eq(pedidoMesaItem.pedidoId, pedidoId),
-        eq(pedidoMesaItem.grupo, grupo),
-      ),
-    );
+  await db.transaction(async (tx) => {
+    await exigirAbierta(tx, pedidoId);
+    const borrados = await tx
+      .delete(pedidoMesaItem)
+      .where(
+        and(
+          eq(pedidoMesaItem.pedidoId, pedidoId),
+          eq(pedidoMesaItem.grupo, grupo),
+        ),
+      )
+      .returning({ productoId: pedidoMesaItem.productoId });
+    if (!borrados[0]) return;
+    const c = await contextoDeQuitar(tx, pedidoId, borrados[0].productoId);
+    await avisarQuitado(tx, {
+      quien,
+      que: "un helado armado",
+      mesa: c.mesa,
+    });
+  });
 }
 
 /** Cierra una cuenta sin cobrar. Solo si está vacía: lo pedido se cobra o se quita antes. */

@@ -106,10 +106,16 @@ describe("cuentas por mesa", () => {
     );
 
     const cono1 = c?.cuenta?.rondas[1].items[0].id ?? 0;
-    await quitarDeCuenta(db, cono1);
+    await quitarDeCuenta(db, cono1, "Mayra");
     expect((await cuentaDeMesa(db, mesa1))?.cuenta?.totales.totalCentavos).toBe(
       1639,
     );
+    // Lo que ya se pidió no se quita sin que administración se entere.
+    const [quitado] = await db
+      .select({ titulo: t.aviso.titulo })
+      .from(t.aviso)
+      .where(eq(t.aviso.tipo, "quitado"));
+    expect(quitado?.titulo).toMatch(/^Mayra quitó 1 × .+ de /);
 
     await expect(cerrarCuentaVacia(db, pedido)).rejects.toThrow(
       /tiene productos/,

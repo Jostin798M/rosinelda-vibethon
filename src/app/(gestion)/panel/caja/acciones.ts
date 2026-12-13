@@ -249,8 +249,8 @@ export async function enviarRondaAccion(
 
 export async function quitarDeCuentaAccion(itemId: number) {
   idsValidos(itemId);
-  await exigirPermiso("venta:crear");
-  await quitarDeCuenta(db, itemId);
+  const { user } = await exigirPermiso("venta:crear");
+  await quitarDeCuenta(db, itemId, user.name);
   revalidatePath("/panel/caja", "layout");
 }
 
@@ -287,7 +287,12 @@ export async function cambiarMesaAccion(
 /** Quita de la cuenta un helado armado completo (todas sus partes). */
 export async function quitarGrupoAccion(pedidoId: number, grupo: string) {
   idsValidos(pedidoId);
-  await exigirPermiso("venta:crear");
-  await quitarGrupoDeCuenta(db, pedidoId, grupo);
+  const { user } = await exigirPermiso("venta:crear");
+  await quitarGrupoDeCuenta(
+    db,
+    pedidoId,
+    String(grupo).slice(0, 64),
+    user.name,
+  );
   revalidatePath("/panel/caja", "layout");
 }

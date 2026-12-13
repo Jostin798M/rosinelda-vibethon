@@ -13,9 +13,11 @@ import { fecha, soloValores } from "./comun";
 /**
  * - descuadre: una caja cerró sin cuadrar;
  * - reposicion: desde la caja piden que se reponga un producto agotado o
- *   por agotarse (o lo que lleva).
+ *   por agotarse (o lo que lleva);
+ * - quitado: alguien quitó de una cuenta de mesa algo que ya se había
+ *   pedido a preparación (así no se pierde sin que nadie lo sepa).
  */
-export const TIPOS_AVISO = ["descuadre", "reposicion"] as const;
+export const TIPOS_AVISO = ["descuadre", "reposicion", "quitado"] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
 
 export const aviso = sqliteTable(
