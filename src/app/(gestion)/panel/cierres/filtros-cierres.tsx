@@ -47,7 +47,7 @@ export function FiltrosCierres({
     <search
       aria-label="Filtrar cierres"
       aria-busy={cargando}
-      className={`grid gap-3 rounded-2xl bg-crema-200/60 p-4 transition-opacity sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_9.5rem_9.5rem_auto] lg:items-end ${cargando ? "opacity-60" : ""}`}
+      className={`grid gap-3 rounded-2xl bg-crema-200/60 p-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_9.5rem_9.5rem_auto] xl:items-end ${cargando ? "opacity-60" : ""}`}
     >
       <div>
         <span className={etiqueta}>Persona</span>
@@ -111,7 +111,7 @@ export function FiltrosCierres({
           Quitar filtros
         </Link>
       ) : (
-        <span className="hidden lg:block lg:w-28" />
+        <span className="hidden xl:block xl:w-28" />
       )}
     </search>
   );
