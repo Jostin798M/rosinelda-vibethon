@@ -18,7 +18,8 @@ Una sola aplicación con dos caras:
 | Administración | `admin@rosinelda.test` · `Admin-Rosinelda-2026` |
 | Caja 1 (Mayra Andrade) | `caja@rosinelda.test` · `Caja-Rosinelda-2026` |
 | Caja 2 (Luis Cevallos) | `caja2@rosinelda.test` · `Caja2-Rosinelda-2026` |
-| Video del pitch | _pendiente_ |
+| Video del pitch | https://youtu.be/ZHU_ixctdlU |
+| Documentos (Drive) | [Base de datos, arquitectura, requisitos, manuales y capacitaciones](https://drive.google.com/drive/folders/1fuD09IzMxur56Aw6zdf3peHjwbCuTnCA?usp=sharing) |
 
 Son cuentas ficticias de demostración. Los pagos son simulados: no se cobra nada de verdad.
 
@@ -352,6 +353,8 @@ El cajero vende y consulta. Editar catálogo, precios e inventario, anular factu
 Ver [`docs/uso-de-ia.md`](docs/uso-de-ia.md).
 
 ## Documentación
+
+Los documentos para el jurado (diccionario de datos, esquema SQL, arquitectura, especificación de requisitos, manual de uso y capacitaciones para clientes, caja y administración) están en [esta carpeta de Drive](https://drive.google.com/drive/folders/1fuD09IzMxur56Aw6zdf3peHjwbCuTnCA?usp=sharing). El video del pitch y la demo está en [YouTube](https://youtu.be/ZHU_ixctdlU).
 
 | Archivo | Contenido |
 |---|---|
