@@ -113,10 +113,18 @@ describe("pedidos desde el sitio", () => {
         entrega: "retiro",
         pedidoWebId: p.id,
       });
-    // En efectivo no: la web solo acepta tarjeta o transferencia.
+    // En efectivo no: la web solo acepta tarjeta o transferencia,
+    // y el intento no deja venta ni cambia el pedido.
+    const ventasAntes = await db.$count(t.venta);
     await expect(
       cobrarCon({ metodo: "efectivo", recibidoCentavos: 2000 }),
     ).rejects.toThrow(/tarjeta o transferencia/);
+    expect(await db.$count(t.venta)).toBe(ventasAntes);
+    const [sinCobrar] = await db
+      .select()
+      .from(t.pedidoWeb)
+      .where(eq(t.pedidoWeb.id, p.id));
+    expect(sinCobrar.ventaId).toBeNull();
     const cobrar = () =>
       cobrarCon({ metodo: "tarjeta", resultado: "aprobada" });
     const r = await cobrar();

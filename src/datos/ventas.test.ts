@@ -246,6 +246,8 @@ describe("cobrar un pedido", () => {
   });
 
   it("rechaza efectivo insuficiente y datos de factura inválidos", async () => {
+    const antes = await contar();
+    const stockAntes = await stock(barquillos);
     await expect(
       cobrarPedido(db, {
         ...base(),
@@ -265,6 +267,9 @@ describe("cobrar un pedido", () => {
         pago: { metodo: "efectivo", recibidoCentavos: 1000 },
       }),
     ).rejects.toThrow(/cédula no es válido/);
+    // Ninguno de los dos deja venta, factura ni número de factura gastado.
+    expect(await contar()).toEqual(antes);
+    expect(await stock(barquillos)).toBe(stockAntes);
   });
 
   it("factura a nombre de un cliente con cédula", async () => {
