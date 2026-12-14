@@ -125,7 +125,7 @@ Una sola aplicación Next.js en Vercel. Las cuatro caras (sitio, gestión, prepa
 
 ## Mapa de la base de datos
 
-37 tablas en Turso, en dos diagramas: primero el núcleo de la venta (lo que piden las bases) y después la operación del local (cajas, mesas, lotes, avisos). `sesion`, `cuenta`, `verificacion` y `limite_intentos` son de Better Auth y cuelgan de `usuario`.
+38 tablas en Turso, en dos diagramas: primero el núcleo de la venta (lo que piden las bases) y después la operación del local (cajas, mesas, lotes, avisos). `sesion`, `cuenta`, `verificacion` y `limite_intentos` son de Better Auth y cuelgan de `usuario`.
 
 ### 1. Venta, factura e inventario
 
